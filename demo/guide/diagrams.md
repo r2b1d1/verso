@@ -52,4 +52,16 @@ Server --> Workspace : uses
 @enduml
 ```
 
+## Diagrams kept in their own files
+
+A diagram can live in a `.mmd`, `.mermaid`, `.puml` or `.plantuml` file. Show it in a page with the image
+syntax, `![Title](path)`:
+
+![How linking works](../diagrams/flow.mmd)
+
+![A PlantUML file](../diagrams/save.puml)
+
+A normal link opens the file itself, where you can edit it: [flow.mmd](../diagrams/flow.mmd) and
+[save.puml](../diagrams/save.puml).
+
 Back to the [start](../README.md).

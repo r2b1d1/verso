@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { onDiagramThemeChange, showDiagram } from '@/editor/diagrams'
+import { onDiagramThemeChange, showDiagram, showDiagramFile } from '@/editor/diagrams'
 import { splitDocument } from '@/editor/markdown'
 import { followLink, renderMarkdown } from '@/editor/render'
 
@@ -17,14 +17,18 @@ const parts = computed(() => splitDocument(props.content))
 let diagrams = []
 
 function drawDiagrams() {
-  for (const { holder, kind, source } of diagrams)
-    showDiagram(holder, kind, source)
+  for (const { holder, kind, source, file } of diagrams) {
+    if (file)
+      showDiagramFile(holder, kind, file)
+    else
+      showDiagram(holder, kind, source)
+  }
 }
 
 function render() {
   body.value.replaceChildren(renderMarkdown(parts.value.body, props.docPath))
   diagrams = [...body.value.querySelectorAll('.diagram[data-kind]')]
-    .map(holder => ({ holder, kind: holder.dataset.kind, source: holder.textContent }))
+    .map(holder => ({ holder, kind: holder.dataset.kind, file: holder.dataset.file, source: holder.textContent }))
   drawDiagrams()
 }
 

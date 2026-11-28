@@ -1,0 +1,6 @@
+@startuml
+participant "guide/diagrams.md" as Page
+participant "diagrams/save.puml" as File
+Page -> File : link
+File --> Page : drawing
+@enduml

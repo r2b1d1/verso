@@ -1,4 +1,5 @@
-// Package workspace gives confined access to the markdown files of one folder.
+// Package workspace gives confined access to the documents of one folder:
+// markdown files and diagram sources.
 package workspace
 
 import (
@@ -19,15 +20,19 @@ import (
 )
 
 const (
-	// MaxFileSize is the largest markdown file that can be read or saved.
+	// MaxFileSize is the largest document that can be read or saved.
 	MaxFileSize = 5 << 20
 	// MaxAssetSize is the largest image that can be served.
 	MaxAssetSize = 20 << 20
+	// maxPathLength bounds the path of a new file.
+	maxPathLength = 1024
 )
 
 var (
 	ErrForbidden   = errors.New("path not allowed")
 	ErrNotFound    = errors.New("not found")
+	ErrExists      = errors.New("file already exists")
+	ErrBadName     = errors.New("file name not allowed")
 	ErrConflict    = errors.New("file changed on disk")
 	ErrReadOnly    = errors.New("file is read-only")
 	ErrTooLarge    = errors.New("file too large")
@@ -41,6 +46,15 @@ var (
 	lf   = []byte("\n")
 )
 
+// documentTypes are the files that can be listed, read and changed.
+var documentTypes = map[string]bool{
+	".md":       true,
+	".mmd":      true,
+	".mermaid":  true,
+	".puml":     true,
+	".plantuml": true,
+}
+
 var assetTypes = map[string]string{
 	".png":  "image/png",
 	".jpg":  "image/jpeg",
@@ -50,7 +64,7 @@ var assetTypes = map[string]string{
 	".svg":  "image/svg+xml",
 }
 
-// File is a markdown file as the editor sees it.
+// File is a document as the editor sees it.
 type File struct {
 	Path    string `json:"path"`
 	Content string `json:"content"` // LF line endings, no BOM
@@ -98,7 +112,7 @@ func (w *Workspace) Dir() string { return w.dir }
 // Close releases the folder.
 func (w *Workspace) Close() error { return w.root.Close() }
 
-// Read returns a markdown file.
+// Read returns a document.
 func (w *Workspace) Read(name string) (File, error) {
 	raw, _, err := w.load(name)
 	if err != nil {
@@ -107,7 +121,7 @@ func (w *Workspace) Read(name string) (File, error) {
 	return toFile(name, raw), nil
 }
 
-// Save replaces an existing markdown file, provided it still has baseVersion.
+// Save replaces an existing document, provided it still has baseVersion.
 func (w *Workspace) Save(name, content, baseVersion string) (File, error) {
 	if !utf8.ValidString(content) {
 		return File{}, ErrNotUTF8
@@ -142,6 +156,87 @@ func (w *Workspace) Save(name, content, baseVersion string) (File, error) {
 	return toFile(name, data), nil
 }
 
+// Create makes a new, empty document, with any folders it needs. It never
+// touches a file that already exists.
+func (w *Workspace) Create(name string) (File, error) {
+	if !isDocument(name) {
+		return File{}, ErrUnsupported
+	}
+	if !fs.ValidPath(name) || !filepath.IsLocal(filepath.FromSlash(name)) || len(name) > maxPathLength {
+		return File{}, ErrBadName
+	}
+	parts := strings.Split(name, "/")
+	// Check every part before making anything.
+	for i, part := range parts {
+		if !portable(part) {
+			return File{}, ErrBadName
+		}
+		if i < len(parts)-1 && skippedDir(part) {
+			return File{}, ErrForbidden
+		}
+	}
+
+	w.save.Lock()
+	defer w.save.Unlock()
+
+	for i := range parts[:len(parts)-1] {
+		dir := strings.Join(parts[:i+1], "/")
+		info, err := w.root.Lstat(dir)
+		switch {
+		case errors.Is(err, fs.ErrNotExist):
+			if err := w.root.Mkdir(dir, 0o755); err != nil {
+				return File{}, mapError(err)
+			}
+		case err != nil:
+			return File{}, mapError(err)
+		case !info.IsDir(): // a file or a symlink is in the way
+			return File{}, ErrForbidden
+		}
+	}
+	// O_EXCL fails on anything already there, a symlink included.
+	f, err := w.root.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if errors.Is(err, fs.ErrExist) {
+		return File{}, ErrExists
+	}
+	if err != nil {
+		return File{}, mapError(err)
+	}
+	if err := f.Close(); err != nil {
+		return File{}, err
+	}
+	return toFile(name, nil), nil
+}
+
+// Delete permanently removes a document, provided it still has baseVersion.
+// Folders are left in place.
+func (w *Workspace) Delete(name, baseVersion string) error {
+	w.save.Lock()
+	defer w.save.Unlock()
+
+	old, info, err := w.load(name)
+	if err != nil {
+		return err
+	}
+	if version(old) != baseVersion {
+		return ErrConflict
+	}
+	if info.Mode().Perm()&0o222 == 0 {
+		return ErrReadOnly
+	}
+	return mapError(w.root.Remove(name))
+}
+
+// portable reports whether part can name a new file on Linux and Windows alike.
+func portable(part string) bool {
+	if part == "" || len(part) > 200 || (isDocument(part) && part == path.Ext(part)) ||
+		strings.HasPrefix(part, " ") || strings.HasSuffix(part, " ") || strings.HasSuffix(part, ".") {
+		return false
+	}
+	return !strings.ContainsFunc(part, func(r rune) bool {
+		return r < ' ' || r == 0x7f || strings.ContainsRune(`<>:"\|?*`, r)
+	})
+}
+
 // Asset opens an image referenced by a markdown file.
 func (w *Workspace) Asset(name string) (*Asset, error) {
 	contentType, ok := assetTypes[strings.ToLower(path.Ext(name))]
@@ -159,8 +254,8 @@ func (w *Workspace) Asset(name string) (*Asset, error) {
 	return &Asset{File: f, Info: info, ContentType: contentType}, nil
 }
 
-func isMarkdown(name string) bool {
-	return strings.EqualFold(path.Ext(name), ".md")
+func isDocument(name string) bool {
+	return documentTypes[strings.ToLower(path.Ext(name))]
 }
 
 func skippedDir(name string) bool {
@@ -219,7 +314,7 @@ func (w *Workspace) openRegular(name string) (*os.File, fs.FileInfo, error) {
 }
 
 func (w *Workspace) load(name string) ([]byte, fs.FileInfo, error) {
-	if !isMarkdown(name) {
+	if !isDocument(name) {
 		return nil, nil, ErrUnsupported
 	}
 	f, info, err := w.openRegular(name)
@@ -307,6 +402,8 @@ func matchStyle(content string, old []byte) []byte {
 
 func mapError(err error) error {
 	switch {
+	case err == nil:
+		return nil
 	case errors.Is(err, fs.ErrNotExist):
 		return ErrNotFound
 	case errors.Is(err, fs.ErrPermission):

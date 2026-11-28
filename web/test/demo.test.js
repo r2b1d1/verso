@@ -33,6 +33,8 @@ describe('demo folder', () => {
       if (target.type === 'anchor')
         expect(holder.querySelector(`#${target.id}`), target.id).not.toBeNull()
     }
+    for (const diagram of holder.querySelectorAll('[data-file]'))
+      expect(files).toContain(diagram.dataset.file)
     for (const image of holder.querySelectorAll('img')) {
       const path = new URL(image.getAttribute('src'), 'http://mdtap').searchParams.get('path')
 

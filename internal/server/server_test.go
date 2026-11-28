@@ -101,7 +101,7 @@ func TestSignIn(t *testing.T) {
 
 func TestNeedsCookie(t *testing.T) {
 	f := setup(t, false)
-	for _, c := range [][2]string{{"GET", "/api/tree"}, {"GET", "/api/file?path=a.md"}, {"PUT", "/api/file"}, {"GET", "/api/asset?path=i.svg"}} {
+	for _, c := range [][2]string{{"GET", "/api/tree"}, {"GET", "/api/file?path=a.md"}, {"PUT", "/api/file"}, {"POST", "/api/file"}, {"DELETE", "/api/file"}, {"GET", "/api/asset?path=i.svg"}} {
 		expect(t, "no cookie "+c[1], f.do(c[0], c[1], "{}"), 401, "unauthorized")
 		f.cookie = &http.Cookie{Name: "mdtap_4000", Value: "forged"}
 		expect(t, "forged cookie "+c[1], f.do(c[0], c[1], "{}"), 401, "unauthorized")
@@ -131,6 +131,13 @@ func TestForeignRequests(t *testing.T) {
 		"same-site":      set("Sec-Fetch-Site", "same-site"),
 	} {
 		expect(t, what, f.do("PUT", "/api/file", save, edit), 403, "forbidden")
+	}
+	for _, method := range []string{"POST", "DELETE"} {
+		expect(t, "foreign "+method, f.do(method, "/api/file", `{"path":"a.md"}`, set("Origin", "http://evil.example")), 403, "forbidden")
+		expect(t, "plain "+method, f.do(method, "/api/file", `{"path":"a.md"}`, func(r *http.Request) { r.Header.Del(writeHeader) }), 403, "forbidden")
+	}
+	if _, err := os.Stat(filepath.Join(f.dir, "a.md")); err != nil {
+		t.Error("a foreign request deleted a file")
 	}
 	expect(t, "same-site read", f.do("GET", "/api/asset?path=i.svg", "", set("Sec-Fetch-Site", "same-site")), 403, "forbidden")
 }
@@ -217,6 +224,32 @@ func TestReadSave(t *testing.T) {
 	}
 	expect(t, "tree", f.do("GET", "/api/tree", ""), 200, "")
 	expect(t, "unknown route", f.do("GET", "/api/nothing", ""), 404, "not_found")
+}
+
+func TestCreateAndDelete(t *testing.T) {
+	f := setup(t, false)
+	f.signIn()
+	post := func(body string) *httptest.ResponseRecorder { return f.do("POST", "/api/file", body) }
+	del := func(body string) *httptest.ResponseRecorder { return f.do("DELETE", "/api/file", body) }
+
+	expect(t, "exists", post(`{"path":"a.md"}`), 409, "exists")
+	expect(t, "bad name", post(`{"path":"a?.md"}`), 400, "bad_name")
+	expect(t, "traversal", post(`{"path":"../x.md"}`), 400, "bad_name")
+	expect(t, "other type", post(`{"path":"x.sh"}`), 415, "unsupported_type")
+	expect(t, "with content", post(`{"path":"n.md","content":"x"}`), 400, "bad_request")
+	w := post(`{"path":"new/n.md"}`)
+	var file workspace.File
+	if err := json.Unmarshal(w.Body.Bytes(), &file); err != nil || w.Code != 201 || file.Path != "new/n.md" {
+		t.Fatalf("create: %d %s", w.Code, w.Body)
+	}
+
+	expect(t, "stale", del(`{"path":"new/n.md","baseVersion":"old"}`), 409, "conflict")
+	expect(t, "no version", del(`{"path":"new/n.md"}`), 409, "conflict")
+	expect(t, "delete other type", del(`{"path":"s.txt","baseVersion":"x"}`), 415, "unsupported_type")
+	expect(t, "delete outside", del(`{"path":"../a.md","baseVersion":"x"}`), 403, "forbidden")
+	expect(t, "delete", del(`{"path":"new/n.md","baseVersion":"`+file.Version+`"}`), 204, "")
+	expect(t, "gone", del(`{"path":"new/n.md","baseVersion":"`+file.Version+`"}`), 404, "not_found")
+	expect(t, "oversize", post(`{"path":"`+strings.Repeat("a", 9000)+`.md"}`), 413, "too_large")
 }
 
 func TestAssetsAndHeaders(t *testing.T) {

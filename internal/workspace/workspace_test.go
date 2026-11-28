@@ -61,6 +61,7 @@ func TestTree(t *testing.T) {
 	dir := t.TempDir()
 	for _, name := range []string{
 		"b.md", "A.MD", ".hidden.md", "notes.txt", "docs/z.md", "docs/deep/y.md",
+		"art/f.mmd", "art/g.MERMAID", "art/h.puml", "art/i.plantuml", "art/no.uml",
 		"empty/readme.txt", ".git/x.md", "node_modules/pkg/x.md",
 	} {
 		write(t, dir, name, "x")
@@ -70,7 +71,7 @@ func TestTree(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := strings.Join(flatten(tree.Children), " ")
-	want := "docs docs/deep docs/deep/y.md docs/z.md .hidden.md A.MD b.md"
+	want := "art art/f.mmd art/g.MERMAID art/h.puml art/i.plantuml docs docs/deep docs/deep/y.md docs/z.md .hidden.md A.MD b.md"
 	if got != want || tree.Truncated || tree.Name != filepath.Base(dir) {
 		t.Errorf("tree = %q (name %q, truncated %v), want %q", got, tree.Name, tree.Truncated, want)
 	}
@@ -302,5 +303,136 @@ func TestAsset(t *testing.T) {
 	}
 	if _, err := w.Asset("../x.png"); !errors.Is(err, ErrForbidden) {
 		t.Errorf("traversal: %v", err)
+	}
+}
+
+func TestCreate(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "a.md", "keep")
+	w := open(t, dir)
+
+	for _, name := range []string{"new.md", "x/y/deep.MD", "with space é.md", ".hidden.md"} {
+		f, err := w.Create(name)
+		if err != nil || f.Path != name || f.Content != "" {
+			t.Errorf("Create(%q) = %+v, %v", name, f, err)
+			continue
+		}
+		if disk(t, dir, name) != "" {
+			t.Errorf("%q is not empty", name)
+		}
+		if saved, err := w.Save(name, "hi\n", f.Version); err != nil || saved.Content != "hi\n" {
+			t.Errorf("save new %q: %v", name, err)
+		}
+	}
+	if _, err := w.Create("a.md"); !errors.Is(err, ErrExists) || disk(t, dir, "a.md") != "keep" {
+		t.Errorf("existing file: %v", err)
+	}
+	if _, err := w.Create("x.sh"); !errors.Is(err, ErrUnsupported) {
+		t.Errorf("type: %v", err)
+	}
+	for _, name := range []string{
+		"", "../out.md", "/abs.md", "a//b.md", "./x.md", "x/../../out.md", `a\b.md`, ".md", "dir/.md", "a?.md", "a:b.md",
+		"a*.md", `a".md`, "a|.md", "a<.md", "line\nbreak.md", " lead.md", "trail /x.md", "dot./x.md",
+		".git/x.md", "node_modules/x.md", "a.md/x.md", strings.Repeat("a", 300) + ".md", strings.Repeat("d/", 600) + "x.md",
+	} {
+		if _, err := w.Create(name); err == nil {
+			t.Errorf("Create(%q) succeeded", name)
+		}
+	}
+	for _, left := range []string{".git", "node_modules", "trail ", "dot.", "d"} {
+		if _, err := os.Stat(filepath.Join(dir, left)); err == nil {
+			t.Errorf("folder %q was made for a refused file", left)
+		}
+	}
+}
+
+func TestDiagramFiles(t *testing.T) {
+	dir := t.TempDir()
+	w := open(t, dir)
+	for _, name := range []string{"f.mmd", "d/g.mermaid", "h.PUML", "i.plantuml"} {
+		f, err := w.Create(name)
+		if err != nil {
+			t.Errorf("Create(%q): %v", name, err)
+			continue
+		}
+		if f, err = w.Save(name, "a -> b\n", f.Version); err != nil {
+			t.Errorf("Save(%q): %v", name, err)
+		}
+		if read, err := w.Read(name); err != nil || read.Content != "a -> b\n" {
+			t.Errorf("Read(%q): %q %v", name, read.Content, err)
+		}
+		if err := w.Delete(name, f.Version); err != nil {
+			t.Errorf("Delete(%q): %v", name, err)
+		}
+	}
+	for _, name := range []string{".mmd", "d/.puml", ".plantuml"} {
+		if _, err := w.Create(name); !errors.Is(err, ErrBadName) {
+			t.Errorf("Create(%q) = %v", name, err)
+		}
+	}
+}
+
+func TestDelete(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "sub/f.md", "one")
+	write(t, dir, "ro.md", "ro")
+	write(t, dir, "s.txt", "x")
+	w := open(t, dir)
+
+	f, _ := w.Read("sub/f.md")
+	write(t, dir, "sub/f.md", "changed")
+	if err := w.Delete("sub/f.md", f.Version); !errors.Is(err, ErrConflict) || disk(t, dir, "sub/f.md") != "changed" {
+		t.Errorf("changed file: %v", err)
+	}
+	for _, name := range []string{"s.txt", "sub", "../x.md", "missing.md", ""} {
+		if err := w.Delete(name, version([]byte("x"))); err == nil {
+			t.Errorf("Delete(%q) succeeded", name)
+		}
+	}
+	if runtime.GOOS != "windows" {
+		os.Chmod(filepath.Join(dir, "ro.md"), 0o444)
+		if err := w.Delete("ro.md", version([]byte("ro"))); !errors.Is(err, ErrReadOnly) {
+			t.Errorf("read-only: %v", err)
+		}
+	}
+	if err := w.Delete("sub/f.md", version([]byte("changed"))); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "sub", "f.md")); !errors.Is(err, os.ErrNotExist) {
+		t.Error("file still there")
+	}
+	if _, err := os.Stat(filepath.Join(dir, "sub")); err != nil {
+		t.Error("folder was removed")
+	}
+}
+
+func TestCreateAndDeleteRefuseSymlinks(t *testing.T) {
+	parent := t.TempDir()
+	dir := filepath.Join(parent, "root")
+	write(t, parent, "out/secret.md", "secret")
+	write(t, dir, "in.md", "x")
+	for name, target := range map[string]string{
+		"escapedir":   filepath.Join(parent, "out"),
+		"link.md":     filepath.Join(parent, "out", "secret.md"),
+		"dangling.md": filepath.Join(parent, "out", "made.md"),
+	} {
+		if err := os.Symlink(target, filepath.Join(dir, name)); err != nil {
+			t.Skipf("symlinks unavailable: %v", err)
+		}
+	}
+	w := open(t, dir)
+	for _, name := range []string{"escapedir/new.md", "escapedir/sub/new.md", "link.md", "dangling.md"} {
+		if _, err := w.Create(name); err == nil {
+			t.Errorf("Create(%q) succeeded", name)
+		}
+	}
+	for _, name := range []string{"link.md", "escapedir/secret.md"} {
+		if err := w.Delete(name, version([]byte("secret"))); err == nil {
+			t.Errorf("Delete(%q) succeeded", name)
+		}
+	}
+	entries, _ := os.ReadDir(filepath.Join(parent, "out"))
+	if len(entries) != 1 || disk(t, parent, "out/secret.md") != "secret" {
+		t.Errorf("outside changed: %v", entries)
 	}
 }

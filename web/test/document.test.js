@@ -5,6 +5,7 @@ function setup(content) {
   const api = {
     getFile: vi.fn(async path => ({ path, content, version: 'v1' })),
     saveFile: vi.fn(async (path, text) => ({ path, content: `${text.replace(/\n*$/, '')}\n`, version: 'v2' })),
+    deleteFile: vi.fn(async () => null),
   }
 
   return { api, ...useDocument(api) }
@@ -129,6 +130,40 @@ describe('document', () => {
 
     expect(d.doc.editing).toBe(false)
     expect(d.dirty.value).toBe(false)
+  })
+
+  it('deletes the open file with the version it read, and closes it', async () => {
+    const d = setup('x\n')
+    expect(await d.remove()).toBe(false)
+    await d.open('a.md')
+    d.edit()
+
+    expect(await d.remove()).toBe(true)
+    expect(d.api.deleteFile).toHaveBeenCalledWith('a.md', 'v1')
+    expect(d.doc.path).toBe('')
+    expect(d.doc.editing).toBe(false)
+    expect(d.dirty.value).toBe(false)
+  })
+
+  it('keeps the file open when deleting fails', async () => {
+    const d = setup('x\n')
+    await d.open('a.md')
+    d.api.deleteFile.mockRejectedValueOnce(new Error('conflict'))
+
+    await expect(d.remove()).rejects.toThrow('conflict')
+    expect(d.doc.path).toBe('a.md')
+    expect(d.doc.saving).toBe(false)
+  })
+
+  it('edits a diagram file as source only', async () => {
+    const d = setup('a -> b\n')
+    await d.open('flow.puml')
+    d.edit()
+
+    expect(d.doc.editing).toBe(true)
+    expect(d.doc.mode).toBe('source')
+    expect(d.doc.loss).toBeNull()
+    expect(d.toRich({ force: true })).toBe(false)
   })
 
   it('ignores a slow open that was overtaken', async () => {

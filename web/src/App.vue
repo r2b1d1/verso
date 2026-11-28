@@ -1,21 +1,26 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { useTheme } from 'vuetify'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
+import { useDisplay, useTheme } from 'vuetify'
 import VerticalNavLayout from '@layouts/components/VerticalNavLayout.vue'
 import { api } from '@/api'
 import ChoiceDialog from '@/components/ChoiceDialog.vue'
+import DiagramView from '@/components/DiagramView.vue'
 import FileTree from '@/components/FileTree.vue'
 import IconButton from '@/components/IconButton.vue'
 import MarkdownView from '@/components/MarkdownView.vue'
+import NewFileDialog from '@/components/NewFileDialog.vue'
 import RichEditor from '@/components/RichEditor.vue'
 import { useDocument } from '@/composables/useDocument'
-import { setDiagramTheme } from '@/editor/diagrams'
+import { diagramTemplates, setDiagramTheme } from '@/editor/diagrams'
+import { diagramFileKind, folderOf } from '@/editor/files'
 import { splitDocument } from '@/editor/markdown'
 import { errorText, lossText } from '@/messages'
 import { rememberTheme } from '@/plugins/vuetify'
 
 const theme = useTheme()
-const { doc, dirty, richEditor, open, edit, view, save, overwrite, toSource, toRich } = useDocument(api)
+// On a phone the top bar is short of room.
+const { xs } = useDisplay()
+const { doc, dirty, richEditor, open, close, edit, view, save, remove, overwrite, toSource, toRich } = useDocument(api)
 
 const tree = shallowRef(null)
 const signedOut = ref(false)
@@ -25,6 +30,10 @@ const question = shallowRef(null)
 let resolveQuestion
 
 const richBody = computed(() => splitDocument(doc.richBase).body)
+// The engine of an open diagram file; null for markdown.
+const diagramKind = computed(() => diagramFileKind(doc.path))
+// An example shown in an empty diagram file.
+const example = computed(() => diagramTemplates.find(item => item.language === diagramKind.value)?.source)
 const isDark = computed(() => theme.global.current.value.dark)
 
 watch(isDark, setDiagramTheme, { immediate: true })
@@ -127,6 +136,75 @@ async function openFile(path, closeNav) {
   }
 }
 
+const newFile = reactive({ open: false, folder: '', error: '', busy: false })
+
+function askNewFile() {
+  Object.assign(newFile, { open: true, folder: folderOf(doc.path), error: '', busy: false })
+}
+
+async function createFile(path) {
+  newFile.busy = true
+  try {
+    await api.createFile(path)
+  }
+  catch (error) {
+    if (error.status === 401)
+      report(error)
+    else
+      newFile.error = errorText(error)
+
+    return
+  }
+  finally {
+    newFile.busy = false
+  }
+  newFile.open = false
+  await loadTree()
+  // Unsaved changes in the current file are asked about first.
+  await openFile(path)
+  if (doc.path === path)
+    edit()
+}
+
+async function deleteFile() {
+  const { path } = doc
+  const lost = dirty.value ? ' Your unsaved changes are lost too.' : ''
+  const choice = await ask(
+    'Delete file',
+    `Permanently delete ${path}? This cannot be undone.${lost}`,
+    [{ key: 'delete', label: 'Delete', color: 'error' }],
+  )
+  if (choice !== 'delete' || doc.path !== path)
+    return
+  try {
+    await remove()
+  }
+  catch (error) {
+    if (error.key === 'conflict') {
+      // Show what is there now, so that the decision can be made again.
+      await open(path).catch(report)
+      message.value = 'The file changed on disk, so it was not deleted. This is its current content.'
+    }
+    else {
+      if (error.key === 'not_found')
+        close()
+      report(error)
+    }
+  }
+  await loadTree()
+}
+
+const menu = computed(() => [
+  { title: 'New file', icon: 'mdi-file-plus-outline', disabled: !tree.value, run: askNewFile },
+  { title: 'Refresh files', icon: 'mdi-refresh', disabled: loading.value, run: loadTree },
+  ...doc.path ? [{ title: 'Delete file', icon: 'mdi-delete-outline', disabled: doc.saving, run: deleteFile }] : [],
+  {
+    title: isDark.value ? 'Use light theme' : 'Use dark theme',
+    icon: isDark.value ? 'mdi-weather-sunny' : 'mdi-weather-night',
+    run: toggleTheme,
+  },
+])
+
 async function switchMode(mode) {
   if (mode === 'source')
     return toSource()
@@ -145,7 +223,7 @@ async function switchMode(mode) {
 function onKeydown(event) {
   if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 's') {
     event.preventDefault()
-    if (!question.value)
+    if (!question.value && !newFile.open)
       trySave()
   }
 }
@@ -198,12 +276,6 @@ onBeforeUnmount(() => {
           :title="tree?.name"
         >{{ tree?.name ?? 'mdtap' }}</span>
         <IconButton
-          label="Refresh files"
-          icon="mdi-refresh"
-          :loading="loading"
-          @click="loadTree"
-        />
-        <IconButton
           class="d-lg-none ms-3"
           label="Close file list"
           icon="mdi-close"
@@ -224,7 +296,7 @@ onBeforeUnmount(() => {
             v-if="!tree.children.length"
             class="px-5 text-medium-emphasis"
           >
-            No markdown files here.
+            No markdown or diagram files here yet.
           </p>
           <FileTree
             v-else
@@ -236,7 +308,10 @@ onBeforeUnmount(() => {
       </template>
 
       <template #navbar="{ toggleVerticalOverlayNavActive }">
-        <div class="d-flex h-100 align-center ga-2">
+        <div
+          class="d-flex h-100 align-center"
+          :class="xs ? 'ga-1' : 'ga-2'"
+        >
           <IconButton
             class="d-lg-none"
             label="Show files"
@@ -249,8 +324,22 @@ onBeforeUnmount(() => {
           >
             {{ doc.path }}
           </div>
+          <!-- A dot on phones, where the word does not fit. -->
+          <span
+            v-if="dirty && xs"
+            class="d-flex flex-shrink-0"
+            role="img"
+            aria-label="Unsaved"
+            title="Unsaved"
+          >
+            <VIcon
+              icon="mdi-circle"
+              color="warning"
+              size="10"
+            />
+          </span>
           <VChip
-            v-if="dirty"
+            v-else-if="dirty"
             color="warning"
             size="small"
           >
@@ -259,7 +348,7 @@ onBeforeUnmount(() => {
           <VSpacer />
           <!-- The update listener makes the toggle follow doc.mode only. -->
           <VBtnToggle
-            v-if="doc.editing"
+            v-if="doc.editing && !diagramKind"
             :model-value="doc.mode"
             density="compact"
             variant="outlined"
@@ -307,11 +396,28 @@ onBeforeUnmount(() => {
           >
             Edit
           </VBtn>
-          <IconButton
-            :label="isDark ? 'Use light theme' : 'Use dark theme'"
-            :icon="isDark ? 'mdi-weather-sunny' : 'mdi-weather-night'"
-            @click="toggleTheme"
-          />
+          <!-- A button that only opens a menu needs no tooltip. -->
+          <VBtn
+            icon="mdi-dots-vertical"
+            color="default"
+            size="small"
+            class="flex-shrink-0"
+            aria-label="More actions"
+          >
+            <VIcon icon="mdi-dots-vertical" />
+            <VMenu activator="parent">
+              <VList>
+                <VListItem
+                  v-for="item in menu"
+                  :key="item.title"
+                  :title="item.title"
+                  :prepend-icon="item.icon"
+                  :disabled="item.disabled"
+                  @click="item.run"
+                />
+              </VList>
+            </VMenu>
+          </VBtn>
         </div>
       </template>
 
@@ -322,7 +428,14 @@ onBeforeUnmount(() => {
         Choose a file to start editing.
       </p>
       <VCard v-else-if="!doc.editing">
+        <DiagramView
+          v-if="diagramKind"
+          :key="doc.path"
+          :content="doc.draft"
+          :kind="diagramKind"
+        />
         <MarkdownView
+          v-else
           :content="doc.draft"
           :doc-path="doc.path"
           @open="openFile"
@@ -357,13 +470,32 @@ onBeforeUnmount(() => {
             v-else
             v-model="doc.draft"
             class="source-editor"
-            aria-label="Markdown source"
+            :class="{ 'source-editor-diagram': diagramKind }"
+            :aria-label="diagramKind ? 'Diagram source' : 'Markdown source'"
+            :placeholder="example"
             spellcheck="false"
+          />
+        </VCard>
+        <VCard
+          v-if="diagramKind"
+          class="mt-4"
+        >
+          <DiagramView
+            :key="doc.path"
+            :content="doc.draft"
+            :kind="diagramKind"
+            live
           />
         </VCard>
       </template>
     </VerticalNavLayout>
 
+    <NewFileDialog
+      v-bind="newFile"
+      @create="createFile"
+      @close="newFile.open = false"
+      @edited="newFile.error = ''"
+    />
     <ChoiceDialog
       :question="question"
       @answer="answer"

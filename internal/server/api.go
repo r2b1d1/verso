@@ -64,6 +64,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/tree", s.authed(s.tree))
 	mux.HandleFunc("GET /api/file", s.authed(s.readFile))
 	mux.HandleFunc("PUT /api/file", s.authed(s.saveFile))
+	mux.HandleFunc("POST /api/file", s.authed(s.createFile))
+	mux.HandleFunc("DELETE /api/file", s.authed(s.deleteFile))
 	mux.HandleFunc("GET /api/asset", s.authed(s.asset))
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		fail(w, http.StatusNotFound, "not_found")
@@ -126,6 +128,36 @@ func (s *Server) saveFile(w http.ResponseWriter, r *http.Request) {
 	reply(w, http.StatusOK, file)
 }
 
+func (s *Server) createFile(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Path string `json:"path"`
+	}
+	if !decode(w, r, 8192, &in) {
+		return
+	}
+	file, err := s.ws.Create(in.Path)
+	if err != nil {
+		failWith(w, err)
+		return
+	}
+	reply(w, http.StatusCreated, file)
+}
+
+func (s *Server) deleteFile(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Path        string `json:"path"`
+		BaseVersion string `json:"baseVersion"`
+	}
+	if !decode(w, r, 8192, &in) {
+		return
+	}
+	if err := s.ws.Delete(in.Path, in.BaseVersion); err != nil {
+		failWith(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (s *Server) asset(w http.ResponseWriter, r *http.Request) {
 	a, err := s.ws.Asset(r.URL.Query().Get("path"))
 	if err != nil {
@@ -177,6 +209,8 @@ var apiErrors = []struct {
 	{workspace.ErrForbidden, http.StatusForbidden, "forbidden"},
 	{workspace.ErrNotFound, http.StatusNotFound, "not_found"},
 	{workspace.ErrConflict, http.StatusConflict, "conflict"},
+	{workspace.ErrExists, http.StatusConflict, "exists"},
+	{workspace.ErrBadName, http.StatusBadRequest, "bad_name"},
 	{workspace.ErrReadOnly, http.StatusForbidden, "read_only"},
 	{workspace.ErrTooLarge, http.StatusRequestEntityTooLarge, "too_large"},
 	{workspace.ErrNotUTF8, http.StatusUnsupportedMediaType, "not_utf8"},

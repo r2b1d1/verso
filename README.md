@@ -104,7 +104,16 @@ flowchart LR
 ```
 ````
 
-The view shows the drawing. In the rich editor you edit the code and see the drawing update below it; the
+Diagrams can also live in their own files: `.mmd` or `.mermaid` for mermaid, `.puml` or `.plantuml` for
+PlantUML. They are listed with your markdown, shown as drawings and edited as code with a live preview. To show
+one inside a page, use the image syntax; a normal link opens the file:
+
+```markdown
+![Flow](diagrams/flow.mmd)
+[Edit the flow](diagrams/flow.mmd)
+```
+
+For a block inside a page, the view shows the drawing. In the rich editor you edit the code and see the drawing update below it; the
 diagram button in the toolbar inserts a starter block. Diagrams are drawn in your browser, so they work offline
 and need no Java or server. PlantUML's standard library (`!include <...>`) is not included.
 
@@ -155,6 +164,8 @@ location / {
   between files.
 - **Edit** starts editing; the eye button goes back to the view without losing unsaved changes.
 - Press **Save** or Ctrl+S (Cmd+S) to write the file. Nothing is saved automatically.
+- **New file** (in the ⋮ menu, top right) creates a markdown or diagram file, and any folders in its name.
+- **Delete file** (in the same menu) removes the open file **permanently**, after asking.
 - Some markdown cannot survive a rich editor: HTML, comments, footnotes and unused link definitions. mdtap
   opens such files as **source** text and says why. You can force rich mode, which will drop that content.
 - Saving from rich mode may restyle the markdown, for example list markers and table spacing. Files you do not
@@ -170,7 +181,7 @@ location / {
   Restart mdtap to sign in again, for example after closing the browser or to use a second one.
 - Browsers share cookies between ports of 127.0.0.1, so another web server running on your machine could receive
   mdtap's session cookie if you visit it.
-- Only existing `.md` files inside the chosen folder can be changed. Symlinks, hidden folders and `node_modules`
+- Only markdown and diagram files inside the chosen folder can be created, changed or deleted. Symlinks, hidden folders and `node_modules`
   are ignored.
 
 ## Contributing

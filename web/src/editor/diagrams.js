@@ -1,6 +1,9 @@
 // Draws mermaid and PlantUML diagrams in the browser; nothing is sent anywhere.
 // A drawing is shown as an image, so whatever a diagram source puts into its
 // SVG cannot run, load other things or touch the page.
+import { api } from '@/api'
+import { errorText } from '@/messages'
+
 const kinds = { mermaid: 'mermaid', plantuml: 'plantuml', puml: 'plantuml' }
 const names = { mermaid: 'Mermaid', plantuml: 'PlantUML' }
 
@@ -211,4 +214,20 @@ export async function showDiagram(element, kind, source, { showSource = true, re
     }
     element.replaceChildren(...parts)
   }
+}
+
+// Fills element with the drawing of a diagram file that a document links to.
+export async function showDiagramFile(element, kind, path, { load = api.getFile, ...options } = {}) {
+  let file
+  try {
+    file = await load(path)
+  }
+  catch (error) {
+    latest.set(element, Symbol('failed'))
+    element.replaceChildren(paragraph('diagram-error', `Cannot show ${path}. ${errorText(error)}`))
+
+    return
+  }
+
+  return showDiagram(element, kind, file.content, options)
 }

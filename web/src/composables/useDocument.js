@@ -1,5 +1,6 @@
 // The file being edited: what is on disk, what is in the editor, and saving.
 import { computed, reactive, shallowRef } from 'vue'
+import { diagramFileKind } from '@/editor/files'
 import { findLoss } from '@/editor/guard'
 import { joinDocument, splitDocument } from '@/editor/markdown'
 
@@ -81,6 +82,9 @@ export function useDocument(api) {
   function toRich({ force = false } = {}) {
     if (doc.mode === 'rich')
       return true
+    // A diagram file is code; there is no rich text to edit.
+    if (diagramFileKind(doc.path))
+      return false
     doc.loss = findLoss(splitDocument(doc.draft).body)
     if (doc.loss && !force)
       return false
@@ -136,11 +140,39 @@ export function useDocument(api) {
     }
   }
 
+  function close() {
+    latestOpen++ // a file still loading must not reappear
+    Object.assign(doc, {
+      path: '', version: '', saved: '', draft: '', front: '', richBase: '',
+      richDirty: false, editing: false, mode: 'source', loss: null,
+    })
+  }
+
+  // Permanently deletes the open file, unless it changed on disk.
+  async function remove() {
+    if (!doc.path || doc.saving)
+      return false
+
+    const { path, version } = doc
+
+    doc.saving = true
+    try {
+      await api.deleteFile(path, version)
+    }
+    finally {
+      doc.saving = false
+    }
+    if (doc.path === path)
+      close()
+
+    return true
+  }
+
   async function overwrite() {
     const latest = await api.getFile(doc.path)
 
     return save({ version: latest.version })
   }
 
-  return { doc, dirty, richEditor, open, edit, view, save, overwrite, toSource, toRich }
+  return { doc, dirty, richEditor, open, close, edit, view, save, remove, overwrite, toSource, toRich }
 }

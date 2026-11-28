@@ -285,6 +285,25 @@
   }
 }
 
+// A linked diagram sits where an image would, inside a line of text.
+span.diagram {
+  display: block;
+}
+
+.linked-diagram.ProseMirror-selectednode {
+  outline: 2px solid rgb(var(--v-theme-primary));
+}
+
+// A diagram file: its drawing alone, or under its code.
+.diagram-file {
+  border-radius: inherit;
+  padding: 1rem 1.5rem;
+}
+
+.source-editor.source-editor-diagram {
+  min-block-size: 16rem;
+}
+
 .diagram-status {
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }

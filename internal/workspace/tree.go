@@ -13,7 +13,7 @@ const (
 	maxTreeEntries = 100_000
 )
 
-// Node is a folder or a markdown file in the tree.
+// Node is a folder or a document in the tree.
 type Node struct {
 	Name     string  `json:"name"`
 	Path     string  `json:"path"`
@@ -21,7 +21,7 @@ type Node struct {
 	Children []*Node `json:"children,omitempty"`
 }
 
-// Tree lists the markdown files of the folder.
+// Tree lists the documents of the folder.
 type Tree struct {
 	Name      string  `json:"name"`
 	Truncated bool    `json:"truncated"`
@@ -82,7 +82,7 @@ func (walk *walker) nodes(dir string, entries []fs.DirEntry) []*Node {
 			if children := walk.nodes(full, sub); len(children) > 0 {
 				nodes = append(nodes, &Node{Name: name, Path: full, Dir: true, Children: children})
 			}
-		case entry.Type().IsRegular() && isMarkdown(name):
+		case entry.Type().IsRegular() && isDocument(name):
 			if walk.files == 0 {
 				walk.truncated = true
 				continue

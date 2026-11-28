@@ -5,7 +5,8 @@ import DOMPurify from 'dompurify'
 import hljs from 'highlight.js/lib/common'
 import { Marked } from 'marked'
 import { diagramKind } from './diagrams'
-import { resolveImage } from './paths'
+import { diagramFileKind, isDocument } from './files'
+import { localPath, resolveImage } from './paths'
 
 const marked = new Marked({ gfm: true })
 
@@ -56,11 +57,28 @@ export function renderMarkdown(body, docPath) {
       element.removeAttribute('class')
   }
 
-  for (const element of root.querySelectorAll('[data-kind]'))
+  // Only mdtap marks what the view has to draw.
+  for (const element of root.querySelectorAll('[data-kind], [data-file]')) {
     element.removeAttribute('data-kind')
+    element.removeAttribute('data-file')
+  }
 
-  for (const image of root.querySelectorAll('img[src]'))
-    image.setAttribute('src', resolveImage(docPath, image.getAttribute('src')))
+  for (const image of root.querySelectorAll('img[src]')) {
+    const path = localPath(docPath, image.getAttribute('src'))
+    const kind = diagramFileKind(path)
+    if (kind) {
+      // An image of a diagram file: the view draws it in this place.
+      const holder = document.createElement('span')
+
+      holder.className = 'diagram'
+      holder.dataset.kind = kind
+      holder.dataset.file = path
+      image.replaceWith(holder)
+    }
+    else {
+      image.setAttribute('src', resolveImage(docPath, image.getAttribute('src')))
+    }
+  }
 
   for (const code of root.querySelectorAll('pre > code[class^="language-"]')) {
     const language = code.className.slice('language-'.length)
@@ -113,8 +131,7 @@ export function followLink(docPath, href) {
     return { type: 'none' }
 
   // A relative address resolves like an image; only other documents can open.
-  const asset = resolveImage(docPath, href)
-  const path = asset && new URLSearchParams(asset.split('?')[1]).get('path')
+  const path = localPath(docPath, href)
 
-  return path && /\.md$/i.test(path) ? { type: 'document', path } : { type: 'none' }
+  return isDocument(path) ? { type: 'document', path } : { type: 'none' }
 }

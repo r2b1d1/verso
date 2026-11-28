@@ -82,6 +82,8 @@ describe('links in the view', () => {
     ['javascript:alert(1)', { type: 'none' }],
     ['../../outside.md', { type: 'none' }],
     ['script.sh', { type: 'none' }],
+    ['flow.mmd', { type: 'document', path: 'docs/flow.mmd' }],
+    ['../s.plantuml', { type: 'document', path: 's.plantuml' }],
     ['', { type: 'none' }],
   ])('%s', (href, expected) => {
     expect(followLink('docs/a.md', href)).toEqual(expected)

@@ -7,8 +7,9 @@ import { Markdown } from '@tiptap/markdown'
 import StarterKit from '@tiptap/starter-kit'
 import { common, createLowlight } from 'lowlight'
 import { Marked } from 'marked'
-import { diagramNodeView } from './diagramNodeView'
-import { resolveImage } from './paths'
+import { diagramNodeView, linkedDiagramView } from './diagramNodeView'
+import { diagramFileKind } from './files'
+import { localPath, resolveImage } from './paths'
 
 const lowlight = createLowlight(common)
 
@@ -20,7 +21,7 @@ const LocalImage = Image.extend({
     return { ...this.parent?.(), href: { default: null }, linkTitle: { default: null } }
   },
   addOptions() {
-    return { ...this.parent?.(), docPath: '' }
+    return { ...this.parent?.(), docPath: '', previews: false }
   },
   renderMarkdown(node, ...rest) {
     const image = this.parent(node, ...rest)
@@ -32,6 +33,11 @@ const LocalImage = Image.extend({
   },
   addNodeView() {
     return ({ node }) => {
+      const path = localPath(this.options.docPath, node.attrs.src)
+      const kind = this.options.previews ? diagramFileKind(path) : null
+      if (kind)
+        return linkedDiagramView(kind, path, node.attrs.alt || path)
+
       const img = document.createElement('img')
 
       img.src = resolveImage(this.options.docPath, node.attrs.src)
@@ -96,5 +102,5 @@ export const createExtensions = (docPath = '', { previews = false } = {}) => [
   TaskList,
   TaskItem.configure({ nested: true }),
   (previews ? DiagramCodeBlock : CodeBlockLowlight).configure({ lowlight }),
-  LocalImage.configure({ inline: true, allowBase64: true, docPath }),
+  LocalImage.configure({ inline: true, allowBase64: true, docPath, previews }),
 ]

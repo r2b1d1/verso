@@ -1,5 +1,6 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { diagramFileKind, foldersAbove } from '@/editor/files'
 
 const props = defineProps({
   nodes: { type: Array, required: true },
@@ -11,6 +12,11 @@ const emit = defineEmits(['open'])
 const maxMatches = 200
 const filter = ref('')
 const opened = ref([])
+
+// The open file is always visible, however it was opened.
+watch(() => props.active, path => {
+  opened.value = [...new Set([...opened.value, ...foldersAbove(path)])]
+}, { immediate: true })
 
 const files = nodes => nodes.flatMap(node => node.dir ? files(node.children) : [node])
 
@@ -37,7 +43,7 @@ function activate([path]) {
 
 const icon = (item, isOpen) => {
   if (!item.dir)
-    return 'mdi-language-markdown-outline'
+    return diagramFileKind(item.path) ? 'mdi-sitemap-outline' : 'mdi-language-markdown-outline'
 
   return isOpen ? 'mdi-folder-open-outline' : 'mdi-folder-outline'
 }

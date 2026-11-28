@@ -1,6 +1,6 @@
 // A code block in the rich editor. Diagrams are edited as code, with the
 // drawing underneath; other code blocks look as usual.
-import { diagramKind, diagramName, onDiagramThemeChange, showDiagram } from './diagrams'
+import { diagramKind, diagramName, onDiagramThemeChange, showDiagram, showDiagramFile } from './diagrams'
 
 const delay = 600 // wait for a pause in typing
 
@@ -59,4 +59,18 @@ export function diagramNodeView({ node }) {
       stopListening()
     },
   }
+}
+
+// An image of a diagram file, drawn in place. The file is edited on its own.
+export function linkedDiagramView(kind, path, title) {
+  const dom = document.createElement('span')
+
+  dom.className = 'diagram linked-diagram'
+  dom.title = title
+  const draw = () => showDiagramFile(dom, kind, path, { showSource: false })
+  const stopListening = onDiagramThemeChange(draw)
+
+  draw()
+
+  return { dom, ignoreMutation: () => true, destroy: stopListening }
 }

@@ -5,6 +5,8 @@ const errors = {
   forbidden: 'mdtap is not allowed to access this file.',
   not_found: 'The file no longer exists on disk.',
   conflict: 'The file changed on disk.',
+  exists: 'A file with this name already exists.',
+  bad_name: 'This name cannot be used for a file.',
   read_only: 'The file is read-only.',
   too_large: 'The file is larger than 5 MB.',
   not_utf8: 'The file is not UTF-8 text.',

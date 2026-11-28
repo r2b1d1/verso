@@ -42,7 +42,7 @@ function apply() {
           <VTextField
             v-model="url"
             :label="kind === 'image' ? 'Address or relative path' : 'Address'"
-            :hint="kind === 'link' ? 'Leave empty to remove the link.' : ''"
+            :hint="kind === 'link' ? 'Leave empty to remove the link.' : 'A .mmd or .puml file is drawn as a diagram.'"
             :error-messages="problem"
             autofocus
           />
