@@ -8,46 +8,17 @@
   white-space: nowrap;
 }
 
-.file-tree {
-  padding: 0;
-  list-style: none;
-
-  .file-tree {
-    padding-inline-start: 1rem;
-  }
+// The admin template pads list rows generously, which would undo the compact
+// density of the tree.
+.file-tree.v-treeview .v-list-item {
+  min-block-size: 32px;
+  padding-block: 0;
+  padding-inline-end: 8px;
 }
 
-.file-tree-item {
-  display: flex;
-  align-items: center;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
-  column-gap: 0.5rem;
-  cursor: pointer;
-  font: inherit;
-  inline-size: 100%;
-  padding-block: 0.3rem;
-  padding-inline: 0.5rem;
-  text-align: start;
-
-  &:hover,
-  &:focus-visible {
-    background: rgba(var(--v-theme-on-surface), var(--v-hover-opacity));
-  }
-
-  &.active {
-    background: rgba(var(--v-theme-primary), var(--v-activated-opacity));
-    color: rgb(var(--v-theme-primary));
-  }
-
-  .v-icon {
-    flex-shrink: 0;
-  }
-}
-
+// Long names are cut off; the tooltip shows the whole path.
 .file-tree-name {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -55,6 +26,37 @@
 
 .doc-path {
   min-inline-size: 0;
+}
+
+// Outlined cards keep a solid background: dialogs and the text under the top
+// bar must not show through them.
+.v-card.v-card--variant-outlined {
+  background: rgb(var(--v-theme-surface));
+  box-shadow: none;
+  color: rgb(var(--v-theme-on-surface));
+}
+
+// One outline for cards and the top bar.
+.v-card.v-card--variant-outlined,
+.layout-wrapper.layout-nav-type-vertical .layout-navbar .navbar-content-container {
+  border: thin solid rgba(var(--v-theme-on-surface), 0.22);
+}
+
+// The admin template adds a shadow once the page scrolls.
+.layout-wrapper.layout-nav-type-vertical .layout-navbar .navbar-content-container {
+  border-radius: 6px;
+  background: rgb(var(--v-theme-surface)) !important;
+  box-shadow: none !important;
+}
+
+// Hides text scrolling through the gap above the top bar.
+.layout-wrapper.layout-nav-type-vertical .layout-navbar::before {
+  position: absolute;
+  background: rgb(var(--v-theme-background));
+  block-size: 16px;
+  content: "";
+  inset-block-end: 100%;
+  inset-inline: 0;
 }
 
 // Both editors.
@@ -69,7 +71,8 @@
   position: sticky;
   z-index: 2;
   background: rgb(var(--v-theme-surface));
-  inset-block-start: 64px;
+  // Just below the top bar: its height and the gap above it.
+  inset-block-start: 80px;
 }
 
 .source-editor {
@@ -88,6 +91,11 @@
   tab-size: 4;
 }
 
+.rich-editor {
+  border-end-end-radius: inherit;
+  border-end-start-radius: inherit;
+}
+
 .rich-editor .ProseMirror {
   min-block-size: calc(100dvh - 16rem);
   outline: none;
@@ -95,11 +103,12 @@
 }
 
 .markdown-view {
+  border-radius: inherit;
   min-block-size: calc(100dvh - 12rem);
   padding: 1.25rem 1.5rem;
 
   .frontmatter {
-    color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+    color: var(--md-fg-muted);
     margin-block-end: 1rem;
 
     summary {
@@ -110,17 +119,18 @@
   li:has(> input[type="checkbox"]),
   li:has(> p:first-child > input[type="checkbox"]) {
     list-style: none;
-    margin-inline-start: -1.25rem;
 
-    input {
-      margin-inline-end: 0.5rem;
+    // The box takes the marker's place; a nested list stays indented.
+    > input,
+    > p:first-child > input {
+      margin-inline: -1.25rem 0.35rem;
     }
   }
 
   pre {
     overflow-x: auto;
     border-radius: 6px;
-    background: rgba(var(--v-theme-on-surface), 0.06);
+    background: var(--md-bg-muted);
     padding: 1rem;
   }
 
@@ -177,25 +187,27 @@
     list-style: none;
     padding-inline-start: 0.25rem;
 
-    li {
+    // Only the task items: a list nested inside one keeps its markers.
+    > li {
       display: flex;
       column-gap: 0.6rem;
 
       > div {
         flex: 1;
+        min-inline-size: 0;
       }
     }
   }
 
   blockquote {
-    border-inline-start: 3px solid rgba(var(--v-theme-primary), 0.5);
-    color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+    border-inline-start: 3px solid var(--md-border);
+    color: var(--md-fg-muted);
     padding-inline-start: 1rem;
   }
 
   hr {
     border: 0;
-    border-block-start: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+    border-block-start: 1px solid var(--md-border);
   }
 
   img {
@@ -209,7 +221,7 @@
 
   code {
     border-radius: 4px;
-    background: rgba(var(--v-theme-on-surface), 0.07);
+    background: var(--md-code-bg);
     font-family: ui-monospace, "Cascadia Code", Consolas, "DejaVu Sans Mono", monospace;
     font-size: 0.875em;
     padding-block: 0.1rem;
@@ -219,7 +231,7 @@
   pre {
     overflow-x: auto;
     border-radius: 6px;
-    background: rgba(var(--v-theme-on-surface), 0.06);
+    background: var(--md-bg-muted);
     padding: 1rem;
 
     code {
@@ -239,45 +251,22 @@
     th,
     td {
       position: relative;
-      border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+      border: 1px solid var(--md-border);
       padding-block: 0.4rem;
       padding-inline: 0.6rem;
       text-align: start;
       vertical-align: top;
     }
 
-    th {
-      background: rgba(var(--v-theme-on-surface), 0.05);
+    th,
+    tr:nth-child(2n) td {
+      background: var(--md-bg-muted);
     }
 
     .selectedCell {
       background: rgba(var(--v-theme-primary), 0.12);
     }
   }
-
-  // Syntax highlighting in code blocks.
-  .hljs-comment,
-  .hljs-quote { color: rgba(var(--v-theme-on-surface), 0.5); font-style: italic; }
-
-  .hljs-keyword,
-  .hljs-selector-tag,
-  .hljs-literal,
-  .hljs-type { color: rgb(var(--v-theme-primary)); }
-
-  .hljs-string,
-  .hljs-regexp,
-  .hljs-addition { color: #2e9e5b; }
-
-  .hljs-number,
-  .hljs-built_in,
-  .hljs-attr,
-  .hljs-variable { color: #c77700; }
-
-  .hljs-title,
-  .hljs-name,
-  .hljs-section { color: #0891b2; }
-
-  .hljs-deletion { color: rgb(var(--v-theme-error)); }
 }
 
 // Diagrams, in the view and under their code in the editor.

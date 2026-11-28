@@ -3,18 +3,23 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
+	"log"
 	"net"
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
+	"mdtap/internal/certificate"
 	"mdtap/internal/picker"
 	"mdtap/internal/server"
 	"mdtap/internal/workspace"
@@ -23,12 +28,23 @@ import (
 
 var version = "dev" // set by the Makefile
 
+// defaultPort spells MDTAP on a phone keypad, and no common service uses it.
+const defaultPort = 63827
+
+// dataFolder, in the user's home directory, holds what mdtap keeps between runs.
+// Being hidden, it is never listed or served.
+const dataFolder = ".mdtap"
+
 type options struct {
 	dir          string
 	dirGiven     bool
 	pick         bool
 	port         uint
-	noOpen       bool
+	open         bool
+	openGiven    bool
+	plainHTTP    bool
+	publicURL    string // the address behind a reverse proxy, or empty
+	dataDir      string // mdtap's own folder, for its key; not a flag
 	remoteImages bool
 	version      bool
 }
@@ -36,7 +52,9 @@ type options struct {
 const usage = `Usage: mdtap [flags] [directory]
 
 Edit the markdown files of a directory (default: the current one) in the browser.
-On Windows, starting mdtap without a directory by double click asks for a folder.
+Open the printed address, or use --open. mdtap serves HTTPS with a certificate it
+signs itself, so the browser warns on the first visit. On Windows, starting mdtap by double
+click opens the browser, and asks for a folder when none is given.
 
 Flags:
 `
@@ -46,8 +64,10 @@ func parse(args []string, output io.Writer) (options, error) {
 	fs := flag.NewFlagSet("mdtap", flag.ContinueOnError)
 	fs.SetOutput(output)
 	fs.BoolVar(&o.pick, "pick", false, "choose the directory in a dialog")
-	fs.UintVar(&o.port, "port", 0, "port on 127.0.0.1 (default: a free one)")
-	fs.BoolVar(&o.noOpen, "no-open", false, "do not open the browser")
+	fs.UintVar(&o.port, "port", defaultPort, "port on 127.0.0.1, or 0 for any free one")
+	fs.BoolVar(&o.open, "open", false, "open the browser (default only for a Windows double click)")
+	fs.BoolVar(&o.plainHTTP, "http", false, "serve plain HTTP, for use behind a reverse proxy")
+	fs.StringVar(&o.publicURL, "public-url", "", "the `address` a reverse proxy serves mdtap at, such as https://notes.example.com")
 	fs.BoolVar(&o.remoteImages, "remote-images", false, "load images from the internet")
 	fs.BoolVar(&o.version, "version", false, "print the version")
 	fs.Usage = func() {
@@ -74,6 +94,8 @@ func parse(args []string, output io.Writer) (options, error) {
 		args = rest[1:]
 	}
 
+	fs.Visit(func(f *flag.Flag) { o.openGiven = o.openGiven || f.Name == "open" })
+
 	var err error
 	switch {
 	case len(dirs) > 1:
@@ -84,6 +106,9 @@ func parse(args []string, output io.Writer) (options, error) {
 		err = errors.New("the directory is empty")
 	case len(dirs) == 1:
 		o.dir, o.dirGiven = dirs[0], true
+	}
+	if err == nil && o.publicURL != "" {
+		o.publicURL, err = server.ParseOrigin(o.publicURL)
 	}
 	if err != nil {
 		fmt.Fprintln(output, "mdtap:", err)
@@ -101,14 +126,30 @@ func run(ctx context.Context, o options, stdout, stderr io.Writer) error {
 
 	listener, err := net.Listen("tcp4", net.JoinHostPort("127.0.0.1", strconv.Itoa(int(o.port))))
 	if err != nil {
-		return err
+		return fmt.Errorf("cannot use port %d (is mdtap already running? choose another with --port): %w", o.port, err)
 	}
 	defer listener.Close()
 
+	scheme := "https"
+	if o.plainHTTP {
+		scheme = "http"
+	}
+	origin := scheme + "://" + listener.Addr().String()
+	if o.publicURL != "" {
+		origin = o.publicURL
+		if strings.HasPrefix(origin, "http://") {
+			fmt.Fprintln(stderr, "mdtap: warning: with an http:// public address, the sign-in code and your files travel unencrypted")
+		}
+	}
+	_, port, err := net.SplitHostPort(listener.Addr().String())
+	if err != nil {
+		return err
+	}
 	site, err := server.New(server.Config{
 		Workspace:    ws,
 		UI:           web.UI(),
-		Host:         listener.Addr().String(),
+		Origin:       origin,
+		Port:         port,
 		RemoteImages: o.remoteImages,
 	})
 	if err != nil {
@@ -121,14 +162,26 @@ func run(ctx context.Context, o options, stdout, stderr io.Writer) error {
 		WriteTimeout:      60 * time.Second,
 		IdleTimeout:       2 * time.Minute,
 		MaxHeaderBytes:    32 << 10,
+		ErrorLog:          log.New(quietHandshakes{stderr}, "mdtap: ", 0),
 	}
 
 	url := site.LaunchURL()
-	fmt.Fprintf(stdout, "Serving %s (Ctrl+C to stop)\n%s\n", ws.Dir(), url)
+	fmt.Fprintf(stdout, "Serving %s (Ctrl+C to stop)\n", ws.Dir())
+	serve := func() error { return srv.Serve(listener) }
+	if !o.plainHTTP {
+		cert, err := certificate.LoadOrCreate(o.dataDir)
+		if err != nil {
+			return fmt.Errorf("cannot keep a certificate in %q (use --http to serve without one): %w", o.dataDir, err)
+		}
+		srv.TLSConfig = &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12}
+		serve = func() error { return srv.ServeTLS(listener, "", "") }
+		fmt.Fprintf(stdout, "Self-signed certificate, SHA-256 %s\n", certificate.Fingerprint(cert))
+	}
+	fmt.Fprintln(stdout, url)
 
 	done := make(chan error, 1)
-	go func() { done <- srv.Serve(listener) }()
-	if !o.noOpen {
+	go func() { done <- serve() }()
+	if o.open {
 		if err := openBrowser(url); err != nil {
 			fmt.Fprintf(stderr, "mdtap: could not open a browser, use the address above: %v\n", err)
 		}
@@ -148,10 +201,48 @@ func run(ctx context.Context, o options, stdout, stderr io.Writer) error {
 	return nil
 }
 
+// quietHandshakes drops the server's note about every browser that has not yet
+// accepted the self-signed certificate, and passes on everything else.
+type quietHandshakes struct{ to io.Writer }
+
+func (q quietHandshakes) Write(line []byte) (int, error) {
+	if strings.Contains(string(line), "TLS handshake error") {
+		return len(line), nil
+	}
+	return q.to.Write(line)
+}
+
+// prepareDataDir creates mdtap's folder if it is missing, private to the user,
+// and returns its path. Nothing in an existing one is changed.
+func prepareDataDir() (string, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	dir := filepath.Join(home, dataFolder)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", err
+	}
+	// An existing folder may be open to others. Windows ignores this.
+	if err := os.Chmod(dir, 0o700); err != nil {
+		return "", err
+	}
+	return dir, nil
+}
+
 // needsPicker decides whether to ask for the directory in a dialog. A double
 // click gives no useful current directory, so it asks too.
 func needsPicker(o options, ownsConsole bool) bool {
 	return o.pick || (ownsConsole && !o.dirGiven)
+}
+
+// shouldOpen decides whether to open the browser. A double click has no terminal
+// to copy the address from; --open and --open=false override either way.
+func shouldOpen(o options, ownsConsole bool) bool {
+	if o.openGiven {
+		return o.open
+	}
+	return ownsConsole
 }
 
 // usageError marks bad arguments, which parse has already explained.
@@ -178,6 +269,13 @@ func start(args []string, ownsConsole bool) error {
 	}
 	if ownsConsole {
 		fmt.Println("Close this window to stop mdtap.")
+	}
+	o.open = shouldOpen(o, ownsConsole)
+	if o.dataDir, err = prepareDataDir(); err != nil {
+		if !o.plainHTTP {
+			return fmt.Errorf("cannot create the %s folder in your home directory (use --http to serve without it): %w", dataFolder, err)
+		}
+		fmt.Fprintln(os.Stderr, "mdtap: warning:", err)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

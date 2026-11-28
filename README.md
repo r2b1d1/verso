@@ -1,10 +1,44 @@
 # mdtap
 
-Edit the markdown files of a folder in your browser. One binary, Linux and Windows.
+**Your markdown folder, as an editor in your browser.** Point mdtap at any directory, edit with a rich editor or
+as source, and save straight back to your files. One binary, no account, no cloud, works offline.
 
-mdtap shows the folder's `.md` files in a sidebar. A file opens in a read-only view; **Edit** switches to a rich
-(WYSIWYG) editor or to source text.
-Saving writes straight back to the file. Everything runs on your machine and works offline.
+![Starting mdtap, browsing files, editing a mermaid diagram with a live preview, saving, and switching to dark theme](docs/demo.gif)
+
+## Quick start
+
+With Go, Node and `make` installed (see [Build](#build)), from the project folder:
+
+```bash
+make demo ARGS=--open
+```
+
+That builds mdtap and opens a sample folder to play in. It is a copy in `bin/demo`, so change anything you like;
+your edits stay until you delete that folder or run `make clean`. For your own notes:
+
+```bash
+make run DIR=~/notes ARGS=--open
+```
+
+Your browser warns about the certificate on the first visit, because mdtap signs it itself; see [HTTPS](#https).
+
+## Why mdtap
+
+- **Your files stay files.** Plain `.md` on your disk, next to your code, in your git history. No database, no
+  import, no lock-in.
+- **It will not quietly mangle them.** Nothing is saved until you press save, unedited files are never rewritten,
+  and line endings and frontmatter are kept. Files a rich editor would damage open as source, with the reason.
+  Saving from the rich editor may still restyle markdown, such as list markers.
+- **No surprises on save.** If a file changed on disk since you opened it, mdtap asks before overwriting.
+- **Diagrams included.** Mermaid and PlantUML draw in your browser, with a live preview while you edit. No Java,
+  no server.
+- **Reads like a docs site.** GitHub colors, highlighted code, task lists, tables and links between files, in
+  light and dark.
+- **Local and locked down.** Listens on your machine only, over HTTPS, with a single-use sign-in address.
+- **Easy to ship.** A single executable for Linux and Windows, with the web app built in.
+
+> **Status:** young project. It is tested on Linux. The Windows build compiles, but has not yet been tried on a
+> real Windows machine; reports are welcome.
 
 ## Build
 
@@ -24,7 +58,11 @@ The binary is `bin/mdtap`.
 | `make release` | build Linux and Windows binaries, amd64 and arm64, into `dist/` |
 | `make test` | vet and test the Go and web code |
 | `make run DIR=path` | build and run on a folder |
+| `make demo` | build and run on a copy of the demo folder |
 | `make clean` | remove build output |
+
+Builds show every command Go runs (`go build -x`). Add `V=0` for a quiet build, such as `make V=0` or
+`make release V=0`.
 
 ## Use
 
@@ -32,18 +70,26 @@ The binary is `bin/mdtap`.
 mdtap [flags] [directory]
 ```
 
-Without a directory, mdtap serves the current one. It prints an address and opens it in your browser.
-Press Ctrl+C to stop.
+Without a directory, mdtap serves the current one, on port 63827. Open the address it prints in your browser, or
+start it with `--open` to have that done for you. Press Ctrl+C to stop.
 
 ```bash
 mdtap ~/notes
 ```
 
+To run two folders at once, give the second one another port:
+
+```bash
+mdtap --port 63828 ~/work
+```
+
 | Flag | Meaning |
 |---|---|
 | `--pick` | choose the folder in a dialog (on Linux this needs `zenity` or `qarma`) |
-| `--port N` | listen on port N instead of a free one |
-| `--no-open` | do not open the browser |
+| `--port N` | listen on port N instead of 63827 (`0` picks any free port) |
+| `--open` | open the browser (off by default, except for a Windows double click) |
+| `--http` | serve plain HTTP instead of HTTPS |
+| `--public-url URL` | the address a reverse proxy serves mdtap at |
 | `--remote-images` | load images from the internet (blocked by default) |
 | `--version` | print the version |
 
@@ -62,16 +108,51 @@ The view shows the drawing. In the rich editor you edit the code and see the dra
 diagram button in the toolbar inserts a starter block. Diagrams are drawn in your browser, so they work offline
 and need no Java or server. PlantUML's standard library (`!include <...>`) is not included.
 
+## HTTPS
+
+mdtap serves HTTPS with a certificate it signs itself, so your browser warns on the first visit. To check that
+you are really talking to your mdtap, compare the SHA-256 fingerprint it prints with the one in the browser's
+certificate details, then accept the certificate.
+
+The key and certificate are kept in `.mdtap/tls.pem` in your home directory (`%USERPROFILE%\.mdtap` on
+Windows). The folder is created on the first run, for your user only. The certificate is renewed automatically;
+delete the file to force a new one. Never share it.
+
+### Behind a reverse proxy
+
+Run the proxy on the same machine, turn mdtap's own TLS off and tell it the address people use:
+
+```bash
+mdtap --http --public-url https://notes.example.com ~/notes
+```
+
+It prints a sign-in address on that host. The proxy must pass the `Host` header on, and mdtap needs a host name
+of its own (not a sub-path). For nginx:
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:63827;
+    proxy_set_header Host $http_host;
+    client_max_body_size 32m;   # saving large files
+}
+```
+
+> **Warning:** this puts a tool that writes your files on the network. Use HTTPS on the proxy, add the proxy's
+> own authentication, and do not expose it to the internet without it. mdtap itself has no passwords: its only
+> protection is the single-use sign-in address.
+
 ## Windows
 
-- Double-click `mdtap.exe` and choose a folder in the dialog. A console window stays open; close it to stop mdtap.
+- Double-click `mdtap.exe` and choose a folder in the dialog; your browser opens. A console window stays open;
+  close it to stop mdtap.
 - You can also drag a folder onto `mdtap.exe`.
 - From a terminal it behaves as above: `mdtap` serves the current folder, `mdtap C:\notes` serves that folder.
 - The exe is not code-signed, so Windows SmartScreen may ask you to confirm the first start.
 
 ## Viewing and editing
 
-- Files open in the view, which renders the markdown (including safe HTML) and follows links between files.
+- Files open in the view, which renders the markdown (including safe HTML) in GitHub's colors and follows links
+  between files.
 - **Edit** starts editing; the eye button goes back to the view without losing unsaved changes.
 - Press **Save** or Ctrl+S (Cmd+S) to write the file. Nothing is saved automatically.
 - Some markdown cannot survive a rich editor: HTML, comments, footnotes and unused link definitions. mdtap
@@ -83,12 +164,19 @@ and need no Java or server. PlantUML's standard library (`!include <...>`) is no
 
 ## Safety
 
-- mdtap only listens on your own machine (127.0.0.1).
-- The printed address signs in one browser, once. Restart mdtap to sign in again, for example after closing the browser.
+- mdtap only listens on your own machine (127.0.0.1), using HTTPS unless you turn it off.
+- The address ends in `#code=…`, a random single-use code that signs in one browser. The page trades it for a
+  cookie and removes it from the address bar. Only a browser holding that cookie can read or change files.
+  Restart mdtap to sign in again, for example after closing the browser or to use a second one.
 - Browsers share cookies between ports of 127.0.0.1, so another web server running on your machine could receive
   mdtap's session cookie if you visit it.
 - Only existing `.md` files inside the chosen folder can be changed. Symlinks, hidden folders and `node_modules`
   are ignored.
+
+## Contributing
+
+The core is a small Go program in `internal/`, the editor is a Vue app in `web/`. Run `make test` before sending
+a change.
 
 ## Licensing
 
@@ -115,7 +203,7 @@ The binary contains the packages below and their own dependencies.
 | [Viz.js](https://github.com/mdaines/viz-js), shipped with PlantUML | MIT | diagram layout |
 | [Graphviz](https://graphviz.org), compiled into Viz.js | EPL-2.0 | diagram layout |
 | [Expat](https://libexpat.github.io), compiled into Viz.js | MIT | used by Graphviz |
-| [highlight.js](https://highlightjs.org) | BSD-3-Clause | code highlighting and language grammars |
+| [highlight.js](https://highlightjs.org) | BSD-3-Clause | code highlighting, grammars and the GitHub code colors |
 | [Public Sans](https://fontsource.org/fonts/public-sans) via Fontsource | OFL-1.1 | font |
 | [Boxicons](https://github.com/box-icons/boxicons) via Iconify | MIT | icons |
 | [Material Design Icons](https://github.com/Templarian/MaterialDesign) via Iconify | Apache-2.0 | icons |

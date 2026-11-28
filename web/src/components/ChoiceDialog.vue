@@ -21,7 +21,6 @@ defineEmits(['answer'])
       <VCardActions class="flex-wrap">
         <VSpacer />
         <VBtn
-          color="secondary"
           @click="$emit('answer', 'cancel')"
         >
           Cancel
@@ -30,7 +29,6 @@ defineEmits(['answer'])
           v-for="choice in question.choices"
           :key="choice.key"
           :color="choice.color ?? 'primary'"
-          variant="elevated"
           @click="$emit('answer', choice.key)"
         >
           {{ choice.label }}

@@ -36,7 +36,7 @@ func setup(t *testing.T, remoteImages bool) *fixture {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { ws.Close() })
-	srv, err := New(Config{Workspace: ws, UI: fstest.MapFS{}, Host: host, RemoteImages: remoteImages})
+	srv, err := New(Config{Workspace: ws, UI: fstest.MapFS{}, Origin: "http://" + host, Port: "4000", RemoteImages: remoteImages})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -133,6 +133,59 @@ func TestForeignRequests(t *testing.T) {
 		expect(t, what, f.do("PUT", "/api/file", save, edit), 403, "forbidden")
 	}
 	expect(t, "same-site read", f.do("GET", "/api/asset?path=i.svg", "", set("Sec-Fetch-Site", "same-site")), 403, "forbidden")
+}
+
+func TestPublicAddress(t *testing.T) {
+	f := setup(t, false)
+	srv, err := New(Config{Workspace: f.srv.ws, UI: fstest.MapFS{}, Origin: "https://Notes.Example.com:443/", Port: "4000"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.srv, f.h = srv, srv.Handler()
+	if !strings.HasPrefix(srv.LaunchURL(), "https://notes.example.com/#code=") {
+		t.Errorf("launch address %s", srv.LaunchURL())
+	}
+	// What a proxy forwards: the public Host and the browser's Origin.
+	public := func(r *http.Request) {
+		r.Host = "notes.example.com"
+		if r.Method != http.MethodGet {
+			r.Header.Set("Origin", "https://notes.example.com")
+		}
+	}
+	_, code, _ := strings.Cut(srv.LaunchURL(), "#code=")
+	w := f.do("POST", "/api/session", `{"code":"`+code+`"}`, public)
+	if w.Code != 204 || !w.Result().Cookies()[0].Secure {
+		t.Fatalf("sign in: %d %v", w.Code, w.Result().Cookies())
+	}
+	f.cookie = w.Result().Cookies()[0]
+	expect(t, "public host", f.do("GET", "/api/tree", "", public), 200, "")
+	expect(t, "local host", f.do("GET", "/api/tree", ""), 403, "forbidden")
+	expect(t, "plain http origin", f.do("PUT", "/api/file", "{}", public, func(r *http.Request) {
+		r.Header.Set("Origin", "http://notes.example.com")
+	}), 403, "forbidden")
+}
+
+func TestParseOrigin(t *testing.T) {
+	for in, want := range map[string]string{
+		"https://notes.example.com":      "https://notes.example.com",
+		"HTTPS://Notes.Example.com/":     "https://notes.example.com",
+		"https://notes.example.com:443":  "https://notes.example.com",
+		"http://notes.example.com:80":    "http://notes.example.com",
+		"https://notes.example.com:8443": "https://notes.example.com:8443",
+		"http://notes.example.com:443":   "http://notes.example.com:443",
+		"http://127.0.0.1:63827":         "http://127.0.0.1:63827",
+		"https://[::1]:8443":             "https://[::1]:8443",
+	} {
+		if got, err := ParseOrigin(in); err != nil || got != want {
+			t.Errorf("ParseOrigin(%q) = %q, %v", in, got, err)
+		}
+	}
+	for _, in := range []string{"", "notes.example.com", "ftp://x", "https://", "https://:443", "https://u:p@x.test",
+		"https://x.test/mdtap", "https://x.test?a=1", "https://x.test#a", "https://*.test", "https://x y"} {
+		if got, err := ParseOrigin(in); err == nil {
+			t.Errorf("ParseOrigin(%q) = %q", in, got)
+		}
+	}
 }
 
 func TestReadSave(t *testing.T) {

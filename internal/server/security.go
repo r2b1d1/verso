@@ -14,13 +14,14 @@ const writeHeader = "X-Mdtap"
 type auth struct {
 	cookie  string // cookie name, unique per port
 	session string
+	secure  bool // the browser may send the cookie over HTTPS only
 
 	mu   sync.Mutex
 	code string // empty once used
 }
 
-func newAuth(cookie string) *auth {
-	return &auth{cookie: cookie, session: rand.Text(), code: rand.Text()}
+func newAuth(cookie string, secure bool) *auth {
+	return &auth{cookie: cookie, secure: secure, session: rand.Text(), code: rand.Text()}
 }
 
 func (a *auth) launchCode() string {
@@ -46,6 +47,7 @@ func (a *auth) sessionCookie() *http.Cookie {
 		Value:    a.session,
 		Path:     "/",
 		HttpOnly: true,
+		Secure:   a.secure,
 		SameSite: http.SameSiteStrictMode,
 	}
 }
@@ -99,7 +101,7 @@ func (s *Server) guard(next http.Handler) http.Handler {
 
 // trustedWrite reports whether a state-changing request comes from our own page.
 func (s *Server) trustedWrite(r *http.Request) bool {
-	return r.Header.Get("Origin") == "http://"+s.host &&
+	return r.Header.Get("Origin") == s.origin &&
 		r.Header.Get(writeHeader) == "1" &&
 		r.Header.Get("Content-Type") == "application/json"
 }

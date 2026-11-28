@@ -204,7 +204,7 @@ onBeforeUnmount(() => {
           @click="loadTree"
         />
         <IconButton
-          class="d-lg-none"
+          class="d-lg-none ms-3"
           label="Close file list"
           icon="mdi-close"
           @click="toggleIsOverlayNavActive(false)"
@@ -300,7 +300,6 @@ onBeforeUnmount(() => {
           />
           <VBtn
             v-else-if="doc.path"
-            variant="elevated"
             size="small"
             prepend-icon="mdi-pencil-outline"
             class="flex-shrink-0"

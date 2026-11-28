@@ -53,7 +53,7 @@ function onClick(event) {
 </script>
 
 <template>
-  <div class="markdown-view">
+  <div class="markdown-view markdown-surface">
     <details
       v-if="parts.front"
       class="frontmatter"

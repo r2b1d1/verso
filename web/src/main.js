@@ -11,6 +11,7 @@ import '@fontsource/public-sans/700.css'
 // Styles
 import '@core/scss/template/index.scss'
 import '@layouts/styles/index.scss'
+import '@/assets/styles/github.scss'
 import '@/assets/styles/editor.scss'
 
 createApp(App).use(vuetify).mount('#app')

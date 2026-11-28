@@ -1,0 +1,61 @@
+// GitHub's colors for rendered markdown and highlighted code, following the
+// theme chosen in the app. Fonts and sizes stay the app's own (editor.scss).
+@use "sass:meta";
+
+.v-theme--light {
+  --md-fg: #1f2328;
+  --md-fg-muted: #59636e;
+  --md-link: #0969da;
+  --md-border: #d1d9e0;
+  --md-bg: #ffffff;
+  --md-bg-muted: #f6f8fa;
+  --md-code-bg: #818b981f;
+
+  .markdown-body {
+    @include meta.load-css("highlight.js/styles/github");
+  }
+}
+
+.v-theme--dark {
+  --md-fg: #f0f6fc;
+  --md-fg-muted: #9198a1;
+  --md-link: #4493f8;
+  --md-border: #3d444d;
+  --md-bg: #0d1117;
+  --md-bg-muted: #151b23;
+  --md-code-bg: #656c7633;
+
+  .markdown-body {
+    @include meta.load-css("highlight.js/styles/github-dark");
+  }
+}
+
+.markdown-surface {
+  background: var(--md-bg);
+  color: var(--md-fg);
+}
+
+// The admin template colors links, headings and code everywhere; inside a
+// document GitHub's colors apply.
+.v-application .markdown-body {
+  color: var(--md-fg);
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  code,
+  pre {
+    color: inherit;
+  }
+
+  h6 {
+    color: var(--md-fg-muted);
+  }
+
+  a {
+    color: var(--md-link);
+  }
+}

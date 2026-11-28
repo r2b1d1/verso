@@ -21,7 +21,7 @@ defineProps({
       :disabled="disabled"
       :aria-label="label"
       :aria-pressed="active || undefined"
-      :variant="active ? 'tonal' : 'text'"
+      :variant="active ? 'tonal' : 'outlined'"
       :color="active ? 'primary' : 'default'"
       size="small"
     />

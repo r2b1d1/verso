@@ -101,7 +101,6 @@ function applyUrl({ url, text }) {
       class="mx-1"
     />
     <VBtn
-      variant="text"
       color="default"
       size="small"
       append-icon="bx-chevron-down"
@@ -161,7 +160,6 @@ function applyUrl({ url, text }) {
     />
     <VBtn
       icon
-      variant="text"
       color="default"
       size="small"
       aria-label="Insert diagram"
@@ -187,7 +185,7 @@ function applyUrl({ url, text }) {
     <VBtn
       v-else
       icon="mdi-table-cog"
-      variant="tonal"
+      color="default"
       size="small"
       aria-label="Table actions"
     >

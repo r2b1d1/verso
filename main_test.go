@@ -1,8 +1,20 @@
 package main
 
 import (
+	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"errors"
 	"io"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"sync"
 	"testing"
+	"time"
 )
 
 func TestParse(t *testing.T) {
@@ -10,13 +22,16 @@ func TestParse(t *testing.T) {
 		args []string
 		want options
 	}{
-		{nil, options{dir: "."}},
-		{[]string{"docs"}, options{dir: "docs", dirGiven: true}},
+		{nil, options{dir: ".", port: 63827}},
+		{[]string{"docs"}, options{dir: "docs", dirGiven: true, port: 63827}},
 		{[]string{"--port", "8080", "docs"}, options{dir: "docs", dirGiven: true, port: 8080}},
-		{[]string{"docs", "--no-open", "--remote-images"}, options{dir: "docs", dirGiven: true, noOpen: true, remoteImages: true}},
-		{[]string{"--", "-odd"}, options{dir: "-odd", dirGiven: true}},
-		{[]string{"--pick"}, options{dir: ".", pick: true}},
-		{[]string{"--version"}, options{dir: ".", version: true}},
+		{[]string{"docs", "--port=0"}, options{dir: "docs", dirGiven: true}},
+		{[]string{"docs", "--open", "--remote-images"}, options{dir: "docs", dirGiven: true, port: 63827, open: true, openGiven: true, remoteImages: true}},
+		{[]string{"--open=false"}, options{dir: ".", port: 63827, openGiven: true}},
+		{[]string{"--", "-odd"}, options{dir: "-odd", dirGiven: true, port: 63827}},
+		{[]string{"--pick"}, options{dir: ".", port: 63827, pick: true}},
+		{[]string{"--version"}, options{dir: ".", port: 63827, version: true}},
+		{[]string{"--http", "--public-url", "https://Notes.test/"}, options{dir: ".", port: 63827, plainHTTP: true, publicURL: "https://notes.test"}},
 	}
 	for _, c := range ok {
 		got, err := parse(c.args, io.Discard)
@@ -24,7 +39,7 @@ func TestParse(t *testing.T) {
 			t.Errorf("parse(%q) = %+v, %v", c.args, got, err)
 		}
 	}
-	for _, args := range [][]string{{"a", "b"}, {"--port", "70000"}, {"--port", "-1"}, {"--nope"}, {"a", "--nope"}, {""}, {"--", "a", "--no-open"}} {
+	for _, args := range [][]string{{"a", "b"}, {"--port", "70000"}, {"--port", "-1"}, {"--nope"}, {"a", "--nope"}, {""}, {"--", "a", "--open"}, {"--no-open"}, {"--public-url", "notes.test"}, {"--public-url", "https://notes.test/sub"}} {
 		if _, err := parse(args, io.Discard); err == nil {
 			t.Errorf("parse(%q) succeeded", args)
 		}
@@ -48,5 +63,163 @@ func TestNeedsPicker(t *testing.T) {
 		if got := needsPicker(c.o, c.ownsConsole); got != c.want {
 			t.Errorf("%s: %v", c.name, got)
 		}
+	}
+}
+
+func TestRunExplainsABusyPort(t *testing.T) {
+	busy, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer busy.Close()
+	o := options{dir: t.TempDir(), port: uint(busy.Addr().(*net.TCPAddr).Port)}
+
+	err = run(context.Background(), o, io.Discard, io.Discard)
+	if err == nil || !strings.Contains(err.Error(), "--port") {
+		t.Errorf("err = %v", err)
+	}
+}
+
+func TestShouldOpen(t *testing.T) {
+	cases := []struct {
+		name        string
+		o           options
+		ownsConsole bool
+		want        bool
+	}{
+		{"terminal", options{}, false, false},
+		{"terminal with --open", options{open: true, openGiven: true}, false, true},
+		{"double click", options{}, true, true},
+		{"shortcut with --open=false", options{openGiven: true}, true, false},
+	}
+	for _, c := range cases {
+		if got := shouldOpen(c.o, c.ownsConsole); got != c.want {
+			t.Errorf("%s: %v", c.name, got)
+		}
+	}
+}
+
+// output collects what run prints while it is still running.
+type output struct {
+	mu   sync.Mutex
+	text strings.Builder
+}
+
+func (o *output) Write(p []byte) (int, error) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return o.text.Write(p)
+}
+
+func (o *output) String() string {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return o.text.String()
+}
+
+// serve starts run and returns the launch address it printed.
+func serve(t *testing.T, o options) (address string, stdout, stderr *output) {
+	t.Helper()
+	stdout, stderr = &output{}, &output{}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- run(ctx, o, stdout, stderr) }()
+	t.Cleanup(func() {
+		cancel()
+		if err := <-done; err != nil && !errors.Is(err, http.ErrServerClosed) {
+			t.Error(err)
+		}
+	})
+	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+		text := stdout.String()
+		if _, after, ok := strings.Cut(text, "#code="); ok && strings.HasSuffix(after, "\n") {
+			lines := strings.Split(strings.TrimSpace(text), "\n")
+			return lines[len(lines)-1], stdout, stderr
+		}
+	}
+	t.Fatalf("no address: %q %q", stdout, stderr)
+	return "", nil, nil
+}
+
+func TestServesHTTPSByDefault(t *testing.T) {
+	o := options{dir: t.TempDir(), dataDir: t.TempDir()}
+	address, stdout, stderr := serve(t, o)
+	base, _, _ := strings.Cut(address, "/#")
+	if !strings.HasPrefix(base, "https://127.0.0.1:") || !strings.Contains(stdout.String(), "SHA-256 ") {
+		t.Fatalf("output: %s", stdout)
+	}
+
+	// An unknown certificate is refused, quietly on our side.
+	if _, err := http.Get(base); err == nil {
+		t.Error("certificate was trusted without being added")
+	}
+	pem, err := os.ReadFile(filepath.Join(o.dataDir, "tls.pem"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	roots := x509.NewCertPool()
+	roots.AppendCertsFromPEM(pem)
+	client := &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{RootCAs: roots}}}
+	defer client.CloseIdleConnections()
+	response, err := client.Get(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response.Body.Close()
+	if response.StatusCode != 200 || response.TLS == nil {
+		t.Errorf("status %d", response.StatusCode)
+	}
+	if plain, err := http.Get("http" + strings.TrimPrefix(base, "https")); err == nil {
+		plain.Body.Close()
+		if plain.StatusCode != 400 {
+			t.Errorf("plain HTTP answered %d", plain.StatusCode)
+		}
+	}
+	if got := stderr.String(); strings.Contains(got, "handshake") {
+		t.Errorf("noise: %s", got)
+	}
+}
+
+func TestPlainHTTPBehindAProxy(t *testing.T) {
+	dataDir := filepath.Join(t.TempDir(), "unused")
+	address, stdout, stderr := serve(t, options{dir: t.TempDir(), dataDir: dataDir, plainHTTP: true, publicURL: "http://notes.test"})
+	if !strings.HasPrefix(address, "http://notes.test/#code=") || strings.Contains(stdout.String(), "SHA-256") {
+		t.Errorf("output: %s", stdout)
+	}
+	if !strings.Contains(stderr.String(), "unencrypted") {
+		t.Errorf("no warning: %q", stderr)
+	}
+	if _, err := os.Stat(dataDir); err == nil {
+		t.Error("a certificate was made")
+	}
+}
+
+func TestPrepareDataDir(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // Windows
+
+	dir, err := prepareDataDir()
+	if err != nil || dir != filepath.Join(home, ".mdtap") {
+		t.Fatalf("%q, %v", dir, err)
+	}
+	kept := filepath.Join(dir, "keep")
+	os.WriteFile(kept, []byte("x"), 0o600)
+	os.Chmod(dir, 0o755)
+
+	if _, err := prepareDataDir(); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(kept); string(b) != "x" {
+		t.Error("existing content changed")
+	}
+	if info, _ := os.Stat(dir); runtime.GOOS != "windows" && info.Mode().Perm() != 0o700 {
+		t.Errorf("mode %v", info.Mode())
+	}
+
+	t.Setenv("HOME", kept)
+	t.Setenv("USERPROFILE", kept)
+	if _, err := prepareDataDir(); err == nil {
+		t.Error("no error for an unusable home")
 	}
 }

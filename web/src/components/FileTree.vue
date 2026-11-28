@@ -1,25 +1,20 @@
 <script setup>
-import { computed, reactive, ref } from 'vue'
-import FileTreeNodes from './FileTreeNodes.vue'
+import { computed, ref } from 'vue'
 
 const props = defineProps({
   nodes: { type: Array, required: true },
   active: { type: String, required: true },
 })
 
-defineEmits(['open'])
+const emit = defineEmits(['open'])
 
 const maxMatches = 200
 const filter = ref('')
-const expanded = reactive(new Set())
-
-function toggle(path) {
-  if (!expanded.delete(path))
-    expanded.add(path)
-}
+const opened = ref([])
 
 const files = nodes => nodes.flatMap(node => node.dir ? files(node.children) : [node])
 
+// Filtering shows matching files as a flat list, named by their path.
 const matches = computed(() => {
   const wanted = (filter.value ?? '').trim().toLowerCase()
   if (!wanted)
@@ -27,8 +22,25 @@ const matches = computed(() => {
 
   return files(props.nodes)
     .filter(node => node.path.toLowerCase().includes(wanted))
-    .map(node => ({ ...node, label: node.path }))
+    .map(node => ({ ...node, name: node.path }))
 })
+
+const items = computed(() => matches.value?.slice(0, maxMatches) ?? props.nodes)
+
+// Only files are activatable; the highlight follows the open document.
+const isFile = path => files(props.nodes).some(node => node.path === path)
+
+function activate([path]) {
+  if (path && isFile(path))
+    emit('open', path)
+}
+
+const icon = (item, isOpen) => {
+  if (!item.dir)
+    return 'mdi-language-markdown-outline'
+
+  return isOpen ? 'mdi-folder-open-outline' : 'mdi-folder-outline'
+}
 </script>
 
 <template>
@@ -43,13 +55,36 @@ const matches = computed(() => {
       clearable
       hide-details
     />
-    <FileTreeNodes
-      :nodes="matches ? matches.slice(0, maxMatches) : nodes"
-      :active="active"
-      :expanded="expanded"
-      @open="$emit('open', $event)"
-      @toggle="toggle"
-    />
+    <VTreeview
+      v-model:opened="opened"
+      :activated="active ? [active] : []"
+      :items="items"
+      item-title="name"
+      item-value="path"
+      item-children="children"
+      density="compact"
+      :indent-lines="false"
+      active-strategy="single-independent"
+      color="primary"
+      class="file-tree bg-transparent pa-0"
+      aria-label="Files"
+      activatable
+      open-on-click
+      @update:activated="activate"
+    >
+      <template #prepend="{ item, isOpen }">
+        <VIcon
+          :icon="icon(item, isOpen)"
+          size="18"
+        />
+      </template>
+      <template #title="{ item }">
+        <span
+          class="file-tree-name"
+          :title="item.path"
+        >{{ item.name }}</span>
+      </template>
+    </VTreeview>
     <p
       v-if="matches && !matches.length"
       class="text-body-2 text-medium-emphasis px-2"

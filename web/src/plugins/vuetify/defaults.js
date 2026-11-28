@@ -2,7 +2,7 @@ export default {
   IconBtn: {
     icon: true,
     color: 'default',
-    variant: 'text',
+    variant: 'outlined',
   },
   VAlert: {
     density: 'comfortable',
@@ -25,7 +25,11 @@ export default {
   VBtn: {
     // set v-btn default color to primary
     color: 'primary',
+    variant: 'outlined',
     ripple: false,
+  },
+  VCard: {
+    variant: 'outlined',
   },
   VChip: {
     label: true,

@@ -16,7 +16,7 @@ const editor = useEditor({
   extensions: createExtensions(props.docPath, { previews: true }),
   content: props.content,
   contentType: 'markdown',
-  editorProps: { attributes: { 'aria-label': 'Document', 'spellcheck': 'true' } },
+  editorProps: { attributes: { 'class': 'markdown-body', 'aria-label': 'Document', 'spellcheck': 'true' } },
   onCreate: ({ editor }) => { base = editor.state.doc },
   onUpdate: ({ editor }) => emit('dirty', !editor.state.doc.eq(base)),
 })
@@ -47,7 +47,7 @@ defineExpose({ snapshot })
     <VDivider />
     <EditorContent
       :editor="editor"
-      class="rich-editor"
+      class="rich-editor markdown-surface"
     />
   </div>
 </template>

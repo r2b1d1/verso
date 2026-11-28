@@ -1,13 +1,17 @@
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
-GOBUILD := CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$(VERSION)"
+# Go prints every command it runs while building; V=0 keeps it quiet.
+V ?= 1
+GOBUILD := CGO_ENABLED=0 go build $(if $(filter-out 0,$(V)),-x) -trimpath -ldflags "-s -w -X main.version=$(VERSION)"
 DIR ?= .
+# Extra flags for run and demo, such as ARGS=--open.
+ARGS ?=
 NPM := cd web && npm
 # npm writes this file on install, so it marks when dependencies are current.
 DEPS := web/node_modules/.package-lock.json
 
 PLATFORMS := linux/amd64 linux/arm64 windows/amd64 windows/arm64
 
-.PHONY: build windows release ui test run clean
+.PHONY: build windows release ui test run demo clean
 
 build: ui
 	$(GOBUILD) -o bin/mdtap .
@@ -34,7 +38,12 @@ test: $(DEPS)
 	$(NPM) test
 
 run: build
-	./bin/mdtap "$(DIR)"
+	./bin/mdtap $(ARGS) "$(DIR)"
+
+# Serves a copy, so that playing with it leaves the project untouched.
+demo: build
+	[ -d bin/demo ] || cp -r demo bin/demo
+	./bin/mdtap $(ARGS) bin/demo
 
 clean:
 	rm -rf bin dist web/node_modules web/src/plugins/vuetify/icons.css

@@ -1,4 +1,4 @@
-// Package server exposes a workspace to the web UI over loopback HTTP.
+// Package server exposes a workspace to the web UI.
 package server
 
 import (
@@ -7,8 +7,8 @@ import (
 	"io"
 	"io/fs"
 	"log"
-	"net"
 	"net/http"
+	"strings"
 
 	"mdtap/internal/workspace"
 )
@@ -20,7 +20,8 @@ const maxBody = 6*workspace.MaxFileSize + 4096
 type Config struct {
 	Workspace    *workspace.Workspace
 	UI           fs.FS  // built web UI
-	Host         string // the exact host:port being listened on
+	Origin       string // the address browsers use, as ParseOrigin returns it
+	Port         string // the port listened on, which keeps cookie names apart
 	RemoteImages bool
 }
 
@@ -28,29 +29,32 @@ type Config struct {
 type Server struct {
 	ws           *workspace.Workspace
 	ui           fs.FS
-	host         string
+	origin       string
+	host         string // the only Host header accepted
 	remoteImages bool
 	auth         *auth
 }
 
 // New returns a server with a fresh launch code and session.
 func New(c Config) (*Server, error) {
-	_, port, err := net.SplitHostPort(c.Host)
+	origin, err := ParseOrigin(c.Origin)
 	if err != nil {
 		return nil, err
 	}
+	scheme, host, _ := strings.Cut(origin, "://")
 	return &Server{
 		ws:           c.Workspace,
 		ui:           c.UI,
-		host:         c.Host,
+		origin:       origin,
+		host:         host,
 		remoteImages: c.RemoteImages,
-		auth:         newAuth("mdtap_" + port),
+		auth:         newAuth("mdtap_"+c.Port, scheme == "https"),
 	}, nil
 }
 
 // LaunchURL is the one-time address that signs a browser in.
 func (s *Server) LaunchURL() string {
-	return "http://" + s.host + "/#code=" + s.auth.launchCode()
+	return s.origin + "/#code=" + s.auth.launchCode()
 }
 
 // Handler returns the whole site.

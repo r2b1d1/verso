@@ -55,14 +55,12 @@ function apply() {
         <VCardActions>
           <VSpacer />
           <VBtn
-            color="secondary"
             @click="$emit('close')"
           >
             Cancel
           </VBtn>
           <VBtn
             type="submit"
-            variant="elevated"
             :disabled="!canApply"
           >
             Apply
