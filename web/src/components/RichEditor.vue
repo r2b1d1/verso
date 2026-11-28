@@ -13,7 +13,7 @@ const emit = defineEmits(['dirty'])
 let base // the document that matches the unchanged text
 
 const editor = useEditor({
-  extensions: createExtensions(props.docPath),
+  extensions: createExtensions(props.docPath, { previews: true }),
   content: props.content,
   contentType: 'markdown',
   editorProps: { attributes: { 'aria-label': 'Document', 'spellcheck': 'true' } },

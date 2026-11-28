@@ -8,7 +8,8 @@ export function useDocument(api) {
     path: '',
     version: '',
     saved: '', // the content on disk
-    mode: 'source', // 'source' or 'rich'
+    editing: false, // false shows the read-only view
+    mode: 'source', // 'source' or 'rich'; the view uses 'source'
     draft: '', // text of the source editor
     front: '', // frontmatter kept aside in rich mode
     richBase: '', // text the rich editor currently stands for when unchanged
@@ -50,12 +51,10 @@ export function useDocument(api) {
       version: file.version,
       saved: file.content,
       draft: file.content,
-      loss: findLoss(splitDocument(file.content).body),
+      editing: false,
+      mode: 'source',
+      loss: null,
     })
-    if (doc.loss)
-      doc.mode = 'source'
-    else
-      enterRich(file.content)
   }
 
   // The text that saving would write, and what to do once it is written.
@@ -88,6 +87,21 @@ export function useDocument(api) {
     enterRich(doc.draft)
 
     return true
+  }
+
+  // Starts editing: as rich text when that is safe, otherwise as source.
+  function edit() {
+    if (!doc.path || doc.editing)
+      return
+    doc.editing = true
+    toRich()
+  }
+
+  // Shows the current text, keeping unsaved changes.
+  function view() {
+    toSource()
+    doc.editing = false
+    doc.loss = null
   }
 
   // version overrides the one read, to overwrite after a conflict.
@@ -128,5 +142,5 @@ export function useDocument(api) {
     return save({ version: latest.version })
   }
 
-  return { doc, dirty, richEditor, open, save, overwrite, toSource, toRich }
+  return { doc, dirty, richEditor, open, edit, view, save, overwrite, toSource, toRich }
 }

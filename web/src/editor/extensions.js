@@ -7,6 +7,7 @@ import { Markdown } from '@tiptap/markdown'
 import StarterKit from '@tiptap/starter-kit'
 import { common, createLowlight } from 'lowlight'
 import { Marked } from 'marked'
+import { diagramNodeView } from './diagramNodeView'
 import { resolveImage } from './paths'
 
 const lowlight = createLowlight(common)
@@ -67,8 +68,16 @@ const TightTable = Table.extend({
   },
 })
 
+// Code blocks that describe a diagram get a drawing below the code.
+const DiagramCodeBlock = CodeBlockLowlight.extend({
+  addNodeView() {
+    return diagramNodeView
+  },
+})
+
 // The same set is used to edit and to check that a file survives editing.
-export const createExtensions = (docPath = '') => [
+// Previews are only for the visible editor: the check draws nothing.
+export const createExtensions = (docPath = '', { previews = false } = {}) => [
   StarterKit.configure({
     codeBlock: false,
     // Replaced by ImageAwareLink.
@@ -86,6 +95,6 @@ export const createExtensions = (docPath = '') => [
   TightTable,
   TaskList,
   TaskItem.configure({ nested: true }),
-  CodeBlockLowlight.configure({ lowlight }),
+  (previews ? DiagramCodeBlock : CodeBlockLowlight).configure({ lowlight }),
   LocalImage.configure({ inline: true, allowBase64: true, docPath }),
 ]

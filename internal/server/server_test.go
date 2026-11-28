@@ -175,6 +175,10 @@ func TestAssetsAndHeaders(t *testing.T) {
 		t.Errorf("asset: %d %v", w.Code, w.Header())
 	}
 	expect(t, "text asset", f.do("GET", "/api/asset?path=s.txt", ""), 415, "unsupported_type")
+	if script := f.do("GET", "/", "").Header().Get("Content-Security-Policy"); !strings.Contains(script, "script-src 'self' 'wasm-unsafe-eval';") ||
+		strings.Contains(script, "'unsafe-eval'") {
+		t.Errorf("script policy: %q", script)
+	}
 
 	page := f.do("GET", "/", "")
 	csp := page.Header().Get("Content-Security-Policy")

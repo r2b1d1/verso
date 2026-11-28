@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
+import { diagramTemplates } from '@/editor/diagrams'
 import IconButton from './IconButton.vue'
 import UrlDialog from './UrlDialog.vue'
 
@@ -43,6 +44,10 @@ const tableActions = [
   { title: 'Delete column', icon: 'mdi-table-column-remove', run: () => chain().deleteColumn().run() },
   { title: 'Delete table', icon: 'mdi-table-remove', run: () => chain().deleteTable().run() },
 ]
+
+function insertDiagram({ language, source }) {
+  chain().insertContent({ type: 'codeBlock', attrs: { language }, content: [{ type: 'text', text: source }] }).run()
+}
 
 const insertTable = () => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
 
@@ -154,6 +159,25 @@ function applyUrl({ url, text }) {
       icon="mdi-image-outline"
       @click="ask('image')"
     />
+    <VBtn
+      icon
+      variant="text"
+      color="default"
+      size="small"
+      aria-label="Insert diagram"
+    >
+      <VIcon icon="mdi-sitemap-outline" />
+      <VMenu activator="parent">
+        <VList>
+          <VListItem
+            v-for="item in diagramTemplates"
+            :key="item.language"
+            :title="item.title"
+            @click="insertDiagram(item)"
+          />
+        </VList>
+      </VMenu>
+    </VBtn>
     <IconButton
       v-if="!active('table')"
       label="Insert table"

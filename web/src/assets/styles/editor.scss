@@ -91,8 +91,53 @@
 .rich-editor .ProseMirror {
   min-block-size: calc(100dvh - 16rem);
   outline: none;
-  overflow-wrap: break-word;
   padding: 1.25rem 1.5rem;
+}
+
+.markdown-view {
+  min-block-size: calc(100dvh - 12rem);
+  padding: 1.25rem 1.5rem;
+
+  .frontmatter {
+    color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+    margin-block-end: 1rem;
+
+    summary {
+      cursor: pointer;
+    }
+  }
+
+  li:has(> input[type="checkbox"]),
+  li:has(> p:first-child > input[type="checkbox"]) {
+    list-style: none;
+    margin-inline-start: -1.25rem;
+
+    input {
+      margin-inline-end: 0.5rem;
+    }
+  }
+
+  pre {
+    overflow-x: auto;
+    border-radius: 6px;
+    background: rgba(var(--v-theme-on-surface), 0.06);
+    padding: 1rem;
+  }
+
+  // Keeps a heading reached by a link below the sticky top bar.
+  [id] {
+    scroll-margin-block-start: 6rem;
+  }
+
+  // Alignment of columns and of raw HTML.
+  [align="center"] { text-align: center; }
+  [align="right"] { text-align: end; }
+}
+
+// Document typography, for both the view and the rich editor.
+.markdown-body,
+.rich-editor .ProseMirror {
+  overflow-wrap: break-word;
 
   > * + * {
     margin-block-start: 0.75rem;
@@ -233,4 +278,47 @@
   .hljs-section { color: #0891b2; }
 
   .hljs-deletion { color: rgb(var(--v-theme-error)); }
+}
+
+// Diagrams, in the view and under their code in the editor.
+.diagram {
+  overflow-x: auto;
+  margin-block: 0.75rem;
+  text-align: center;
+
+  img {
+    block-size: auto;
+    max-inline-size: 100%;
+  }
+
+  pre {
+    text-align: start;
+  }
+}
+
+.diagram-status {
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.diagram-error {
+  color: rgb(var(--v-theme-error));
+  text-align: start;
+  white-space: pre-wrap;
+}
+
+.diagram-editor {
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-radius: 6px;
+  padding: 0.5rem;
+
+  .diagram-label {
+    color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+    font-size: 0.8rem;
+    margin-block-end: 0.35rem;
+    user-select: none;
+  }
+
+  .diagram {
+    margin-block-end: 0;
+  }
 }

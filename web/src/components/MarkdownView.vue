@@ -1,0 +1,77 @@
+<script setup>
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onDiagramThemeChange, showDiagram } from '@/editor/diagrams'
+import { splitDocument } from '@/editor/markdown'
+import { followLink, renderMarkdown } from '@/editor/render'
+
+const props = defineProps({
+  content: { type: String, required: true }, // markdown, with any frontmatter
+  docPath: { type: String, required: true },
+})
+
+const emit = defineEmits(['open'])
+
+const body = ref(null)
+const parts = computed(() => splitDocument(props.content))
+
+let diagrams = []
+
+function drawDiagrams() {
+  for (const { holder, kind, source } of diagrams)
+    showDiagram(holder, kind, source)
+}
+
+function render() {
+  body.value.replaceChildren(renderMarkdown(parts.value.body, props.docPath))
+  diagrams = [...body.value.querySelectorAll('.diagram[data-kind]')]
+    .map(holder => ({ holder, kind: holder.dataset.kind, source: holder.textContent }))
+  drawDiagrams()
+}
+
+onMounted(render)
+onBeforeUnmount(onDiagramThemeChange(drawDiagrams))
+watch(() => [props.content, props.docPath], render, { flush: 'post' })
+
+// Links must never navigate the app away.
+function onClick(event) {
+  const link = event.target.closest('a, area')
+  // The right button keeps its context menu.
+  if (!link || event.button === 2)
+    return
+
+  const href = link.getAttribute('href')
+  const target = followLink(props.docPath, href)
+
+  event.preventDefault()
+  if (target.type === 'external')
+    window.open(href, '_blank', 'noopener,noreferrer')
+  else if (target.type === 'document')
+    emit('open', target.path)
+  else if (target.type === 'anchor')
+    [...body.value.querySelectorAll('[id]')].find(element => element.id === target.id)?.scrollIntoView()
+}
+</script>
+
+<template>
+  <div class="markdown-view">
+    <details
+      v-if="parts.front"
+      class="frontmatter"
+    >
+      <summary>Frontmatter</summary>
+      <pre>{{ parts.front.trim() }}</pre>
+    </details>
+    <p
+      v-if="!content.trim()"
+      class="text-medium-emphasis"
+    >
+      This file is empty. Click Edit to write in it.
+    </p>
+    <div
+      ref="body"
+      class="markdown-body"
+      @click="onClick"
+      @auxclick="onClick"
+    />
+  </div>
+</template>

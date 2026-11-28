@@ -22,6 +22,8 @@ describe('document', () => {
     const d = setup('* keeps   its style\n')
     await d.open('a.md')
 
+    expect(d.doc.editing).toBe(false)
+    d.edit()
     expect(d.doc.mode).toBe('rich')
     expect(d.dirty.value).toBe(false)
     expect(await d.save()).toBe(false)
@@ -34,8 +36,10 @@ describe('document', () => {
   it('opens a lossy file as source, and rich only when forced', async () => {
     const d = setup('<!-- note -->\n')
     await d.open('a.md')
+    d.edit()
 
     expect(d.doc.mode).toBe('source')
+    expect(d.doc.loss).not.toBeNull()
     expect(d.toRich()).toBe(false)
     expect(d.doc.mode).toBe('source')
     expect(d.toRich({ force: true })).toBe(true)
@@ -46,6 +50,7 @@ describe('document', () => {
   it('puts the frontmatter back when saving rich text', async () => {
     const d = setup('---\na: 1\n---\n\nold\n')
     await d.open('a.md')
+    d.edit()
     d.richEditor.value = editorReturning(d.doc, 'new')
     d.doc.richDirty = true
 
@@ -94,6 +99,36 @@ describe('document', () => {
     d.api.getFile.mockResolvedValueOnce({ path: 'a.md', content: 'theirs\n', version: 'v9' })
     await d.overwrite()
     expect(d.api.saveFile).toHaveBeenLastCalledWith('a.md', 'mine\n', 'v9')
+  })
+
+  it('keeps unsaved rich edits in the view, and saves them from there', async () => {
+    const d = setup('---\na: 1\n---\n\nold\n')
+    await d.open('a.md')
+    d.edit()
+    d.richEditor.value = editorReturning(d.doc, 'new')
+    d.doc.richDirty = true
+    d.view()
+
+    expect(d.doc.editing).toBe(false)
+    expect(d.doc.draft).toBe('---\na: 1\n---\n\nnew')
+    expect(d.dirty.value).toBe(true)
+    d.edit()
+    expect(d.doc.mode).toBe('rich')
+    expect(d.dirty.value).toBe(true)
+    d.view()
+    await d.save()
+    expect(d.api.saveFile).toHaveBeenCalledWith('a.md', '---\na: 1\n---\n\nnew', 'v1')
+    expect(d.dirty.value).toBe(false)
+  })
+
+  it('opens every file in the view, also after editing another', async () => {
+    const d = setup('x\n')
+    await d.open('a.md')
+    d.edit()
+    await d.open('b.md')
+
+    expect(d.doc.editing).toBe(false)
+    expect(d.dirty.value).toBe(false)
   })
 
   it('ignores a slow open that was overtaken', async () => {

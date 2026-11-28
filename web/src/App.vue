@@ -1,19 +1,21 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useTheme } from 'vuetify'
 import VerticalNavLayout from '@layouts/components/VerticalNavLayout.vue'
 import { api } from '@/api'
 import ChoiceDialog from '@/components/ChoiceDialog.vue'
 import FileTree from '@/components/FileTree.vue'
 import IconButton from '@/components/IconButton.vue'
+import MarkdownView from '@/components/MarkdownView.vue'
 import RichEditor from '@/components/RichEditor.vue'
 import { useDocument } from '@/composables/useDocument'
+import { setDiagramTheme } from '@/editor/diagrams'
 import { splitDocument } from '@/editor/markdown'
 import { errorText, lossText } from '@/messages'
 import { rememberTheme } from '@/plugins/vuetify'
 
 const theme = useTheme()
-const { doc, dirty, richEditor, open, save, overwrite, toSource, toRich } = useDocument(api)
+const { doc, dirty, richEditor, open, edit, view, save, overwrite, toSource, toRich } = useDocument(api)
 
 const tree = shallowRef(null)
 const signedOut = ref(false)
@@ -24,6 +26,8 @@ let resolveQuestion
 
 const richBody = computed(() => splitDocument(doc.richBase).body)
 const isDark = computed(() => theme.global.current.value.dark)
+
+watch(isDark, setDiagramTheme, { immediate: true })
 
 function toggleTheme() {
   theme.global.name.value = isDark.value ? 'light' : 'dark'
@@ -85,8 +89,12 @@ async function trySave() {
     [{ key: 'reload', label: 'Discard mine and reload', color: 'warning' }, { key: 'overwrite', label: 'Overwrite', color: 'error' }],
   )
   try {
-    if (choice === 'reload')
+    if (choice === 'reload') {
+      const wasEditing = doc.editing
       await open(doc.path)
+      if (wasEditing)
+        edit()
+    }
     else if (choice === 'overwrite')
       return await overwrite()
   }
@@ -251,7 +259,7 @@ onBeforeUnmount(() => {
           <VSpacer />
           <!-- The update listener makes the toggle follow doc.mode only. -->
           <VBtnToggle
-            v-if="doc.path"
+            v-if="doc.editing"
             :model-value="doc.mode"
             density="compact"
             variant="outlined"
@@ -274,6 +282,7 @@ onBeforeUnmount(() => {
             </VBtn>
           </VBtnToggle>
           <IconButton
+            v-if="doc.editing || dirty"
             label="Save (Ctrl+S)"
             icon="mdi-content-save-outline"
             :disabled="!dirty || doc.saving"
@@ -281,6 +290,24 @@ onBeforeUnmount(() => {
             :loading="doc.saving"
             @click="trySave"
           />
+          <IconButton
+            v-if="doc.editing"
+            label="View"
+            icon="mdi-eye-outline"
+            :disabled="doc.saving"
+            disabled-reason="Saving"
+            @click="view"
+          />
+          <VBtn
+            v-else-if="doc.path"
+            variant="elevated"
+            size="small"
+            prepend-icon="mdi-pencil-outline"
+            class="flex-shrink-0"
+            @click="edit"
+          >
+            Edit
+          </VBtn>
           <IconButton
             :label="isDark ? 'Use light theme' : 'Use dark theme'"
             :icon="isDark ? 'mdi-weather-sunny' : 'mdi-weather-night'"
@@ -295,6 +322,13 @@ onBeforeUnmount(() => {
       >
         Choose a file to start editing.
       </p>
+      <VCard v-else-if="!doc.editing">
+        <MarkdownView
+          :content="doc.draft"
+          :doc-path="doc.path"
+          @open="openFile"
+        />
+      </VCard>
       <template v-else>
         <VAlert
           v-if="doc.loss && doc.mode === 'source'"

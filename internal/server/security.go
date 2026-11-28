@@ -65,7 +65,8 @@ func (s *Server) guard(next http.Handler) http.Handler {
 	if s.remoteImages {
 		imgSrc += " https: http:"
 	}
-	csp := "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src " + imgSrc +
+	// WebAssembly is needed by the diagram layout engine; JavaScript eval stays off.
+	csp := "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src " + imgSrc +
 		"; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
