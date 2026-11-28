@@ -1,0 +1,236 @@
+// The file tree in the sidebar.
+.app-name {
+  overflow: hidden;
+  flex: 1;
+  font-size: 1.25rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-tree {
+  padding: 0;
+  list-style: none;
+
+  .file-tree {
+    padding-inline-start: 1rem;
+  }
+}
+
+.file-tree-item {
+  display: flex;
+  align-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+  column-gap: 0.5rem;
+  cursor: pointer;
+  font: inherit;
+  inline-size: 100%;
+  padding-block: 0.3rem;
+  padding-inline: 0.5rem;
+  text-align: start;
+
+  &:hover,
+  &:focus-visible {
+    background: rgba(var(--v-theme-on-surface), var(--v-hover-opacity));
+  }
+
+  &.active {
+    background: rgba(var(--v-theme-primary), var(--v-activated-opacity));
+    color: rgb(var(--v-theme-primary));
+  }
+
+  .v-icon {
+    flex-shrink: 0;
+  }
+}
+
+.file-tree-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doc-path {
+  min-inline-size: 0;
+}
+
+// Both editors.
+// A card clips by default, which would trap the sticky toolbar inside it.
+.v-card.editor-card {
+  overflow: visible;
+}
+
+.editor-toolbar {
+  border-start-end-radius: inherit;
+  border-start-start-radius: inherit;
+  position: sticky;
+  z-index: 2;
+  background: rgb(var(--v-theme-surface));
+  inset-block-start: 64px;
+}
+
+.source-editor {
+  display: block;
+  border: 0;
+  background: transparent;
+  color: rgb(var(--v-theme-on-surface));
+  font-family: ui-monospace, "Cascadia Code", Consolas, "DejaVu Sans Mono", monospace;
+  font-size: 0.875rem;
+  inline-size: 100%;
+  line-height: 1.6;
+  min-block-size: calc(100dvh - 12rem);
+  outline: none;
+  padding: 1.25rem;
+  resize: vertical;
+  tab-size: 4;
+}
+
+.rich-editor .ProseMirror {
+  min-block-size: calc(100dvh - 16rem);
+  outline: none;
+  overflow-wrap: break-word;
+  padding: 1.25rem 1.5rem;
+
+  > * + * {
+    margin-block-start: 0.75rem;
+  }
+
+  p {
+    margin-block-end: 0;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    line-height: 1.3;
+    margin-block-start: 1.5rem;
+
+    &:first-child {
+      margin-block-start: 0;
+    }
+  }
+
+  h1 { font-size: 1.9rem; }
+  h2 { font-size: 1.5rem; }
+  h3 { font-size: 1.25rem; }
+  h4 { font-size: 1.1rem; }
+  h5 { font-size: 1rem; }
+  h6 { font-size: 0.9rem; }
+
+  ul,
+  ol {
+    padding-inline-start: 1.5rem;
+  }
+
+  ul[data-type="taskList"] {
+    list-style: none;
+    padding-inline-start: 0.25rem;
+
+    li {
+      display: flex;
+      column-gap: 0.6rem;
+
+      > div {
+        flex: 1;
+      }
+    }
+  }
+
+  blockquote {
+    border-inline-start: 3px solid rgba(var(--v-theme-primary), 0.5);
+    color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+    padding-inline-start: 1rem;
+  }
+
+  hr {
+    border: 0;
+    border-block-start: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  }
+
+  img {
+    max-inline-size: 100%;
+    vertical-align: middle;
+  }
+
+  img.ProseMirror-selectednode {
+    outline: 2px solid rgb(var(--v-theme-primary));
+  }
+
+  code {
+    border-radius: 4px;
+    background: rgba(var(--v-theme-on-surface), 0.07);
+    font-family: ui-monospace, "Cascadia Code", Consolas, "DejaVu Sans Mono", monospace;
+    font-size: 0.875em;
+    padding-block: 0.1rem;
+    padding-inline: 0.3rem;
+  }
+
+  pre {
+    overflow-x: auto;
+    border-radius: 6px;
+    background: rgba(var(--v-theme-on-surface), 0.06);
+    padding: 1rem;
+
+    code {
+      background: none;
+      padding: 0;
+    }
+  }
+
+  .tableWrapper {
+    overflow-x: auto;
+  }
+
+  table {
+    border-collapse: collapse;
+    inline-size: 100%;
+
+    th,
+    td {
+      position: relative;
+      border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+      padding-block: 0.4rem;
+      padding-inline: 0.6rem;
+      text-align: start;
+      vertical-align: top;
+    }
+
+    th {
+      background: rgba(var(--v-theme-on-surface), 0.05);
+    }
+
+    .selectedCell {
+      background: rgba(var(--v-theme-primary), 0.12);
+    }
+  }
+
+  // Syntax highlighting in code blocks.
+  .hljs-comment,
+  .hljs-quote { color: rgba(var(--v-theme-on-surface), 0.5); font-style: italic; }
+
+  .hljs-keyword,
+  .hljs-selector-tag,
+  .hljs-literal,
+  .hljs-type { color: rgb(var(--v-theme-primary)); }
+
+  .hljs-string,
+  .hljs-regexp,
+  .hljs-addition { color: #2e9e5b; }
+
+  .hljs-number,
+  .hljs-built_in,
+  .hljs-attr,
+  .hljs-variable { color: #c77700; }
+
+  .hljs-title,
+  .hljs-name,
+  .hljs-section { color: #0891b2; }
+
+  .hljs-deletion { color: rgb(var(--v-theme-error)); }
+}

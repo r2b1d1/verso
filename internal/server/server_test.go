@@ -1,0 +1,189 @@
+package server
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"testing/fstest"
+
+	"mdtap/internal/workspace"
+)
+
+const host = "127.0.0.1:4000"
+
+type fixture struct {
+	t      *testing.T
+	dir    string
+	srv    *Server
+	h      http.Handler
+	cookie *http.Cookie
+}
+
+func setup(t *testing.T, remoteImages bool) *fixture {
+	t.Helper()
+	dir := t.TempDir()
+	for name, content := range map[string]string{"a.md": "hello\n", "i.svg": "<svg/>", "s.txt": "secret"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ws, err := workspace.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { ws.Close() })
+	srv, err := New(Config{Workspace: ws, UI: fstest.MapFS{}, Host: host, RemoteImages: remoteImages})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &fixture{t: t, dir: dir, srv: srv, h: srv.Handler()}
+}
+
+// do sends a request as our own page would; edit can break it.
+func (f *fixture) do(method, target, body string, edit ...func(*http.Request)) *httptest.ResponseRecorder {
+	r := httptest.NewRequest(method, "http://"+host+target, strings.NewReader(body))
+	if method != http.MethodGet {
+		r.Header.Set("Origin", "http://"+host)
+		r.Header.Set(writeHeader, "1")
+		r.Header.Set("Content-Type", "application/json")
+	}
+	if f.cookie != nil {
+		r.AddCookie(f.cookie)
+	}
+	for _, e := range edit {
+		e(r)
+	}
+	w := httptest.NewRecorder()
+	f.h.ServeHTTP(w, r)
+	return w
+}
+
+func (f *fixture) signIn() {
+	f.t.Helper()
+	_, code, ok := strings.Cut(f.srv.LaunchURL(), "#code=")
+	if !ok || code == "" {
+		f.t.Fatal("no launch code")
+	}
+	w := f.do("POST", "/api/session", `{"code":"`+code+`"}`)
+	if w.Code != http.StatusNoContent || len(w.Result().Cookies()) != 1 {
+		f.t.Fatalf("sign in: %d %s", w.Code, w.Body)
+	}
+	f.cookie = w.Result().Cookies()[0]
+}
+
+func expect(t *testing.T, what string, w *httptest.ResponseRecorder, status int, key string) {
+	t.Helper()
+	var body struct {
+		Error string `json:"error"`
+	}
+	json.Unmarshal(w.Body.Bytes(), &body)
+	if w.Code != status || body.Error != key {
+		t.Errorf("%s: got %d %q, want %d %q", what, w.Code, body.Error, status, key)
+	}
+}
+
+func TestSignIn(t *testing.T) {
+	f := setup(t, false)
+	_, code, _ := strings.Cut(f.srv.LaunchURL(), "#code=")
+	expect(t, "wrong code", f.do("POST", "/api/session", `{"code":"nope"}`), 401, "unauthorized")
+	expect(t, "empty code", f.do("POST", "/api/session", `{"code":""}`), 401, "unauthorized")
+	f.signIn()
+	if !f.cookie.HttpOnly || f.cookie.SameSite != http.SameSiteStrictMode || f.cookie.Name != "mdtap_4000" {
+		t.Errorf("cookie = %+v", f.cookie)
+	}
+	expect(t, "reused code", f.do("POST", "/api/session", `{"code":"`+code+`"}`), 401, "unauthorized")
+	expect(t, "empty code after use", f.do("POST", "/api/session", `{"code":""}`), 401, "unauthorized")
+}
+
+func TestNeedsCookie(t *testing.T) {
+	f := setup(t, false)
+	for _, c := range [][2]string{{"GET", "/api/tree"}, {"GET", "/api/file?path=a.md"}, {"PUT", "/api/file"}, {"GET", "/api/asset?path=i.svg"}} {
+		expect(t, "no cookie "+c[1], f.do(c[0], c[1], "{}"), 401, "unauthorized")
+		f.cookie = &http.Cookie{Name: "mdtap_4000", Value: "forged"}
+		expect(t, "forged cookie "+c[1], f.do(c[0], c[1], "{}"), 401, "unauthorized")
+		f.cookie = nil
+	}
+}
+
+func TestForeignRequests(t *testing.T) {
+	f := setup(t, false)
+	f.signIn()
+	save := `{"path":"a.md","content":"pwn","baseVersion":"x"}`
+	set := func(k, v string) func(*http.Request) {
+		return func(r *http.Request) { r.Header.Set(k, v) }
+	}
+	for _, bad := range []string{"evil.example:4000", "localhost:4000", "127.0.0.1:4001"} {
+		rehost := func(r *http.Request) { r.Host = bad }
+		expect(t, "host "+bad, f.do("GET", "/api/tree", "", rehost), 403, "forbidden")
+		expect(t, "host on UI "+bad, f.do("GET", "/", "", rehost), 403, "forbidden")
+	}
+	for what, edit := range map[string]func(*http.Request){
+		"foreign origin": set("Origin", "http://evil.example"),
+		"other port":     set("Origin", "http://127.0.0.1:4001"),
+		"no origin":      func(r *http.Request) { r.Header.Del("Origin") },
+		"no header":      func(r *http.Request) { r.Header.Del(writeHeader) },
+		"form post":      set("Content-Type", "text/plain"),
+		"cross-site":     set("Sec-Fetch-Site", "cross-site"),
+		"same-site":      set("Sec-Fetch-Site", "same-site"),
+	} {
+		expect(t, what, f.do("PUT", "/api/file", save, edit), 403, "forbidden")
+	}
+	expect(t, "same-site read", f.do("GET", "/api/asset?path=i.svg", "", set("Sec-Fetch-Site", "same-site")), 403, "forbidden")
+}
+
+func TestReadSave(t *testing.T) {
+	f := setup(t, false)
+	f.signIn()
+
+	var file workspace.File
+	w := f.do("GET", "/api/file?path=a.md", "")
+	if err := json.Unmarshal(w.Body.Bytes(), &file); err != nil || file.Content != "hello\n" {
+		t.Fatalf("read: %d %s", w.Code, w.Body)
+	}
+	put := func(body string) *httptest.ResponseRecorder { return f.do("PUT", "/api/file", body) }
+	v := `"baseVersion":"` + file.Version + `"`
+
+	expect(t, "no content", put(`{"path":"a.md",`+v+`}`), 400, "bad_request")
+	expect(t, "unknown field", put(`{"path":"a.md","content":"x","create":true,`+v+`}`), 400, "bad_request")
+	expect(t, "trailing data", put(`{"path":"a.md","content":"x",`+v+`}{}`), 400, "bad_request")
+	expect(t, "not json", put(`nope`), 400, "bad_request")
+	expect(t, "oversize body", put(`{"content":"`+strings.Repeat("a", maxBody)+`"}`), 413, "too_large")
+	expect(t, "oversize file", put(`{"path":"a.md","content":"`+strings.Repeat("a", workspace.MaxFileSize+1)+`",`+v+`}`), 413, "too_large")
+	expect(t, "not markdown", put(`{"path":"s.txt","content":"x",`+v+`}`), 415, "unsupported_type")
+	expect(t, "traversal", put(`{"path":"../a.md","content":"x",`+v+`}`), 403, "forbidden")
+	expect(t, "new file", put(`{"path":"new.md","content":"x",`+v+`}`), 404, "not_found")
+	expect(t, "stale", put(`{"path":"a.md","content":"x","baseVersion":"old"}`), 409, "conflict")
+
+	expect(t, "save", put(`{"path":"a.md","content":"bye\n",`+v+`}`), 200, "")
+	if b, _ := os.ReadFile(filepath.Join(f.dir, "a.md")); string(b) != "bye\n" {
+		t.Errorf("disk = %q", b)
+	}
+	expect(t, "tree", f.do("GET", "/api/tree", ""), 200, "")
+	expect(t, "unknown route", f.do("GET", "/api/nothing", ""), 404, "not_found")
+}
+
+func TestAssetsAndHeaders(t *testing.T) {
+	f := setup(t, false)
+	f.signIn()
+	w := f.do("GET", "/api/asset?path=i.svg", "")
+	if w.Code != 200 || w.Header().Get("Content-Type") != "image/svg+xml" ||
+		!strings.HasPrefix(w.Header().Get("Content-Security-Policy"), "sandbox") {
+		t.Errorf("asset: %d %v", w.Code, w.Header())
+	}
+	expect(t, "text asset", f.do("GET", "/api/asset?path=s.txt", ""), 415, "unsupported_type")
+
+	page := f.do("GET", "/", "")
+	csp := page.Header().Get("Content-Security-Policy")
+	if !strings.Contains(page.Body.String(), "UI not built") || !strings.Contains(csp, "img-src 'self' data:;") ||
+		page.Header().Get("X-Content-Type-Options") != "nosniff" {
+		t.Errorf("page: %q %s", csp, page.Body)
+	}
+	remote := setup(t, true).do("GET", "/", "")
+	if csp := remote.Header().Get("Content-Security-Policy"); !strings.Contains(csp, "img-src 'self' data: https: http:;") {
+		t.Errorf("remote images: %q", csp)
+	}
+}
