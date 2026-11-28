@@ -10,7 +10,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"mdtap/internal/workspace"
+	"github.com/r2b1d1/mdtap/internal/workspace"
 )
 
 const host = "127.0.0.1:4000"

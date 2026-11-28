@@ -1,4 +1,4 @@
-module mdtap
+module github.com/r2b1d1/mdtap
 
 go 1.25.0
 

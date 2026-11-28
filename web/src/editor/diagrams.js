@@ -10,7 +10,8 @@ const names = { mermaid: 'Mermaid', plantuml: 'PlantUML' }
 const maxSource = 50_000
 const timeout = 30_000
 const maxCached = 50
-const vendor = '/vendor/plantuml/'
+// Not a folder named "vendor": "go install" would leave it out.
+const engineFolder = '/engines/plantuml/'
 
 // Fonts of the page are not available inside an image.
 const fontFamily = 'Arial, Helvetica, sans-serif'
@@ -106,9 +107,9 @@ function loadScript(src) {
 function loadPlantuml() {
   plantumlEngine ??= (async () => {
     // Where the engine looks for themes and icons.
-    globalThis.PLANTUML_STDLIB_BASE = vendor
-    await loadScript(`${vendor}viz-global.js`)
-    const url = `${vendor}plantuml.js`
+    globalThis.PLANTUML_STDLIB_BASE = engineFolder
+    await loadScript(`${engineFolder}viz-global.js`)
+    const url = `${engineFolder}plantuml.js`
 
     return import(/* @vite-ignore */ url)
   })().catch(error => {

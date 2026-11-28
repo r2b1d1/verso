@@ -19,7 +19,8 @@ function plantuml() {
       for (const file of files) {
         this.emitFile({
           type: 'asset',
-          fileName: `vendor/plantuml/${file}`,
+          // Never under "vendor": "go install" leaves such folders out.
+          fileName: `engines/plantuml/${file}`,
           source: readFileSync(resolve(`@plantuml/core/${file}`)),
         })
       }

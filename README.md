@@ -19,7 +19,16 @@ as source, and save straight back to your files. One binary, no account, no clou
 
 ## Install
 
-Download the archive for your system and `SHA256SUMS` from the
+With [Go](https://go.dev/dl/) 1.25 or newer, and nothing else:
+
+```bash
+go install github.com/r2b1d1/mdtap@latest
+```
+
+The program is put in `$(go env GOPATH)/bin`. While the repository is private, you need access to it and
+`GOPRIVATE=github.com/r2b1d1/mdtap` set for that command.
+
+Or download the archive for your system and `SHA256SUMS` from the
 [latest release](https://github.com/r2b1d1/mdtap/releases/latest). To run mdtap you need only a current web
 browser.
 
@@ -102,6 +111,7 @@ The result is a single file, `bin/mdtap`; copy it wherever you like.
 | `make release` | build Linux and Windows binaries, amd64 and arm64, into `dist/` |
 | `make package` | build the release archives and checksums in `dist/` (needs `zip`) |
 | `make test` | run all tests |
+| `make tag VERSION=v1.2.3` | create a release tag (maintainers) |
 | `make clean` | remove build output |
 
 Add `V=0` for a quiet build.

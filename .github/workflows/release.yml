@@ -37,8 +37,24 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
+      # "go install" builds from the web app committed in the tag, so it must be
+      # there and be what the tagged sources produce.
+      - name: Check that the tag holds the web app
+        run: |
+          if ! git ls-files --error-unmatch web/dist/index.html >/dev/null; then
+            echo "Create release tags with: make tag VERSION=$GITHUB_REF_NAME"
+            exit 1
+          fi
       - name: Build and package
         run: make package V=0 VERSION="$GITHUB_REF_NAME"
+      - name: Check the committed web app against this build
+        run: |
+          changed="$(git status --porcelain --untracked-files=all --ignored -- web/dist)"
+          if [ -n "$changed" ]; then
+            echo "web/dist in the tag differs from a build of its sources:"
+            echo "$changed"
+            exit 1
+          fi
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}

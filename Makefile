@@ -11,7 +11,7 @@ DEPS := web/node_modules/.package-lock.json
 
 PLATFORMS := linux/amd64 linux/arm64 windows/amd64 windows/arm64
 
-.PHONY: build windows release package ui test checkdir run demo clean
+.PHONY: build windows release package tag ui test checkdir run demo clean
 
 build: ui
 	$(GOBUILD) -o bin/mdtap .
@@ -41,6 +41,21 @@ package: release
 		fi; \
 		archives="$$archives $$archive"; \
 	done; cd dist && sha256sum -- $$archives > SHA256SUMS
+
+# Creates the tag of a release: a commit on top of HEAD that adds the built web
+# app, which "go install" needs. No branch moves. SIGN=1 signs the tag. The
+# commit is put together in an index of its own, leaving yours alone.
+tag: ui
+	@echo '$(VERSION)' | grep -Eqx 'v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?' || { echo 'mdtap: set the version, such as: make tag VERSION=v1.2.3' >&2; exit 1; }
+	@test -z "$$(git status --porcelain)" || { echo 'mdtap: commit your changes first' >&2; exit 1; }
+	@test -f web/dist/index.html && test -z "$$(find web/dist -path '*/vendor/*')" || { echo 'mdtap: the web app is missing, or has a "vendor" folder that "go install" would drop' >&2; exit 1; }
+	@set -e; export GIT_INDEX_FILE="$$(git rev-parse --absolute-git-dir)/release-index"; \
+	git read-tree HEAD; \
+	git add --force web/dist; \
+	signer=$$(git var GIT_COMMITTER_IDENT | sed 's/>.*/>/'); \
+	commit=$$(git commit-tree "$$(git write-tree)" -p HEAD -m 'Release $(VERSION)' -m 'Adds the built web app.' -m "Signed-off-by: $$signer"); \
+	git tag $(if $(filter 1,$(SIGN)),-s,-a) -m 'mdtap $(VERSION)' '$(VERSION)' "$$commit"; \
+	echo 'Tagged $(VERSION). Publish it with: git push origin $(VERSION)'
 
 ui: $(DEPS)
 	$(NPM) run build

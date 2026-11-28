@@ -10,7 +10,7 @@ import (
 	"net/http"
 	"strings"
 
-	"mdtap/internal/workspace"
+	"github.com/r2b1d1/mdtap/internal/workspace"
 )
 
 // JSON escaping can grow a file up to six times.

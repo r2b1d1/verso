@@ -14,19 +14,33 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"syscall"
 	"time"
 
-	"mdtap/internal/certificate"
-	"mdtap/internal/picker"
-	"mdtap/internal/server"
-	"mdtap/internal/workspace"
-	"mdtap/web"
+	"github.com/r2b1d1/mdtap/internal/certificate"
+	"github.com/r2b1d1/mdtap/internal/picker"
+	"github.com/r2b1d1/mdtap/internal/server"
+	"github.com/r2b1d1/mdtap/internal/workspace"
+	"github.com/r2b1d1/mdtap/web"
 )
 
-var version = "dev" // set by the Makefile
+// version is set by the Makefile.
+var version = ""
+
+// buildVersion is the version set at build time, or else the one Go recorded,
+// as it does for "go install".
+func buildVersion() string {
+	if version != "" {
+		return version
+	}
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" && info.Main.Version != "(devel)" {
+		return info.Main.Version
+	}
+	return "dev"
+}
 
 // defaultPort spells MDTAP on a phone keypad, and no common service uses it.
 const defaultPort = 63827
@@ -257,7 +271,7 @@ func start(args []string, ownsConsole bool) error {
 	case err != nil:
 		return usageError{err}
 	case o.version:
-		fmt.Println("mdtap", version)
+		fmt.Println("mdtap", buildVersion())
 		return nil
 	}
 	if needsPicker(o, ownsConsole) {

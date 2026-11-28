@@ -1,1 +1,3 @@
 * text=auto eol=lf
+# The built web app of a release tag is stored byte for byte.
+web/dist/** -text

@@ -73,12 +73,16 @@ Maintainers publish a release by pushing a version tag, such as `v1.2.3` (or `v1
 First move the entries under "Unreleased" in [CHANGELOG.md](CHANGELOG.md) to the new version.
 
 ```bash
-git tag -s v1.2.3
+make tag VERSION=v1.2.3 SIGN=1
 ```
 
 ```bash
 git push origin v1.2.3
 ```
+
+Always create tags this way: `go install` needs the built web app, which `make tag` adds in a commit that only
+the tag points to, so no build output enters a branch. Leave out `SIGN=1` if you have no signing key. The
+release workflow refuses a tag whose web app differs from a build of its sources.
 
 The release workflow runs the tests on Linux and Windows, builds the binaries and publishes them with
 `SHA256SUMS`, one archive per platform.
