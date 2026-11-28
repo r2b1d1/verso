@@ -1,6 +1,8 @@
 <script setup>
 import { EditorContent, useEditor } from '@tiptap/vue-3'
 import { createExtensions } from '@/editor/extensions'
+import { literalOptions } from '@/editor/input'
+import { sourceBlocks, writeDocument } from '@/editor/preserve'
 import EditorToolbar from './EditorToolbar.vue'
 
 const props = defineProps({
@@ -11,13 +13,18 @@ const props = defineProps({
 const emit = defineEmits(['dirty'])
 
 let base // the document that matches the unchanged text
+let blocks // the original text of its blocks
 
 const editor = useEditor({
   extensions: createExtensions(props.docPath, { previews: true }),
   content: props.content,
   contentType: 'markdown',
+  ...literalOptions,
   editorProps: { attributes: { 'class': 'markdown-body', 'aria-label': 'Document', 'spellcheck': 'true' } },
-  onCreate: ({ editor }) => { base = editor.state.doc },
+  onCreate: ({ editor }) => {
+    base = editor.state.doc
+    blocks = sourceBlocks(editor, props.content, base)
+  },
   onUpdate: ({ editor }) => emit('dirty', !editor.state.doc.eq(base)),
 })
 
@@ -25,10 +32,14 @@ const editor = useEditor({
 function snapshot() {
   const sent = editor.value.state.doc
 
+  const markdown = writeDocument(editor.value, sent, blocks)
+  const written = sourceBlocks(editor.value, markdown, sent)
+
   return {
-    markdown: editor.value.getMarkdown(),
+    markdown,
     commit() {
       base = sent
+      blocks = written
       if (editor.value && !editor.value.isDestroyed)
         emit('dirty', !editor.value.state.doc.eq(base))
     },

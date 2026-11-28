@@ -1,4 +1,6 @@
-// Decides whether a markdown body survives a trip through the rich editor.
+// Decides whether a markdown body survives a trip through the rich editor. It
+// compares what is written, not how it looks: only differences of style that
+// are listed in shape() are accepted.
 import { Editor } from '@tiptap/core'
 import { Marked } from 'marked'
 import { createExtensions } from './extensions'
@@ -7,9 +9,6 @@ const maxChecked = 500_000
 
 // A private instance: the editor teaches its own parser extra syntax.
 const marked = new Marked({ gfm: true })
-
-const blockTags = 'p|ul|ol|li|h[1-6]|blockquote|pre|table|thead|tbody|tr|th|td|hr|br|div'
-const aroundBlocks = new RegExp(` ?(</?(?:${blockTags})(?: [^<>]*)?>) ?`, 'g')
 
 export function roundTrip(body) {
   const editor = new Editor({ extensions: createExtensions(), content: body, contentType: 'markdown' })
@@ -21,76 +20,109 @@ export function roundTrip(body) {
   }
 }
 
-// A template is inert: nothing in it loads or runs.
-function render(body) {
-  const template = document.createElement('template')
-
-  template.innerHTML = marked.parse(body, { async: false })
-
-  return template.content
-}
-
-const escape = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-
-function serialize(node, pre = false) {
-  if (node.nodeType === Node.TEXT_NODE)
-    return escape(pre ? node.data : node.data.replace(/[ \t\r\n]+/g, ' '))
-  if (node.nodeType === Node.COMMENT_NODE)
-    return `<!--${escape(node.data.trim())}-->`
-
-  const tag = node.nodeName.toLowerCase()
-  const inPre = pre || tag === 'pre'
-  let children = [...node.childNodes]
-
-  // Tight and loose lists differ only in this paragraph.
-  if (tag === 'li') {
-    const paragraphs = children.filter(child => child.nodeName === 'P')
-    if (paragraphs.length === 1)
-      children = children.flatMap(child => child === paragraphs[0] ? [...child.childNodes] : [child])
+// Inline content, with what was typed. Ignored: which character marks emphasis,
+// how many backticks surround code, and spaces around a line break.
+function inline(tokens = []) {
+  const out = []
+  let text = ''
+  const flush = () => {
+    if (text)
+      out.push(text.replace(/[ \t]*\n[ \t]*/g, '\n'))
+    text = ''
   }
 
-  let inner = children.map(child => serialize(child, inPre)).join('')
-  if (node.nodeType !== Node.ELEMENT_NODE)
-    return inner
-  if (tag === 'pre')
-    inner = inner.replace(/\n(?=(<\/code>)?$)/, '')
+  for (const token of tokens) {
+    if (token.type === 'text' && !token.tokens) {
+      text += token.raw
+      continue
+    }
+    flush()
+    switch (token.type) {
+      case 'text': out.push(...inline(token.tokens)); break
+      case 'strong':
+      case 'em':
+      case 'del': out.push([token.type, inline(token.tokens)]); break
+      case 'codespan': out.push(['code', token.text]); break
+      case 'br': out.push(['break']); break
+      case 'image': out.push(['image', token.href, token.title ?? '', token.text]); break
+      case 'link': {
+        // [text](url), <url> and a bare url are written differently.
+        const form = token.raw.startsWith('[') ? 'bracket' : token.raw.startsWith('<') ? 'angle' : 'bare'
+        out.push(['link', form, token.href, token.title ?? '', inline(token.tokens)])
+        break
+      }
+      // Escapes, HTML and anything unknown must be written the same.
+      default: out.push([token.type, token.raw])
+    }
+  }
+  flush()
 
-  const attributes = [...node.attributes].map(a => ` ${a.name}="${escape(a.value)}"`).sort().join('')
-
-  return `<${tag}${attributes}>${inner}</${tag}>`
+  return out
 }
 
-// The meaning of a markdown text, ignoring differences of style.
-export const canonical = body => serialize(render(body)).replace(aroundBlocks, '$1').trim()
+// Blocks. Ignored: list markers, heading and code fence styles, table padding,
+// divider characters, and blank lines (so also tight against loose lists).
+function blocks(tokens) {
+  return tokens.flatMap((token) => {
+    switch (token.type) {
+      case 'space':
+      case 'checkbox': return []
+      case 'paragraph': return [['text', inline(token.tokens)]]
+      case 'text': return [['text', inline(token.tokens ?? [token])]]
+      case 'heading': return [['heading', token.depth, inline(token.tokens)]]
+      case 'code': return [['code', token.lang ?? '', token.text.replace(/\n+$/, '')]]
+      case 'blockquote': return [['quote', blocks(token.tokens)]]
+      case 'list': return [['list', token.ordered, token.start, token.items.map(item =>
+        [Boolean(item.task), Boolean(item.checked), blocks(item.tokens)])]]
+      case 'table': return [['table', token.align, [token.header, ...token.rows].map(row => row.map(cell => inline(cell.tokens)))]]
+      case 'hr': return [['divider']]
+      case 'html': return [['html', token.raw.trim()]]
+      default: return [[token.type, token.raw.trim()]]
+    }
+  })
+}
+
+// What a markdown text says, without its style.
+export const shape = body => JSON.stringify(blocks(marked.lexer(body)))
 
 const withoutCode = body => body
   .replace(/^ {0,3}(`{3,}|~{3,})[\s\S]*?^ {0,3}\1/gm, '')
   .replace(/`[^`\n]*`/g, '')
 
-// Definitions that nothing uses render as nothing, and would silently vanish.
-function hasHiddenDefinitions(body) {
-  const definitions = Object.entries(marked.lexer(body).links)
-  if (!definitions.length)
-    return false
+// A row with more cells than the header, often because of a "|" that was not
+// escaped. Markdown readers, the editor among them, drop the extra text.
+function hasExtraCells(body) {
+  let found = false
+  marked.walkTokens(marked.lexer(body), (token) => {
+    if (token.type !== 'table')
+      return
+    for (const row of token.raw.replace(/\n+$/, '').split('\n').slice(2)) {
+      const cells = row.trim().replace(/\\./g, '__').replace(/^\||\|$/g, '').split('|')
+      found ||= cells.slice(token.header.length).some(cell => cell.trim())
+    }
+  })
 
-  const used = new Set([...render(body).querySelectorAll('a[href], img[src]')]
-    .map(element => element.getAttribute('href') ?? element.getAttribute('src')))
-
-  return definitions.some(([label, { href }]) =>
-    label.startsWith('//') || !used.has(encodeURI(href).replace(/%25/g, '%')))
+  return found
 }
+
+// Losses that rich editing may not be forced past.
+export const isFinal = loss => loss === 'cells'
 
 // findLoss returns null when rich editing is safe, otherwise a reason key.
 export function findLoss(body) {
-  if (body.length > maxChecked)
-    return 'large'
   try {
+    // Checked first, whatever the size: this one cannot be overridden.
+    if (hasExtraCells(body))
+      return 'cells'
+    if (body.length > maxChecked)
+      return 'large'
     if (/\[\^[^\]\s]+\]/.test(withoutCode(body)))
       return 'footnotes'
-    if (hasHiddenDefinitions(body))
+    // The editor has no place for link definitions, used or not.
+    if (Object.keys(marked.lexer(body).links).length)
       return 'definitions'
 
-    return canonical(body) === canonical(roundTrip(body)) ? null : 'changed'
+    return shape(body) === shape(roundTrip(body)) ? null : 'changed'
   }
   catch (error) {
     console.warn('mdtap: rich editor check failed', error)

@@ -45,9 +45,9 @@ jobs:
           fi
       - name: Test
         run: make test V=0
-      - name: Build all release binaries
+      - name: Build and package all release binaries
         if: runner.os == 'Linux'
-        run: make release V=0
+        run: make package V=0
       - name: Build for Windows and start it
         if: runner.os == 'Windows'
         run: |
@@ -58,5 +58,8 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mdtap
-          path: dist/
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/SHA256SUMS
           retention-days: 14

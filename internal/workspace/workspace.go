@@ -84,6 +84,8 @@ type Workspace struct {
 	root *os.Root
 	dir  string
 	save sync.Mutex // makes the version check and the write one step
+
+	beforeReplace func() // lets a test change the file at the last moment
 }
 
 // Open opens dir, which must be an existing directory.
@@ -150,7 +152,19 @@ func (w *Workspace) Save(name, content, baseVersion string) (File, error) {
 	if info.Mode().Perm()&0o222 == 0 {
 		return File{}, ErrReadOnly
 	}
-	if err := w.writeAtomic(name, data, info.Mode().Perm()); err != nil {
+	// Writing takes a moment; look again right before replacing the file, so
+	// that a change made meanwhile by another program is not overwritten.
+	unchanged := func() error {
+		now, _, err := w.load(name)
+		if err != nil {
+			return err
+		}
+		if version(now) != baseVersion {
+			return ErrConflict
+		}
+		return nil
+	}
+	if err := w.writeAtomic(name, data, info, unchanged); err != nil {
 		return File{}, err
 	}
 	return toFile(name, data), nil
@@ -335,7 +349,11 @@ func (w *Workspace) load(name string) ([]byte, fs.FileInfo, error) {
 	return raw, info, nil
 }
 
-func (w *Workspace) writeAtomic(name string, data []byte, perm fs.FileMode) (err error) {
+// writeAtomic replaces name, described by old, with data, if check still passes.
+// The new file has the old one's permissions and, where allowed, its owner. Hard
+// links, access control lists and extended attributes are not carried over.
+func (w *Workspace) writeAtomic(name string, data []byte, old fs.FileInfo, check func() error) (err error) {
+	perm := old.Mode().Perm()
 	var suffix [8]byte
 	rand.Read(suffix[:])
 	tmp := path.Join(path.Dir(name), ".mdtap-"+hex.EncodeToString(suffix[:])+".tmp")
@@ -359,8 +377,16 @@ func (w *Workspace) writeAtomic(name string, data []byte, perm fs.FileMode) (err
 	if err = f.Close(); err != nil {
 		return err
 	}
+	// Before the mode, because changing the owner can clear mode bits.
+	keepOwner(w.root, tmp, old)
 	// The mode given to OpenFile was narrowed by the umask.
 	if err = w.root.Chmod(tmp, perm); err != nil {
+		return err
+	}
+	if w.beforeReplace != nil {
+		w.beforeReplace()
+	}
+	if err = check(); err != nil {
 		return err
 	}
 	if err = w.root.Rename(tmp, name); err != nil {

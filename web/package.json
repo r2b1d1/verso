@@ -4,7 +4,7 @@
   "type": "module",
   "license": "MIT",
   "engines": {
-    "node": "^20.19.0 || >=22.12.0"
+    "node": ">=22.12.0"
   },
   "scripts": {
     "icons": "node build-icons.mjs",
@@ -17,9 +17,11 @@
     "@plantuml/core": "1.2026.10",
     "@tiptap/core": "3.35.0",
     "@tiptap/extension-code-block-lowlight": "3.35.0",
+    "@tiptap/extension-heading": "3.35.0",
     "@tiptap/extension-image": "3.35.0",
     "@tiptap/extension-link": "3.35.0",
     "@tiptap/extension-list": "3.35.0",
+    "@tiptap/extension-paragraph": "3.35.0",
     "@tiptap/extension-table": "3.35.0",
     "@tiptap/markdown": "3.35.0",
     "@tiptap/pm": "3.35.0",

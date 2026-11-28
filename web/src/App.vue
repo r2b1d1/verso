@@ -9,10 +9,12 @@ import FileTree from '@/components/FileTree.vue'
 import IconButton from '@/components/IconButton.vue'
 import MarkdownView from '@/components/MarkdownView.vue'
 import NewFileDialog from '@/components/NewFileDialog.vue'
+import SignInForm from '@/components/SignInForm.vue'
 import RichEditor from '@/components/RichEditor.vue'
 import { useDocument } from '@/composables/useDocument'
 import { diagramTemplates, setDiagramTheme } from '@/editor/diagrams'
 import { diagramFileKind, folderOf } from '@/editor/files'
+import { isFinal } from '@/editor/guard'
 import { splitDocument } from '@/editor/markdown'
 import { errorText, lossText } from '@/messages'
 import { rememberTheme } from '@/plugins/vuetify'
@@ -26,6 +28,7 @@ const tree = shallowRef(null)
 const signedOut = ref(false)
 const loading = ref(false)
 const message = ref('')
+const notice = ref('')
 const question = shallowRef(null)
 let resolveQuestion
 
@@ -77,6 +80,39 @@ async function loadTree() {
   finally {
     loading.value = false
   }
+}
+
+// The editor stays as it was: nothing typed is lost by signing in again.
+async function signedIn() {
+  signedOut.value = false
+  message.value = ''
+  await loadTree()
+  if (dirty.value)
+    notice.value = 'Signed in. Your changes are not saved yet.'
+}
+
+// An address pasted into this tab's address bar changes only the part after #,
+// so the page is not loaded again. Returns true if it signed in.
+async function useAddress() {
+  const code = new URLSearchParams(window.location.hash.slice(1)).get('code')
+  if (!code)
+    return false
+  // Take the code out of the address bar and history at once.
+  window.history.replaceState(null, '', window.location.pathname)
+  try {
+    await api.signIn(code)
+
+    return true
+  }
+  catch {
+    // A used code is fine if the cookie from the first visit is still there.
+    return false
+  }
+}
+
+async function onHashChange() {
+  if (await useAddress())
+    await signedIn()
 }
 
 // Saves, handling a file that changed on disk. Returns true once saved.
@@ -211,6 +247,12 @@ async function switchMode(mode) {
   if (toRich())
     return
 
+  if (isFinal(doc.loss)) {
+    await ask('Rich editing is not available', lossText[doc.loss], [])
+
+    return
+  }
+
   const choice = await ask(
     'Rich editing may lose content',
     `${lossText[doc.loss]} Saving from the rich editor would rewrite the file without it.`,
@@ -223,7 +265,7 @@ async function switchMode(mode) {
 function onKeydown(event) {
   if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 's') {
     event.preventDefault()
-    if (!question.value && !newFile.open)
+    if (!question.value && !newFile.open && !signedOut.value)
       trySave()
   }
 }
@@ -239,38 +281,40 @@ onMounted(async () => {
   window.addEventListener('keydown', onKeydown)
   window.addEventListener('beforeunload', onBeforeUnload)
 
-  const code = new URLSearchParams(window.location.hash.slice(1)).get('code')
-  if (code) {
-    // Take the code out of the address bar and history at once.
-    window.history.replaceState(null, '', window.location.pathname)
-    // A used code is fine if the cookie from the first visit is still there.
-    await api.signIn(code).catch(() => {})
-  }
+  await useAddress()
+  window.addEventListener('hashchange', onHashChange)
   await loadTree()
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('beforeunload', onBeforeUnload)
+  window.removeEventListener('hashchange', onHashChange)
 })
 </script>
 
 <template>
   <VApp>
-    <VMain v-if="signedOut">
+    <!-- Before anything is loaded there is nothing to keep on screen. -->
+    <VMain v-if="signedOut && !tree">
       <VCard
         class="mx-auto mt-16"
         max-width="520"
         title="Not signed in"
       >
-        <VCardText>
-          Stop mdtap and start it again, then use the address it prints. Each address signs in one browser, once.
-        </VCardText>
+        <SignInForm @signed-in="signedIn" />
       </VCard>
     </VMain>
 
     <VerticalNavLayout v-else>
       <template #vertical-nav-header="{ toggleIsOverlayNavActive }">
+        <img
+          src="/logo.svg"
+          alt=""
+          width="32"
+          height="32"
+          class="flex-shrink-0 me-3"
+        >
         <span
           class="app-name"
           :title="tree?.name"
@@ -490,6 +534,32 @@ onBeforeUnmount(() => {
       </template>
     </VerticalNavLayout>
 
+    <VDialog
+      :model-value="signedOut && !!tree"
+      max-width="520"
+      persistent
+    >
+      <VCard title="Sign in again">
+        <VCardText
+          v-if="dirty"
+          class="pb-0"
+        >
+          Your unsaved changes are still here.
+        </VCardText>
+        <SignInForm @signed-in="signedIn">
+          <VBtn @click="signedOut = false">
+            Back to my text
+          </VBtn>
+        </SignInForm>
+      </VCard>
+    </VDialog>
+    <VSnackbar
+      :model-value="!!notice"
+      timeout="6000"
+      @update:model-value="notice = ''"
+    >
+      {{ notice }}
+    </VSnackbar>
     <NewFileDialog
       v-bind="newFile"
       @create="createFile"

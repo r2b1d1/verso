@@ -17,9 +17,19 @@ export const errorText = error => errors[error?.key] ?? 'Something went wrong. S
 
 // Why a file cannot safely be edited as rich text.
 export const lossText = {
+  cells: 'A table row has more cells than its header, so the extra text would be dropped. Escape "|" as "\\|" or add a column.',
   footnotes: 'It uses footnotes.',
   definitions: 'It has link definitions or hidden comments that would be dropped.',
-  changed: 'Some of its content, such as HTML or comments, would be changed or dropped.',
+  changed: 'Some of its content, such as HTML, comments or special syntax, would be rewritten or dropped.',
   large: 'It is too large to check.',
   error: 'The rich editor cannot read it.',
+}
+
+// Why signing in again did not work.
+export const signInText = {
+  format: 'That is not an mdtap address. It ends in #code=…',
+  elsewhere: 'That address is for another host or port. Open it in a new tab; your text stays in this one.',
+  unauthorized: 'That did not sign you in. The address may be used already, or from an earlier start.',
+  offline: 'Cannot reach mdtap. Is it still running?',
+  internal: 'Something went wrong. See the mdtap terminal for details.',
 }

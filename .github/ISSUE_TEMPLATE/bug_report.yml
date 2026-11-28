@@ -1,0 +1,34 @@
+name: Bug report
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        For a security problem, do not open an issue: use "Report a vulnerability" in the Security tab.
+        Never paste the sign-in address (`#code=…`) or your `tls.pem`.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: file
+    attributes:
+      label: A small file that shows it
+      description: Markdown or diagram source, with anything private removed.
+      render: markdown
+  - type: input
+    id: version
+    attributes:
+      label: Output of `mdtap --version`
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Operating system and browser
+    validations:
+      required: true

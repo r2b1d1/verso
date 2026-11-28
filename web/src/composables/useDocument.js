@@ -1,7 +1,7 @@
 // The file being edited: what is on disk, what is in the editor, and saving.
 import { computed, reactive, shallowRef } from 'vue'
 import { diagramFileKind } from '@/editor/files'
-import { findLoss } from '@/editor/guard'
+import { findLoss, isFinal } from '@/editor/guard'
 import { joinDocument, splitDocument } from '@/editor/markdown'
 
 export function useDocument(api) {
@@ -86,7 +86,7 @@ export function useDocument(api) {
     if (diagramFileKind(doc.path))
       return false
     doc.loss = findLoss(splitDocument(doc.draft).body)
-    if (doc.loss && !force)
+    if (doc.loss && (!force || isFinal(doc.loss)))
       return false
     enterRich(doc.draft)
 

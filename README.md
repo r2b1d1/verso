@@ -1,4 +1,4 @@
-# mdtap
+# <img src="web/public/logo.svg" alt="" width="40" height="40" align="top"> mdtap
 
 **Your markdown folder, as an editor in your browser.** Point mdtap at any directory, edit with a rich editor or
 as source, and save straight back to your files. One binary, no account, no cloud, works offline.
@@ -8,8 +8,8 @@ as source, and save straight back to your files. One binary, no account, no clou
 ## Why mdtap
 
 - **Your files stay files.** Plain markdown on your disk, next to your code, in your git history.
-- **It will not quietly mangle them.** Nothing is saved until you press save, unedited files are never rewritten,
-  and files a rich editor would damage open as source, with the reason.
+- **Careful with your text.** Nothing is saved until you press save, and unedited files are never rewritten. A
+  file whose text would not survive the rich editor opens as source, with the reason.
 - **No surprises on save.** If a file changed on disk since you opened it, mdtap asks before overwriting.
 - **Diagrams included.** Mermaid and PlantUML draw in your browser. No Java, no server.
 - **Local and locked down.** Listens on your machine only, over HTTPS, with a single-use sign-in address.
@@ -17,21 +17,54 @@ as source, and save straight back to your files. One binary, no account, no clou
 > **Status:** young project, tested on Linux. The Windows build compiles but has not yet been tried on a real
 > Windows machine; reports are welcome.
 
-## Requirements
+## Install
 
-**To run** a built `mdtap`: only a current web browser.
+Download the archive for your system and `SHA256SUMS` from the
+[latest release](https://github.com/r2b1d1/mdtap/releases/latest). To run mdtap you need only a current web
+browser.
 
-**To build** it:
+| System | Archive ends in |
+|---|---|
+| Linux, 64-bit Intel or AMD | `linux-amd64.tar.gz` |
+| Linux, ARM | `linux-arm64.tar.gz` |
+| Windows, 64-bit Intel or AMD | `windows-amd64.zip` |
+| Windows, ARM | `windows-arm64.zip` |
 
-- [Go](https://go.dev/dl/) 1.25 or newer
-- [Node.js](https://nodejs.org) 20.19+ or 22.12+, with npm
-- `make` (on Windows, run it from Git Bash or another shell that provides `sh`)
+On Linux, check the download, unpack it and start it:
+
+```bash
+sha256sum -c SHA256SUMS --ignore-missing
+```
+
+```bash
+tar -xzf mdtap-*-linux-amd64.tar.gz
+```
+
+```bash
+./mdtap-*-linux-amd64/mdtap --open ~/notes
+```
+
+On Windows, unzip it and double-click `mdtap.exe`; see [Windows](#windows). There are no macOS builds.
 
 **Optional:** on Linux, the `--pick` folder dialog needs `zenity` or `qarma`.
 
-## Quick start
+## Build from source
 
-From the project folder, try it on a sample folder:
+You need:
+
+- [Go](https://go.dev/dl/) 1.25 or newer
+- [Node.js](https://nodejs.org) 22.12 or newer, with npm
+- `make` (on Windows, run it from Git Bash or another shell that provides `sh`)
+
+Get the source, then try it on a sample folder:
+
+```bash
+git clone https://github.com/r2b1d1/mdtap.git
+```
+
+```bash
+cd mdtap
+```
 
 ```bash
 make demo ARGS=--open
@@ -41,12 +74,18 @@ The sample is a copy in `bin/demo`, so change anything you like; your edits stay
 For your own notes:
 
 ```bash
-make run DIR=~/notes ARGS=--open
+make run DIR="$HOME/notes" ARGS=--open
+```
+
+mdtap listens on port 63827. If that is taken, for example by another mdtap, let it pick a free one:
+
+```bash
+make demo ARGS="--open --port 0"
 ```
 
 Your browser warns about the certificate on the first visit; see [HTTPS](#https).
 
-## Build
+### Make targets
 
 ```bash
 make
@@ -57,8 +96,11 @@ The result is a single file, `bin/mdtap`; copy it wherever you like.
 | Command | Does |
 |---|---|
 | `make` | build `bin/mdtap` |
+| `make run DIR=folder` | build and run on a folder |
+| `make demo` | build and run on a copy of the sample folder |
 | `make windows` | build `bin/mdtap.exe` for 64-bit Windows (works from Linux too) |
 | `make release` | build Linux and Windows binaries, amd64 and arm64, into `dist/` |
+| `make package` | build the release archives and checksums in `dist/` (needs `zip`) |
 | `make test` | run all tests |
 | `make clean` | remove build output |
 
@@ -88,10 +130,22 @@ Press Ctrl+C to stop.
 - Files open in a read-only view. **Edit** switches to the rich editor or to source text; the eye button goes
   back without losing unsaved changes.
 - **Save** or Ctrl+S (Cmd+S) writes the file. Nothing is saved automatically.
+- If mdtap restarts while you are editing, the page asks for the new address and keeps your unsaved text. This
+  works when it restarts on the same port.
+- Saving replaces the file. Its permissions and, where allowed, owner are kept; hard links, access control lists
+  and extended attributes are not.
 - The **⋮** menu creates a file (with any folders in its name), deletes the open one **permanently** after
   asking, refreshes the list and switches the theme.
-- HTML, comments, footnotes and unused link definitions cannot survive a rich editor, so such files open as
-  **source**. Saving from the rich editor may restyle markdown, such as list markers. Frontmatter is kept as is.
+- Before offering rich editing, mdtap checks that saving would keep what the file says. HTML, comments,
+  footnotes, link definitions and anything else it would rewrite make the file open as **source**.
+- A table row with more cells than its header always opens as source, with no way to force the rich editor:
+  the extra text would be dropped.
+- Saving from the rich editor writes the blocks you did not edit exactly as they were. A block you edit keeps
+  its line wraps, but may be restyled: list markers and numbering, table padding, heading and code fence style,
+  emphasis characters and spacing. Frontmatter is kept as is.
+- Text typed or pasted in the rich editor stays text: where it would read as a list, heading, quote or
+  formatting, only the character that causes this is escaped. Pasted plain text keeps its line wraps. Typing a
+  shortcut such as `- ` at the start of a line still makes a list, which you can undo.
 
 ## Diagrams
 

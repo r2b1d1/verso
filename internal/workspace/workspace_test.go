@@ -232,6 +232,32 @@ func TestSaveConflictAndUnchanged(t *testing.T) {
 	}
 }
 
+func TestSaveNoticesALastMomentChange(t *testing.T) {
+	for name, meanwhile := range map[string]func(t *testing.T, dir string){
+		"changed": func(t *testing.T, dir string) { write(t, dir, "f.md", "theirs\n") },
+		"deleted": func(_ *testing.T, dir string) { os.Remove(filepath.Join(dir, "f.md")) },
+	} {
+		dir := t.TempDir()
+		write(t, dir, "f.md", "old\n")
+		w := open(t, dir)
+		f, _ := w.Read("f.md")
+		w.beforeReplace = func() { meanwhile(t, dir) }
+
+		_, err := w.Save("f.md", "mine\n", f.Version)
+		entries, _ := os.ReadDir(dir)
+		switch name {
+		case "changed":
+			if !errors.Is(err, ErrConflict) || disk(t, dir, "f.md") != "theirs\n" || len(entries) != 1 {
+				t.Errorf("%s: %v %v", name, err, entries)
+			}
+		case "deleted":
+			if !errors.Is(err, ErrNotFound) || len(entries) != 0 {
+				t.Errorf("%s: %v %v", name, err, entries)
+			}
+		}
+	}
+}
+
 func TestSaveModeAndReadOnly(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("unix permissions")

@@ -16,7 +16,7 @@ Never paste the sign-in address (`#code=…`) or your `tls.pem`.
 
 ## Set up
 
-Install the build requirements listed in the [README](README.md#requirements), then:
+Install the build requirements listed in the [README](README.md#build-from-source), then:
 
 ```bash
 make test
@@ -44,14 +44,17 @@ make demo ARGS=--open
 
 ## Guidelines
 
-- **Never damage a user's file.** Unedited files are not rewritten, and anything the rich editor cannot keep
-  must open as source.
+- **Never damage a user's file.** Unedited files are not rewritten, and anything the rich editor would write
+  differently, beyond the style changes listed in the README, must open as source. An edit changes only what
+  was typed or pasted. Add a case to `web/test/editor.test.js` or `web/test/safety.test.js` for every kind of
+  text you fix, and try typing and pasting changes in a real browser: the tests cannot do that.
 - **Stay offline.** The app must not load anything from the network on its own.
 - **Be careful with security.** For changes to file access, sign-in, headers or rendering, add tests for what
   must be refused, not only for what must work.
 - **Keep it small.** Prefer the standard library and existing dependencies. Pin the versions of new web packages.
 - **Icon-only buttons** use `IconButton`, which gives them a tooltip and an accessible name.
 - Add or update tests with every change, and update the README or the demo when behaviour changes.
+- Note changes that users will notice under "Unreleased" in [CHANGELOG.md](CHANGELOG.md).
 - When you add, update or remove something that ships in the binary, update
   [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
@@ -67,6 +70,8 @@ make demo ARGS=--open
 
 Maintainers publish a release by pushing a version tag, such as `v1.2.3` (or `v1.2.3-rc.1` for a pre-release):
 
+First move the entries under "Unreleased" in [CHANGELOG.md](CHANGELOG.md) to the new version.
+
 ```bash
 git tag -s v1.2.3
 ```
@@ -76,6 +81,6 @@ git push origin v1.2.3
 ```
 
 The release workflow runs the tests on Linux and Windows, builds the binaries and publishes them with
-`SHA256SUMS`.
+`SHA256SUMS`, one archive per platform.
 
 By contributing, you agree that your contribution is released under the [MIT License](LICENSE).
