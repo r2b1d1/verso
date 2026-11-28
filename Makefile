@@ -20,6 +20,8 @@ windows: ui
 	GOOS=windows GOARCH=amd64 $(GOBUILD) -o bin/mdtap.exe .
 
 release: ui
+	mkdir -p dist
+	cp LICENSE THIRD_PARTY_NOTICES.md dist/
 	set -e; for p in $(PLATFORMS); do \
 		os=$${p%/*}; arch=$${p#*/}; ext=; if [ $$os = windows ]; then ext=.exe; fi; \
 		GOOS=$$os GOARCH=$$arch $(GOBUILD) -o dist/mdtap-$$os-$$arch$$ext .; \

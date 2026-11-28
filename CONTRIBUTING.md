@@ -1,0 +1,81 @@
+# Contributing to mdtap
+
+Bug reports, ideas and patches are welcome. For security problems, follow [SECURITY.md](SECURITY.md) instead of
+opening a public issue.
+
+## Reporting a bug
+
+Please include:
+
+- what you did, what you expected and what happened
+- your operating system and browser
+- the output of `mdtap --version`
+- a small markdown or diagram file that shows the problem, if one is involved (remove anything private)
+
+Never paste the sign-in address (`#code=…`) or your `tls.pem`.
+
+## Set up
+
+Install the build requirements listed in the [README](README.md#requirements), then:
+
+```bash
+make test
+```
+
+```bash
+make demo ARGS=--open
+```
+
+`make demo` serves a copy of `demo/` from `bin/demo`; delete that folder to get a fresh copy.
+
+## Where things are
+
+| Path | Contents |
+|---|---|
+| `main.go`, `browser.go` | command line, startup and shutdown |
+| `internal/workspace/` | all file access: listing, reading, saving, creating, deleting |
+| `internal/server/` | HTTP API, sign-in and security checks |
+| `internal/certificate/` | the self-signed certificate |
+| `internal/picker/` | folder and error dialogs |
+| `web/src/` | the Vue app; `editor/` holds the markdown and diagram logic |
+| `web/src/@core`, `web/src/@layouts` | layout and styles adapted from a template (see their `LICENSE`) |
+| `web/test/` | web tests |
+| `demo/` | the sample folder |
+
+## Guidelines
+
+- **Never damage a user's file.** Unedited files are not rewritten, and anything the rich editor cannot keep
+  must open as source.
+- **Stay offline.** The app must not load anything from the network on its own.
+- **Be careful with security.** For changes to file access, sign-in, headers or rendering, add tests for what
+  must be refused, not only for what must work.
+- **Keep it small.** Prefer the standard library and existing dependencies. Pin the versions of new web packages.
+- **Icon-only buttons** use `IconButton`, which gives them a tooltip and an accessible name.
+- Add or update tests with every change, and update the README or the demo when behaviour changes.
+- When you add, update or remove something that ships in the binary, update
+  [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Sending a change
+
+1. Keep each pull request to one subject and explain why it is needed.
+2. Run `make test` and `make V=0`.
+3. Format Go code with `gofmt`.
+4. Sign off your commits (`git commit -s`) to certify the
+   [Developer Certificate of Origin](https://developercertificate.org/).
+
+## Releases
+
+Maintainers publish a release by pushing a version tag, such as `v1.2.3` (or `v1.2.3-rc.1` for a pre-release):
+
+```bash
+git tag -s v1.2.3
+```
+
+```bash
+git push origin v1.2.3
+```
+
+The release workflow runs the tests on Linux and Windows, builds the binaries and publishes them with
+`SHA256SUMS`.
+
+By contributing, you agree that your contribution is released under the [MIT License](LICENSE).

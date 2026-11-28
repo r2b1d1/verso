@@ -2,38 +2,61 @@ name: CI
 
 on:
   push:
+    branches: ['**'] # tags are handled by the release workflow
   pull_request:
+  workflow_call: # the release workflow runs these checks first
 
 permissions:
   contents: read
 
 jobs:
-  build:
+  test:
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     defaults:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: stable
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - run: make test
-      - if: runner.os == 'Linux'
-        run: make release
-      - if: runner.os == 'Windows'
-        run: make windows
-      - if: runner.os == 'Linux'
-        uses: actions/upload-artifact@v7
+      - name: Make sure make is available
+        if: runner.os == 'Windows'
+        run: command -v make || choco install make --no-progress -y
+      - name: Check Go formatting
+        if: runner.os == 'Linux'
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "Run gofmt on: $unformatted"
+            exit 1
+          fi
+      - name: Test
+        run: make test V=0
+      - name: Build all release binaries
+        if: runner.os == 'Linux'
+        run: make release V=0
+      - name: Build for Windows and start it
+        if: runner.os == 'Windows'
+        run: |
+          make windows V=0
+          ./bin/mdtap.exe --version
+      - name: Keep the binaries
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mdtap
           path: dist/
+          retention-days: 14
