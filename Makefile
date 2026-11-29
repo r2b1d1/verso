@@ -11,7 +11,7 @@ DEPS := web/node_modules/.package-lock.json
 
 PLATFORMS := linux/amd64 linux/arm64 windows/amd64 windows/arm64
 
-.PHONY: build windows release package tag ui test checkdir run demo clean
+.PHONY: build windows release package tag ui icon test checkdir run demo clean
 
 build: ui
 	$(GOBUILD) -o bin/mdtap .
@@ -63,6 +63,11 @@ ui: $(DEPS)
 $(DEPS): web/package.json web/package-lock.json
 	$(NPM) ci --no-fund --no-audit
 	@touch $@
+
+# The icon of the Windows executable, drawn from the logo. The files it writes are
+# committed, so builds and "go install" need no extra step.
+icon:
+	go run -C tools/winicon . -logo ../../web/public/logo.svg -out ../..
 
 test: $(DEPS)
 	go vet ./...

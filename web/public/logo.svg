@@ -6,7 +6,7 @@
       <stop offset="1" stop-color="#12528F"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="116" fill="url(#blue)"/>
+  <rect width="512" height="512" rx="116" ry="116" fill="url(#blue)"/>
   <path fill="#fff" d="M77 354V158h58l54 70 54-70h58v196h-58V252l-54 68-54-68v102z"/>
   <path fill="#9BD4FF" d="M379 158c32 52 58 94 58 138a58 58 0 0 1-116 0c0-44 26-86 58-138z"/>
 </svg>

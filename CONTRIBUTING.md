@@ -42,6 +42,7 @@ make demo ARGS=--open
 | `web/src/@core`, `web/src/@layouts` | layout and styles adapted from a template (see their `LICENSE`) |
 | `web/plantuml-themes.js` | which PlantUML themes ship, by their license |
 | `web/test/` | web tests |
+| `tools/winicon/`, `rsrc_windows_*.syso` | the Windows icon and the tool that draws it from the logo |
 | `demo/` | the sample folder |
 
 ## Guidelines
@@ -54,6 +55,7 @@ make demo ARGS=--open
 - **Be careful with security.** For changes to file access, sign-in, headers or rendering, add tests for what
   must be refused, not only for what must work.
 - **Keep it small.** Prefer the standard library and existing dependencies. Pin the versions of new web packages.
+- After changing `web/public/logo.svg`, run `make icon` and commit the `.syso` files it writes.
 - **Icon-only buttons** use `IconButton`, which gives them a tooltip and an accessible name.
 - Add or update tests with every change, and update the README or the demo when behaviour changes.
 - Note changes that users will notice under "Unreleased" in [CHANGELOG.md](CHANGELOG.md).

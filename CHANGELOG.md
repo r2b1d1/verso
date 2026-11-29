@@ -4,6 +4,10 @@ All changes that users notice are listed here. Versions follow [semantic version
 
 ## Unreleased
 
+## 0.3.2 - 2026-11-30
+
+- The Windows program has the mdtap icon.
+
 ## 0.3.1 - 2026-11-28
 
 - PlantUML themes under the GPL or without a stated license are no longer included, `plain` among them.
