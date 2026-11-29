@@ -55,6 +55,15 @@ var documentTypes = map[string]bool{
 	".plantuml": true,
 }
 
+// includeTypes are the files a PlantUML diagram may include. Those that are not
+// documents can be read this way only.
+var includeTypes = map[string]bool{
+	".puml":     true,
+	".plantuml": true,
+	".iuml":     true,
+	".pu":       true,
+}
+
 var assetTypes = map[string]string{
 	".png":  "image/png",
 	".jpg":  "image/jpeg",
@@ -117,6 +126,18 @@ func (w *Workspace) Close() error { return w.root.Close() }
 // Read returns a document.
 func (w *Workspace) Read(name string) (File, error) {
 	raw, _, err := w.load(name)
+	if err != nil {
+		return File{}, err
+	}
+	return toFile(name, raw), nil
+}
+
+// Include returns a file for a PlantUML diagram to include.
+func (w *Workspace) Include(name string) (File, error) {
+	if !includeTypes[strings.ToLower(path.Ext(name))] {
+		return File{}, ErrUnsupported
+	}
+	raw, _, err := w.readText(name)
 	if err != nil {
 		return File{}, err
 	}
@@ -331,6 +352,11 @@ func (w *Workspace) load(name string) ([]byte, fs.FileInfo, error) {
 	if !isDocument(name) {
 		return nil, nil, ErrUnsupported
 	}
+	return w.readText(name)
+}
+
+// readText reads a file of any name; the caller decides which names may be read.
+func (w *Workspace) readText(name string) ([]byte, fs.FileInfo, error) {
 	f, info, err := w.openRegular(name)
 	if err != nil {
 		return nil, nil, err

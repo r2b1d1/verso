@@ -194,8 +194,14 @@ image syntax; a normal link opens the file:
 [Edit the flow](diagrams/flow.mmd)
 ```
 
-Diagrams are edited as code with a live preview. PlantUML's standard library (`!include <...>`) is not included.
-Of its themes, those under the MIT or Apache 2.0 license ship with mdtap
+Diagrams are edited as code with a live preview.
+
+A PlantUML diagram can include `.puml`, `.plantuml`, `.iuml` and `.pu` files of the folder, with `!include`,
+`!includesub` and the like (mdtap does not list or edit `.iuml` and `.pu` files). A name is relative to the file it is written in, or to the top of the folder when it
+starts with `/`. Included files are read as saved on disk. Files outside the folder, web addresses and
+PlantUML's standard library (`!include <...>`) are not available. Mermaid has no way to include files.
+
+Of PlantUML's themes, those under the MIT or Apache 2.0 license ship with mdtap
 ([list](THIRD_PARTY_NOTICES.md#plantuml-themes)). Others, among them `plain`, are not available.
 
 ## HTTPS

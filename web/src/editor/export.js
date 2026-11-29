@@ -63,7 +63,7 @@ export async function drawAll(content, path, { load, render = renderDiagram, ras
   const pictures = []
   for (const { kind, file, source, address } of drawings(content, path)) {
     try {
-      const draw = async () => raster(address ?? await render(kind, source ?? (await load(file)).content, false))
+      const draw = async () => raster(address ?? await render(kind, source ?? (await load(file)).content, false, file ?? path))
       let timer
       const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Drawing took too long.')), timeout) })
       const picture = await Promise.race([draw(), late]).finally(() => clearTimeout(timer))

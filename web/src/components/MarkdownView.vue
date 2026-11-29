@@ -21,7 +21,7 @@ function drawDiagrams() {
     if (file)
       showDiagramFile(holder, kind, file)
     else
-      showDiagram(holder, kind, source)
+      showDiagram(holder, kind, source, { path: props.docPath })
   }
 }
 

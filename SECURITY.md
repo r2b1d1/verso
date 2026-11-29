@@ -25,7 +25,8 @@ mdtap can change and delete files, so it assumes that other web pages and other 
 - **Other websites.** Requests with an unexpected `Host` are refused (DNS rebinding), as are cross-site and
   same-site API requests. Changes also need a matching `Origin` and a custom header.
 - **Files.** Access is confined to the chosen folder. Only markdown and diagram files can be created, changed
-  or deleted. Symlinks, hidden folders and `node_modules` are ignored. Relative images are served read-only.
+  or deleted. Symlinks, hidden folders and `node_modules` are ignored. Relative images, and the `.puml`, `.plantuml`,
+  `.iuml` and `.pu` files that diagrams include, are served read-only.
 - **Content from files** is treated as untrusted: rendered HTML is sanitized, diagrams are shown as images,
   scripts are restricted by a content security policy, and remote images are blocked.
 - **PDF export** reads only pictures inside the chosen folder and never fetches anything. Its requests, page

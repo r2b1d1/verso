@@ -113,8 +113,11 @@ const FencedCodeBlock = CodeBlockLowlight.extend({
 
 // Code blocks that describe a diagram get a drawing below the code.
 const DiagramCodeBlock = FencedCodeBlock.extend({
+  addOptions() {
+    return { ...this.parent?.(), docPath: '' }
+  },
   addNodeView() {
-    return diagramNodeView
+    return props => diagramNodeView(props, this.options.docPath)
   },
 })
 
@@ -155,6 +158,6 @@ export const createExtensions = (docPath = '', { previews = false } = {}) => [
   TightTable,
   TaskList,
   TaskItem.configure({ nested: true }),
-  (previews ? DiagramCodeBlock : FencedCodeBlock).configure({ lowlight }),
+  previews ? DiagramCodeBlock.configure({ lowlight, docPath }) : FencedCodeBlock.configure({ lowlight }),
   LocalImage.configure({ inline: true, allowBase64: true, docPath, previews }),
 ]

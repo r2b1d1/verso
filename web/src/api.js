@@ -55,6 +55,7 @@ export const api = {
   signIn: code => call('/api/session', { method: 'POST', body: { code } }),
   getTree: () => call('/api/tree'),
   getFile: path => call(`/api/file?${query(path)}`),
+  getInclude: path => call(`/api/include?${query(path)}`),
   saveFile: (path, content, baseVersion) => call('/api/file', { method: 'PUT', body: { path, content, baseVersion } }),
   createFile: path => call('/api/file', { method: 'POST', body: { path } }),
   deleteFile: (path, baseVersion) => call('/api/file', { method: 'DELETE', body: { path, baseVersion } }),

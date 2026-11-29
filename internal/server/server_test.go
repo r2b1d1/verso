@@ -103,7 +103,7 @@ func TestSignIn(t *testing.T) {
 
 func TestNeedsCookie(t *testing.T) {
 	f := setup(t, false)
-	for _, c := range [][2]string{{"GET", "/api/tree"}, {"GET", "/api/file?path=a.md"}, {"PUT", "/api/file"}, {"POST", "/api/file"}, {"DELETE", "/api/file"}, {"GET", "/api/asset?path=i.svg"}} {
+	for _, c := range [][2]string{{"GET", "/api/tree"}, {"GET", "/api/file?path=a.md"}, {"PUT", "/api/file"}, {"POST", "/api/file"}, {"DELETE", "/api/file"}, {"GET", "/api/asset?path=i.svg"}, {"GET", "/api/include?path=a.puml"}} {
 		expect(t, "no cookie "+c[1], f.do(c[0], c[1], "{}"), 401, "unauthorized")
 		f.cookie = &http.Cookie{Name: "mdtap_4000", Value: "forged"}
 		expect(t, "forged cookie "+c[1], f.do(c[0], c[1], "{}"), 401, "unauthorized")
@@ -278,6 +278,17 @@ func TestAssetsAndHeaders(t *testing.T) {
 	if csp := remote.Header().Get("Content-Security-Policy"); !strings.Contains(csp, "img-src 'self' data: https: http:;") {
 		t.Errorf("remote images: %q", csp)
 	}
+}
+
+func TestIncludeRequests(t *testing.T) {
+	f := setup(t, false)
+	f.signIn()
+	foreign := func(r *http.Request) { r.Header.Set("Sec-Fetch-Site", "same-site") }
+
+	expect(t, "missing", f.do("GET", "/api/include?path=gone.iuml", ""), 404, "not_found")
+	expect(t, "other type", f.do("GET", "/api/include?path=s.txt", ""), 415, "unsupported_type")
+	expect(t, "outside", f.do("GET", "/api/include?path=../x.iuml", ""), 403, "forbidden")
+	expect(t, "same-site", f.do("GET", "/api/include?path=gone.iuml", "", foreign), 403, "forbidden")
 }
 
 func TestExportPDF(t *testing.T) {

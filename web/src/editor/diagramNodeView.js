@@ -4,7 +4,7 @@ import { diagramKind, diagramName, onDiagramThemeChange, showDiagram, showDiagra
 
 const delay = 600 // wait for a pause in typing
 
-export function diagramNodeView({ node }) {
+export function diagramNodeView({ node }, docPath) {
   const { language } = node.attrs
   const kind = diagramKind(language)
   const block = document.createElement('pre')
@@ -33,7 +33,7 @@ export function diagramNodeView({ node }) {
 
   let source = node.textContent
   let timer
-  const draw = () => showDiagram(preview, kind, source, { showSource: false })
+  const draw = () => showDiagram(preview, kind, source, { showSource: false, path: docPath })
   const stopListening = onDiagramThemeChange(draw)
 
   draw()

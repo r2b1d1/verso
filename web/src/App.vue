@@ -509,6 +509,7 @@ onBeforeUnmount(() => {
           :key="doc.path"
           :content="doc.draft"
           :kind="diagramKind"
+          :path="doc.path"
         />
         <MarkdownView
           v-else
@@ -560,6 +561,7 @@ onBeforeUnmount(() => {
             :key="doc.path"
             :content="doc.draft"
             :kind="diagramKind"
+            :path="doc.path"
             live
           />
         </VCard>

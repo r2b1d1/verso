@@ -3,6 +3,7 @@
 // SVG cannot run, load other things or touch the page.
 import { api } from '@/api'
 import { errorText } from '@/messages'
+import { includeLoader } from './includes'
 
 const kinds = { mermaid: 'mermaid', plantuml: 'plantuml', puml: 'plantuml' }
 const names = { mermaid: 'Mermaid', plantuml: 'PlantUML' }
@@ -124,12 +125,28 @@ function loadPlantuml() {
 // background, so it is drawn light on white.
 export const onWhite = svg => svg.replace(/<svg\b[^>]*>/, '$&<rect width="100%" height="100%" fill="#fff"/>')
 
-async function plantuml(source, isDark) {
+const hasTheme = text => /^\s*!theme\b/m.test(text)
+
+// Whether a drawing depends on files, which can change at any time.
+export const readsFiles = source => /^\s*!(include|theme\b.*\bfrom\b)/m.test(source)
+
+async function plantuml(source, isDark, path) {
   const engine = await loadPlantuml()
-  const themed = /^\s*!theme\b/m.test(source)
-  const svg = await new Promise((resolve, reject) => {
-    engine.renderToString(plantumlLines(source), resolve, message => reject(new Error(message)), { dark: isDark && !themed })
-  })
+  let themed = hasTheme(source)
+
+  // Drawings are made one at a time, so the engine's one loader serves this one.
+  const draw = darkColors => {
+    globalThis.PLANTUML_FILE_LOADER = includeLoader(path, api.getInclude, text => { themed ||= hasTheme(text) })
+
+    return new Promise((resolve, reject) => {
+      engine.renderToString(plantumlLines(source), resolve, message => reject(new Error(message)), { dark: darkColors })
+    })
+  }
+  const askedDark = isDark && !themed
+  let svg = await draw(askedDark)
+  // An included file turned out to set a theme.
+  if (askedDark && themed)
+    svg = await draw(false)
 
   return isDark && themed ? onWhite(svg) : svg
 }
@@ -148,17 +165,21 @@ function limited(promise) {
 }
 
 // Both engines keep global state, so diagrams are drawn one at a time.
-export function renderDiagram(kind, source, isDark = dark) {
+// path is the file the source is written in, which includes are relative to.
+export function renderDiagram(kind, source, isDark = dark, path = '') {
   if (source.length > maxSource)
     return Promise.reject(new Error('The diagram is too large to draw.'))
 
-  const key = JSON.stringify([kind, isDark, source])
+  const fresh = kind === 'plantuml' && readsFiles(source)
+  const key = JSON.stringify([kind, isDark, source, fresh ? path : ''])
   let result = cache.get(key)
   if (!result) {
-    result = queue.then(() => limited(engines[kind](source, isDark))).then(svgImageSource)
+    result = queue.then(() => limited(engines[kind](source, isDark, path))).then(svgImageSource)
     queue = result.catch(() => {})
     cache.set(key, result)
-    result.catch(() => cache.delete(key))
+    // One that read files is only shared while it is being drawn.
+    const forget = () => cache.delete(key)
+    result.then(fresh ? forget : undefined, forget)
     if (cache.size > maxCached)
       cache.delete(cache.keys().next().value)
   }
@@ -179,7 +200,7 @@ const latest = new WeakMap()
 
 // Fills element with the drawing of source, or with what is wrong with it.
 // showSource adds the code to a failure, for places that do not show it already.
-export async function showDiagram(element, kind, source, { showSource = true, render = renderDiagram } = {}) {
+export async function showDiagram(element, kind, source, { showSource = true, render = renderDiagram, path = '' } = {}) {
   const request = Symbol('drawing')
 
   latest.set(element, request)
@@ -193,7 +214,7 @@ export async function showDiagram(element, kind, source, { showSource = true, re
     element.replaceChildren(paragraph('diagram-status', `Drawing ${names[kind]} diagram…`))
 
   try {
-    const src = await render(kind, source)
+    const src = await render(kind, source, undefined, path)
     if (latest.get(element) !== request)
       return
     const image = document.createElement('img')
@@ -229,5 +250,5 @@ export async function showDiagramFile(element, kind, path, { load = api.getFile,
     return
   }
 
-  return showDiagram(element, kind, file.content, options)
+  return showDiagram(element, kind, file.content, { ...options, path })
 }

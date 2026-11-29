@@ -72,6 +72,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/file", s.authed(s.createFile))
 	mux.HandleFunc("DELETE /api/file", s.authed(s.deleteFile))
 	mux.HandleFunc("GET /api/asset", s.authed(s.asset))
+	mux.HandleFunc("GET /api/include", s.authed(s.include))
 	mux.HandleFunc("POST /api/pdf", s.authed(s.exportPDF))
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		fail(w, http.StatusNotFound, "not_found")
@@ -162,6 +163,15 @@ func (s *Server) deleteFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) include(w http.ResponseWriter, r *http.Request) {
+	file, err := s.ws.Include(r.URL.Query().Get("path"))
+	if err != nil {
+		failWith(w, err)
+		return
+	}
+	reply(w, http.StatusOK, file)
 }
 
 func (s *Server) asset(w http.ResponseWriter, r *http.Request) {

@@ -4,6 +4,8 @@ All changes that users notice are listed here. Versions follow [semantic version
 
 ## Unreleased
 
+- PlantUML diagrams can include `.puml`, `.plantuml`, `.iuml` and `.pu` files of the folder.
+
 ## 0.3.2 - 2026-11-30
 
 - The Windows program has the mdtap icon.

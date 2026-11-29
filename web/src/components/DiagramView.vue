@@ -6,6 +6,7 @@ import { onDiagramThemeChange, showDiagram } from '@/editor/diagrams'
 const props = defineProps({
   content: { type: String, required: true },
   kind: { type: String, required: true },
+  path: { type: String, required: true }, // of the diagram file
   live: { type: Boolean, default: false }, // wait for a pause in typing
 })
 
@@ -14,7 +15,7 @@ const drawing = ref(null)
 let timer
 
 // The code is next to the drawing while editing; only the view repeats it.
-const draw = () => showDiagram(drawing.value, props.kind, props.content, { showSource: !props.live })
+const draw = () => showDiagram(drawing.value, props.kind, props.content, { showSource: !props.live, path: props.path })
 
 onMounted(draw)
 watch(() => [props.content, props.kind], () => {

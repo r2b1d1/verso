@@ -35,7 +35,7 @@ describe('PDF export', () => {
     const load = async () => ({ content: 'flowchart TD' })
     const pictures = await drawAll(document_, 'notes/today.md', { load, render, raster })
 
-    expect(render).toHaveBeenCalledWith('mermaid', 'flowchart TD', false)
+    expect(render).toHaveBeenCalledWith('mermaid', 'flowchart TD', false, 'd/flow.mmd')
     expect(pictures).toEqual([
       { kind: 'mermaid', source: 'flowchart LR\n  A --> B\n', png: 'data:drawing', width: 10 },
       { kind: '', source: 'd/flow.mmd', png: 'data:drawing', width: 10 },

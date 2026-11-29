@@ -332,6 +332,54 @@ func TestAsset(t *testing.T) {
 	}
 }
 
+func TestInclude(t *testing.T) {
+	dir := t.TempDir()
+	const stored = "\ufeffx\r\n"
+	for _, name := range []string{"a.puml", "b.PLANTUML", "lib/c.iuml", "d.Pu", "e.md", "f.txt", ".git/g.iuml", "node_modules/h.pu"} {
+		write(t, dir, name, stored)
+	}
+	write(t, dir, "bad.iuml", "\xff")
+	write(t, dir, "big.iuml", strings.Repeat("x", MaxFileSize+1))
+	w := open(t, dir)
+
+	for _, name := range []string{"a.puml", "b.PLANTUML", "lib/c.iuml", "d.Pu"} {
+		if f, err := w.Include(name); err != nil || f.Content != "x\n" {
+			t.Errorf("Include(%q) = %+v, %v", name, f, err)
+		}
+	}
+	for name, want := range map[string]error{
+		"e.md": ErrUnsupported, "f.txt": ErrUnsupported, "../x.iuml": ErrForbidden, "/etc/x.pu": ErrForbidden,
+		".git/g.iuml": ErrForbidden, "node_modules/h.pu": ErrForbidden, "gone.iuml": ErrNotFound,
+		"bad.iuml": ErrNotUTF8, "big.iuml": ErrTooLarge,
+	} {
+		if _, err := w.Include(name); !errors.Is(err, want) {
+			t.Errorf("Include(%q) = %v, want %v", name, err, want)
+		}
+	}
+
+	// Being included does not make a file a document.
+	if _, err := w.Read("lib/c.iuml"); !errors.Is(err, ErrUnsupported) {
+		t.Errorf("read: %v", err)
+	}
+	if _, err := w.Save("lib/c.iuml", "y", version([]byte(stored))); !errors.Is(err, ErrUnsupported) {
+		t.Errorf("save: %v", err)
+	}
+	if err := w.Delete("lib/c.iuml", version([]byte(stored))); !errors.Is(err, ErrUnsupported) {
+		t.Errorf("delete: %v", err)
+	}
+}
+
+func TestIncludeRefusesSymlinks(t *testing.T) {
+	outside, dir := t.TempDir(), t.TempDir()
+	write(t, outside, "secret.txt", "secret")
+	if err := os.Symlink(filepath.Join(outside, "secret.txt"), filepath.Join(dir, "link.iuml")); err != nil {
+		t.Skip("cannot make symlinks:", err)
+	}
+	if _, err := open(t, dir).Include("link.iuml"); !errors.Is(err, ErrForbidden) {
+		t.Errorf("symlink: %v", err)
+	}
+}
+
 func TestCreate(t *testing.T) {
 	dir := t.TempDir()
 	write(t, dir, "a.md", "keep")
