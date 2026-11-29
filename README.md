@@ -141,6 +141,8 @@ Press Ctrl+C to stop.
 
 - Files open in a read-only view. **Edit** switches to the rich editor or to source text; the eye button goes
   back without losing unsaved changes.
+- The button in the corner of a code block copies its code, in the view and in the rich editor. A diagram
+  shows its code, with that button, in the rich editor.
 - **Save** or Ctrl+S (Cmd+S) writes the file. Nothing is saved automatically.
 - If mdtap restarts while you are editing, the page asks for the new address and keeps your unsaved text. This
   works when it restarts on the same port.

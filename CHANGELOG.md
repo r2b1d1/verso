@@ -4,6 +4,9 @@ All changes that users notice are listed here. Versions follow [semantic version
 
 ## Unreleased
 
+## 0.4.0 - 2026-11-30
+
+- Code blocks have a button that copies them with one click.
 - PlantUML diagrams can include `.puml`, `.plantuml`, `.iuml` and `.pu` files of the folder.
 
 ## 0.3.2 - 2026-11-30

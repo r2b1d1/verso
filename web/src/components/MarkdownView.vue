@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { withCopyButton } from '@/editor/copy'
 import { onDiagramThemeChange, showDiagram, showDiagramFile } from '@/editor/diagrams'
 import { splitDocument } from '@/editor/markdown'
 import { followLink, renderMarkdown } from '@/editor/render'
@@ -29,6 +30,11 @@ function render() {
   body.value.replaceChildren(renderMarkdown(parts.value.body, props.docPath))
   diagrams = [...body.value.querySelectorAll('.diagram[data-kind]')]
     .map(holder => ({ holder, kind: holder.dataset.kind, file: holder.dataset.file, source: holder.textContent }))
+  for (const block of body.value.querySelectorAll('pre')) {
+    // A diagram's code gives way to its drawing.
+    if (!block.closest('.diagram'))
+      withCopyButton(block, () => block.textContent)
+  }
   drawDiagrams()
 }
 

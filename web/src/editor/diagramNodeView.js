@@ -1,5 +1,6 @@
-// A code block in the rich editor. Diagrams are edited as code, with the
-// drawing underneath; other code blocks look as usual.
+// A code block in the rich editor, with a button to copy it. Diagrams are edited
+// as code, with the drawing underneath.
+import { withCopyButton } from './copy'
 import { diagramKind, diagramName, onDiagramThemeChange, showDiagram, showDiagramFile } from './diagrams'
 
 const delay = 600 // wait for a pause in typing
@@ -17,8 +18,29 @@ export function diagramNodeView({ node }, docPath) {
   // Replaced by a new view when the language changes.
   const same = next => next.type === node.type && next.attrs.language === language
 
-  if (!kind)
-    return { dom: block, contentDOM: code, update: same }
+  let source = node.textContent
+  const wrapped = withCopyButton(block, () => source)
+  const view = {
+    contentDOM: code,
+    // Changes around the code are not edits.
+    ignoreMutation: mutation => mutation.type !== 'selection' && !code.contains(mutation.target),
+    // The editor leaves clicks on the button alone.
+    stopEvent: event => Boolean(event.target.closest?.('.copy-code')),
+  }
+
+  if (!kind) {
+    return {
+      ...view,
+      dom: wrapped,
+      update(next) {
+        if (!same(next))
+          return false
+        source = next.textContent
+
+        return true
+      },
+    }
+  }
 
   const dom = document.createElement('div')
   const label = document.createElement('div')
@@ -29,9 +51,8 @@ export function diagramNodeView({ node }, docPath) {
   label.textContent = `${diagramName(kind)} diagram`
   preview.className = 'diagram'
   label.contentEditable = preview.contentEditable = 'false'
-  dom.append(label, block, preview)
+  dom.append(label, wrapped, preview)
 
-  let source = node.textContent
   let timer
   const draw = () => showDiagram(preview, kind, source, { showSource: false, path: docPath })
   const stopListening = onDiagramThemeChange(draw)
@@ -39,8 +60,8 @@ export function diagramNodeView({ node }, docPath) {
   draw()
 
   return {
+    ...view,
     dom,
-    contentDOM: code,
     update(next) {
       if (!same(next))
         return false
@@ -52,8 +73,6 @@ export function diagramNodeView({ node }, docPath) {
 
       return true
     },
-    // Changes to the drawing are not edits.
-    ignoreMutation: mutation => mutation.type !== 'selection' && !code.contains(mutation.target),
     destroy() {
       clearTimeout(timer)
       stopListening()

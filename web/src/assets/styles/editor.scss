@@ -285,6 +285,43 @@
   }
 }
 
+// The copy button floats over the corner of a code block.
+.code-block {
+  position: relative;
+}
+
+// Keeps wrapped lines from running under the button.
+.markdown-surface .code-block > pre {
+  padding-inline-end: 3.25rem;
+}
+
+.copy-code {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--md-border);
+  border-radius: 6px;
+  background: var(--md-bg);
+  block-size: 2rem;
+  color: var(--md-fg-muted);
+  cursor: pointer;
+  inline-size: 2rem;
+  inset-block-start: 0.5rem;
+  inset-inline-end: 0.5rem;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--md-fg);
+  }
+}
+
+@media print {
+  .copy-code {
+    display: none;
+  }
+}
+
 // A linked diagram sits where an image would, inside a line of text.
 span.diagram {
   display: block;
