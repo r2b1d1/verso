@@ -6,20 +6,38 @@ export class ApiError extends Error {
   }
 }
 
-async function call(url, { method = 'GET', body } = {}) {
+async function send(url, options) {
+  try {
+    return await fetch(url, options)
+  }
+  catch {
+    throw new ApiError('offline')
+  }
+}
+
+function request(method, body) {
   const options = { method, credentials: 'same-origin' }
   if (body !== undefined) {
     options.headers = { 'Content-Type': 'application/json', 'X-Mdtap': '1' }
     options.body = JSON.stringify(body)
   }
 
-  let response
-  try {
-    response = await fetch(url, options)
+  return options
+}
+
+// The PDF of a document, and how many characters no font of it holds.
+async function pdf(body) {
+  const response = await send('/api/pdf', request('POST', body))
+  if (!response.ok) {
+    const data = await response.json().catch(() => null)
+    throw new ApiError(data?.error ?? 'internal', response.status)
   }
-  catch {
-    throw new ApiError('offline')
-  }
+
+  return { blob: await response.blob(), missing: Number(response.headers.get('X-Mdtap-Missing')) || 0 }
+}
+
+async function call(url, { method = 'GET', body } = {}) {
+  const response = await send(url, request(method, body))
   if (response.status === 204)
     return null
 
@@ -33,6 +51,7 @@ async function call(url, { method = 'GET', body } = {}) {
 const query = path => new URLSearchParams({ path })
 
 export const api = {
+  exportPdf: (path, content, diagrams) => pdf({ path, content, diagrams }),
   signIn: code => call('/api/session', { method: 'POST', body: { code } }),
   getTree: () => call('/api/tree'),
   getFile: path => call(`/api/file?${query(path)}`),

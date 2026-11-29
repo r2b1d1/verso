@@ -3,15 +3,17 @@
 **Your markdown folder, as an editor in your browser.** Point mdtap at any directory, edit with a rich editor or
 as source, and save straight back to your files. One binary, no account, no cloud, works offline.
 
-![Starting mdtap, browsing files, editing diagrams with a live preview, saving, creating a file and switching to dark theme](docs/demo.gif)
+![Starting mdtap, browsing files, editing diagrams with a live preview, saving, creating a file, exporting a page as PDF and switching to dark theme](docs/demo.gif)
 
 ## Why mdtap
 
 - **Your files stay files.** Plain markdown on your disk, next to your code, in your git history.
-- **Careful with your text.** Nothing is saved until you press save, and unedited files are never rewritten. A
-  file whose text would not survive the rich editor opens as source, with the reason.
+- **Careful with your text.** Nothing is saved until you press save, and what you did not edit is not rewritten.
+  A file whose text would not survive the rich editor opens as source, with the reason.
 - **No surprises on save.** If a file changed on disk since you opened it, mdtap asks before overwriting.
 - **Diagrams included.** Mermaid and PlantUML draw in your browser. No Java, no server.
+- **PDF export.** One click gives a PDF with selectable text and your diagrams, in Latin or Arabic script and
+  more, with no extra software.
 - **Local and locked down.** Listens on your machine only, over HTTPS, with a single-use sign-in address.
 
 > **Status:** young project, tested on Linux. The Windows build compiles but has not yet been tried on a real
@@ -144,8 +146,8 @@ Press Ctrl+C to stop.
   works when it restarts on the same port.
 - Saving replaces the file. Its permissions and, where allowed, owner are kept; hard links, access control lists
   and extended attributes are not.
-- The **⋮** menu creates a file (with any folders in its name), deletes the open one **permanently** after
-  asking, refreshes the list and switches the theme.
+- The **⋮** menu creates a file (with any folders in its name), [exports the open one as PDF](#pdf-export),
+  deletes it **permanently** after asking, refreshes the list and switches the theme.
 - Before offering rich editing, mdtap checks that saving would keep what the file says. HTML, comments,
   footnotes, link definitions and anything else it would rewrite make the file open as **source**.
 - A table row with more cells than its header always opens as source, with no way to force the rich editor:
@@ -156,6 +158,22 @@ Press Ctrl+C to stop.
 - Text typed or pasted in the rich editor stays text: where it would read as a list, heading, quote or
   formatting, only the character that causes this is escaped. Pasted plain text keeps its line wraps. Typing a
   shortcut such as `- ` at the start of a line still makes a list, which you can undo.
+
+## PDF export
+
+Choose **Export as PDF** in the **⋮** menu. mdtap writes the file and your browser downloads it. Text is real,
+selectable text.
+
+- The open document is exported with its unsaved changes, on A4 pages, in light colors.
+- Diagrams and SVG pictures are drawn by the browser and placed as sharp pictures, so their text cannot be
+  selected. A diagram that cannot be drawn appears as its code.
+- Latin, Greek, Cyrillic and Arabic text is supported. Other characters, such as Chinese or most emoji, show
+  as a replacement mark and the app tells you.
+- Frontmatter is left out. Web links, links to headings and a heading outline work; links to other files become
+  plain text.
+- Raw HTML keeps only its words, code is not colored, and pictures from the internet are not fetched.
+- Some documents are refused with a message: more than 1,000 pages, tables over 60 columns or 20,000 cells, very
+  deep nesting, huge unbroken blocks of text, or an export that takes over 30 seconds.
 
 ## Diagrams
 
@@ -177,6 +195,8 @@ image syntax; a normal link opens the file:
 ```
 
 Diagrams are edited as code with a live preview. PlantUML's standard library (`!include <...>`) is not included.
+Of its themes, those under the MIT or Apache 2.0 license ship with mdtap
+([list](THIRD_PARTY_NOTICES.md#plantuml-themes)). Others, among them `plain`, are not available.
 
 ## HTTPS
 

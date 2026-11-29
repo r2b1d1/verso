@@ -148,11 +148,10 @@ function limited(promise) {
 }
 
 // Both engines keep global state, so diagrams are drawn one at a time.
-export function renderDiagram(kind, source) {
+export function renderDiagram(kind, source, isDark = dark) {
   if (source.length > maxSource)
     return Promise.reject(new Error('The diagram is too large to draw.'))
 
-  const isDark = dark
   const key = JSON.stringify([kind, isDark, source])
   let result = cache.get(key)
   if (!result) {

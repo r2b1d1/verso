@@ -7,6 +7,7 @@ import { Markdown } from '@tiptap/markdown'
 import StarterKit from '@tiptap/starter-kit'
 import { common, createLowlight } from 'lowlight'
 import { Marked } from 'marked'
+import { safeAddress, safeAlt, safeLanguage, safeTitle } from './attributes'
 import { IndentedListItem, LiteralHeading, LiteralParagraph, NumberedList } from './blocks'
 import { diagramNodeView, linkedDiagramView } from './diagramNodeView'
 import { isBareAddress, useMinimalEscaping } from './escaping'
@@ -16,12 +17,18 @@ import { localPath, resolveImage } from './paths'
 
 const lowlight = createLowlight(common)
 
-// An address with spaces or brackets needs "<…>" to remain a link.
-const destination = address => (/[\s<>()]/.test(address ?? '')
-  ? `<${address.replace(/[<>\n]/g, encodeURIComponent)}>`
-  : address)
-
-const withDestination = (node, name) => ({ ...node, attrs: { ...node.attrs, [name]: destination(node.attrs?.[name]) } })
+// The node with what is written into markdown syntax made safe for it.
+const written = node => ({
+  ...node,
+  attrs: {
+    ...node.attrs,
+    src: safeAddress(node.attrs?.src),
+    href: safeAddress(node.attrs?.href),
+    alt: safeAlt(node.attrs?.alt),
+    title: safeTitle(node.attrs?.title),
+    linkTitle: safeTitle(node.attrs?.linkTitle),
+  },
+})
 
 // Displays relative images without changing the address that gets saved. An
 // image inside a link, such as a badge, keeps the link as its own attributes
@@ -34,8 +41,9 @@ const LocalImage = Image.extend({
     return { ...this.parent?.(), docPath: '', previews: false }
   },
   renderMarkdown(node, ...rest) {
-    const image = this.parent(withDestination(node, 'src'), ...rest)
-    const { href, linkTitle } = withDestination(node, 'href').attrs
+    const safe = written(node)
+    const image = this.parent(safe, ...rest)
+    const { href, linkTitle } = safe.attrs
     if (!href)
       return image
 
@@ -68,7 +76,7 @@ const ImageAwareLink = Link.extend({
     if (!title && isBareAddress(context?.meta?.markText, href))
       return helpers.renderChildren(node.content)
 
-    return this.parent(withDestination(node, 'href'), helpers, context)
+    return this.parent(written(node), helpers, context)
   },
   parseMarkdown(token, helpers) {
     const [image, ...others] = token.tokens ?? []
@@ -99,7 +107,7 @@ const FencedCodeBlock = CodeBlockLowlight.extend({
     const inside = [...code.matchAll(/^ {0,3}(`{3,})/gm)].map(match => match[1].length)
     const fence = '`'.repeat(Math.max(2, ...inside) + 1)
 
-    return `${fence}${node.attrs?.language ?? ''}\n${code}\n${fence}`
+    return `${fence}${safeLanguage(node.attrs?.language)}\n${code}\n${fence}`
   },
 })
 

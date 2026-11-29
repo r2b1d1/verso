@@ -37,8 +37,10 @@ make demo ARGS=--open
 | `internal/server/` | HTTP API, sign-in and security checks |
 | `internal/certificate/` | the self-signed certificate |
 | `internal/picker/` | folder and error dialogs |
+| `internal/pdf/` | PDF export: layout, Arabic shaping and text order, fonts |
 | `web/src/` | the Vue app; `editor/` holds the markdown and diagram logic |
 | `web/src/@core`, `web/src/@layouts` | layout and styles adapted from a template (see their `LICENSE`) |
+| `web/plantuml-themes.js` | which PlantUML themes ship, by their license |
 | `web/test/` | web tests |
 | `demo/` | the sample folder |
 

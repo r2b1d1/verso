@@ -13,6 +13,7 @@ import SignInForm from '@/components/SignInForm.vue'
 import RichEditor from '@/components/RichEditor.vue'
 import { useDocument } from '@/composables/useDocument'
 import { diagramTemplates, setDiagramTheme } from '@/editor/diagrams'
+import { drawAll, download, pdfName } from '@/editor/export'
 import { diagramFileKind, folderOf } from '@/editor/files'
 import { isFinal } from '@/editor/guard'
 import { splitDocument } from '@/editor/markdown'
@@ -22,7 +23,7 @@ import { rememberTheme } from '@/plugins/vuetify'
 const theme = useTheme()
 // On a phone the top bar is short of room.
 const { xs } = useDisplay()
-const { doc, dirty, richEditor, open, close, edit, view, save, remove, overwrite, toSource, toRich } = useDocument(api)
+const { doc, dirty, richEditor, text, open, close, edit, view, save, remove, overwrite, toSource, toRich } = useDocument(api)
 
 const tree = shallowRef(null)
 const signedOut = ref(false)
@@ -230,9 +231,40 @@ async function deleteFile() {
   await loadTree()
 }
 
+const exporting = ref(false)
+
+// Downloads the open document, with any unsaved changes, as a PDF.
+async function exportPdf() {
+  const { path } = doc
+  if (!path || exporting.value)
+    return
+  exporting.value = true
+  notice.value = 'Making the PDF…'
+  try {
+    // The server takes markdown without its frontmatter.
+    const content = text()
+    const body = diagramKind.value ? content : splitDocument(content).body
+    const diagrams = await drawAll(body, path, { load: api.getFile })
+    const { blob, missing } = await api.exportPdf(path, body, diagrams)
+
+    download(blob, pdfName(path))
+    notice.value = missing
+      ? `PDF exported. ${missing === 1 ? 'One character has' : `${missing} characters have`} no font in it and show${missing === 1 ? 's' : ''} as \ufffd.`
+      : 'PDF exported.'
+  }
+  catch (error) {
+    notice.value = ''
+    report(error)
+  }
+  finally {
+    exporting.value = false
+  }
+}
+
 const menu = computed(() => [
   { title: 'New file', icon: 'mdi-file-plus-outline', disabled: !tree.value, run: askNewFile },
   { title: 'Refresh files', icon: 'mdi-refresh', disabled: loading.value, run: loadTree },
+  ...doc.path ? [{ title: 'Export as PDF', icon: 'mdi-file-pdf-box', disabled: exporting.value, run: exportPdf }] : [],
   ...doc.path ? [{ title: 'Delete file', icon: 'mdi-delete-outline', disabled: doc.saving, run: deleteFile }] : [],
   {
     title: isDark.value ? 'Use light theme' : 'Use dark theme',

@@ -21,4 +21,5 @@ press **Ctrl+S** (Cmd+S on a Mac).
 - [ ] Leave a change unsaved and open another file
 - [ ] Edit a file in another program while it is open here, then save
 - [ ] Type in the filter box above the file list
+- [ ] Export a page with **Export as PDF** in the **⋮** menu
 - [ ] Switch between the light and dark theme

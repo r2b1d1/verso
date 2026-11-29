@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -9,6 +10,7 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/r2b1d1/mdtap/internal/workspace"
 )
@@ -276,4 +278,67 @@ func TestAssetsAndHeaders(t *testing.T) {
 	if csp := remote.Header().Get("Content-Security-Policy"); !strings.Contains(csp, "img-src 'self' data: https: http:;") {
 		t.Errorf("remote images: %q", csp)
 	}
+}
+
+func TestExportPDF(t *testing.T) {
+	f := setup(t, false)
+	body := `{"path":"a.md","content":"# hi \u4e2d","diagrams":[]}`
+	expect(t, "no cookie", f.do("POST", "/api/pdf", body), 401, "unauthorized")
+	f.signIn()
+	w := f.do("POST", "/api/pdf", body)
+	if w.Code != 200 || w.Header().Get("Content-Type") != "application/pdf" || !strings.HasPrefix(w.Body.String(), "%PDF-") ||
+		w.Header().Get("X-Mdtap-Missing") != "1" || w.Header().Get("Content-Disposition") != "attachment" {
+		t.Fatalf("export: %d %v", w.Code, w.Header())
+	}
+	expect(t, "other origin", f.do("POST", "/api/pdf", body, func(r *http.Request) { r.Header.Set("Origin", "http://evil") }), 403, "forbidden")
+	expect(t, "no header", f.do("POST", "/api/pdf", body, func(r *http.Request) { r.Header.Del(writeHeader) }), 403, "forbidden")
+	for path, want := range map[string]string{"../a.md": "forbidden", "none.md": "not_found", "s.txt": "unsupported_type"} {
+		w := f.do("POST", "/api/pdf", `{"path":"`+path+`","content":"x"}`)
+		if !strings.Contains(w.Body.String(), want) {
+			t.Errorf("%s: %d %s", path, w.Code, w.Body)
+		}
+	}
+	expect(t, "no content", f.do("POST", "/api/pdf", `{"path":"a.md"}`), 400, "bad_request")
+	expect(t, "unknown field", f.do("POST", "/api/pdf", `{"path":"a.md","content":"x","url":"http://x"}`), 400, "bad_request")
+	big := `{"path":"a.md","content":"` + strings.Repeat("x", workspace.MaxFileSize+1) + `"}`
+	expect(t, "large content", f.do("POST", "/api/pdf", big), 413, "too_large")
+	many := `{"path":"a.md","content":"x","diagrams":[` + strings.Repeat(`{},`, maxDiagrams) + `{}]}`
+	expect(t, "many diagrams", f.do("POST", "/api/pdf", many), 400, "bad_request")
+	long := `{"path":"a.md","content":"` + strings.Repeat(`---\n\n`, 100_000) + `"}`
+	expect(t, "too many pages", f.do("POST", "/api/pdf", long), 413, "pdf_too_long")
+	wide := `{"path":"a.md","content":"` + strings.Repeat("|x", 5000) + `|\n` + strings.Repeat("|-", 5000) + `|\n` + strings.Repeat(`|y|\n`, 2000) + `"}`
+	expect(t, "wide table", f.do("POST", "/api/pdf", wide), 422, "pdf_too_complex")
+	expect(t, "after it", f.do("POST", "/api/pdf", body), 200, "")
+}
+
+func TestExportNeverStalls(t *testing.T) {
+	f := setup(t, false)
+	f.signIn()
+	f.srv.exportTime = 300 * time.Millisecond
+	body := `{"path":"a.md","content":"hi"}`
+
+	// Another export holds the turn: this one gives up in time.
+	f.srv.exporting <- struct{}{}
+	start := time.Now()
+	expect(t, "busy", f.do("POST", "/api/pdf", body), 503, "pdf_busy")
+	if d := time.Since(start); d > 2*time.Second {
+		t.Errorf("waited %v", d)
+	}
+	// A browser that goes away stops waiting at once.
+	gone, cancel := context.WithCancel(context.Background())
+	cancel()
+	f.srv.exportTime = time.Minute
+	start = time.Now()
+	f.do("POST", "/api/pdf", body, func(r *http.Request) { *r = *r.WithContext(gone) })
+	if d := time.Since(start); d > time.Second {
+		t.Errorf("waited %v for a browser that left", d)
+	}
+	<-f.srv.exporting
+
+	f.srv.exportTime = time.Millisecond
+	long := `{"path":"a.md","content":"` + strings.Repeat(`some words here\n\n`, 20_000) + `"}`
+	expect(t, "out of time", f.do("POST", "/api/pdf", long), 503, "pdf_timeout")
+	// The turn is free again soon, and the next export works.
+	f.srv.exportTime = exportTime
+	expect(t, "after it", f.do("POST", "/api/pdf", body), 200, "")
 }

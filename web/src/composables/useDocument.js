@@ -71,6 +71,9 @@ export function useDocument(api) {
     return { text: joinDocument(doc.front, markdown), commit }
   }
 
+  // The text as it is now, unsaved changes included.
+  const text = () => current().text
+
   function toSource() {
     if (doc.mode === 'source')
       return
@@ -174,5 +177,5 @@ export function useDocument(api) {
     return save({ version: latest.version })
   }
 
-  return { doc, dirty, richEditor, open, close, edit, view, save, remove, overwrite, toSource, toRich }
+  return { doc, dirty, richEditor, text, open, close, edit, view, save, remove, overwrite, toSource, toRich }
 }

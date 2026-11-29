@@ -90,12 +90,17 @@ DOMPurify is used under Apache-2.0.
 | d3-zoom | 3.0.1 | ISC | <https://d3js.org/d3-zoom/> |
 | dagre-d3-es | 7.0.14 | MIT | <https://github.com/tbo47/dagre-es> |
 | dayjs | 1.11.23 | MIT | <https://day.js.org> |
+| DejaVu fonts (in PDF export; [license](internal/pdf/fonts/LICENSE)) | 2.35 | Bitstream Vera license, changes in the public domain | <https://dejavu-fonts.github.io> |
 | devlop | 1.1.0 | MIT | <https://github.com/wooorm/devlop> |
 | dompurify | 3.5.0 | (MPL-2.0 OR Apache-2.0) | <https://github.com/cure53/DOMPurify> |
 | elkjs | 0.12.2 | EPL-2.0 OR GPL-3.0-or-later | <https://github.com/kieler/elkjs> |
 | es-toolkit | 1.53.2 | MIT | <https://es-toolkit.dev> |
 | Expat (compiled into Viz.js) |  | MIT | <https://github.com/libexpat/libexpat> |
 | github.com/ncruces/zenity | v0.10.15 | MIT | <https://pkg.go.dev/github.com/ncruces/zenity> |
+| github.com/phpdave11/gofpdi | v1.0.14-0.20211212211723-1f10f9844311 | MIT | <https://pkg.go.dev/github.com/phpdave11/gofpdi> |
+| github.com/pkg/errors | v0.8.1 | BSD-2-Clause | <https://pkg.go.dev/github.com/pkg/errors> |
+| github.com/signintech/gopdf | v0.38.6 | MIT | <https://pkg.go.dev/github.com/signintech/gopdf> |
+| github.com/yuin/goldmark | v1.8.7 | MIT | <https://pkg.go.dev/github.com/yuin/goldmark> |
 | Go standard library and runtime | go1.27.3 | BSD-3-Clause | <https://go.dev> |
 | golang.org/x/image | v0.44.0 | BSD-3-Clause | <https://pkg.go.dev/golang.org/x/image> |
 | golang.org/x/sys | v0.47.0 | BSD-3-Clause | <https://pkg.go.dev/golang.org/x/sys> |
@@ -138,3 +143,44 @@ DOMPurify is used under Apache-2.0.
 | vue | 3.5.46 | MIT | <https://vuejs.org/> |
 | vuetify | 3.13.8 | MIT | <https://vuetifyjs.com> |
 | w3c-keyname | 2.2.8 | MIT | <https://github.com/marijnh/w3c-keyname#readme> |
+
+## PlantUML themes
+
+The themes shipped with the PlantUML engine. Themes that are under other licenses, or state none, are left out.
+
+| Theme | Author | License | Source |
+|---|---|---|---|
+| PlantUML theme `aws-orange` | Brett Schwarz | MIT | <https://github.com/bschwarz/puml-themes> |
+| PlantUML theme `black-knight` | Brett Schwarz | MIT | <https://github.com/bschwarz/puml-themes> |
+| PlantUML theme `bluegray` | Brett Schwarz | MIT | <https://github.com/bschwarz/puml-themes> |
+| PlantUML theme `cerulean` | Brett Schwarz | MIT | <https://github.com/bschwarz/puml-themes> |
+| PlantUML theme `cerulean-outline` | Brett Schwarz | MIT | <https://github.com/bschwarz/puml-themes> |
+| PlantUML theme `cloudscape-design` | Brett Schwarz | MIT | <https://github.com/bschwarz/puml-themes> |
+| PlantUML theme `cyborg` | Brett Schwarz | MIT | <https://github.com/bschwarz/puml-themes> |
+| PlantUML theme `cyborg-outline` | Brett Schwarz | MIT | <https://github.com/bschwarz/puml-themes> |
+| PlantUML theme `hacker` | Brett Schwarz | MIT | <https://github.com/bschwarz/puml-themes> |
+| PlantUML theme `lightgray` | Brett Schwarz | MIT | <https://github.com/bschwarz/puml-themes> |
+| PlantUML theme `mars` | future-architect | Apache License, Version 2.0 | <https://github.com/future-architect/puml-themes/tree/master/themes> |
+| PlantUML theme `materia` | Brett Schwarz | MIT | <https://github.com/bschwarz/puml-themes> |
+| PlantUML theme `materia-outline` | Brett Schwarz | MIT | <https://github.com/bschwarz/puml-themes> |
+| PlantUML theme `metal` | Brett Schwarz | MIT | <https://github.com/bschwarz/puml-themes> |
+| PlantUML theme `minty` | Brett Schwarz | MIT | <https://github.com/bschwarz/puml-themes> |
+| PlantUML theme `reddress-darkblue` | Drakemor | MIT | <https://github.com/Drakemor/RedDress-PlantUML> |
+| PlantUML theme `reddress-darkgreen` | Drakemor | MIT | <https://github.com/Drakemor/RedDress-PlantUML> |
+| PlantUML theme `reddress-darkorange` | Drakemor | MIT | <https://github.com/Drakemor/RedDress-PlantUML> |
+| PlantUML theme `reddress-darkred` | Drakemor | MIT | <https://github.com/Drakemor/RedDress-PlantUML> |
+| PlantUML theme `reddress-lightblue` | Drakemor | MIT | <https://github.com/Drakemor/RedDress-PlantUML> |
+| PlantUML theme `reddress-lightgreen` | Drakemor | MIT | <https://github.com/Drakemor/RedDress-PlantUML> |
+| PlantUML theme `reddress-lightorange` | Drakemor | MIT | <https://github.com/Drakemor/RedDress-PlantUML> |
+| PlantUML theme `reddress-lightred` | Drakemor | MIT | <https://github.com/Drakemor/RedDress-PlantUML> |
+| PlantUML theme `sandstone` | Brett Schwarz | MIT | <https://github.com/bschwarz/puml-themes> |
+| PlantUML theme `silver` | Brett Schwarz | MIT | <https://github.com/bschwarz/puml-themes> |
+| PlantUML theme `sketchy` | Brett Schwarz | MIT | <https://github.com/bschwarz/puml-themes> |
+| PlantUML theme `sketchy-outline` | Brett Schwarz | MIT | <https://github.com/bschwarz/puml-themes> |
+| PlantUML theme `spacelab` | Brett Schwarz | MIT | <https://github.com/bschwarz/puml-themes> |
+| PlantUML theme `spacelab-white` | KingPlus-lang | MIT | <https://github.com/bschwarz/puml-themes> |
+| PlantUML theme `superhero` | Brett Schwarz | MIT | <https://github.com/bschwarz/puml-themes> |
+| PlantUML theme `superhero-outline` | Brett Schwarz | MIT | <https://github.com/bschwarz/puml-themes> |
+| PlantUML theme `toy` | future-architect | Apache License, Version 2.0 | <https://github.com/future-architect/puml-themes/tree/master/themes> |
+| PlantUML theme `united` | Brett Schwarz | MIT | <https://github.com/bschwarz/puml-themes> |
+| PlantUML theme `vibrant` | future-architect | Apache License, Version 2.0 | <https://github.com/future-architect/puml-themes/tree/master/themes> |

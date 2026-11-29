@@ -40,6 +40,19 @@ export function escapeBlockStarts(markdown) {
 // Markdown numbers lists with digits only. Tiptap's own reader also takes "a)"
 // or "iv." for a list, and turns pasted "1. text" into one.
 export const NumberedList = OrderedList.extend({
+  // A pasted list numbered with letters is written, and so shown, with digits; a
+  // start that is no number counts as 1.
+  addAttributes() {
+    const attributes = this.parent()
+
+    return {
+      type: { ...attributes.type, parseHTML: () => null },
+      start: {
+        ...attributes.start,
+        parseHTML: element => Math.min(Math.max(Number.parseInt(element.getAttribute('start') ?? '1', 10) || 1, 0), 999_999_999),
+      },
+    }
+  },
   markdownTokenizer: {
     ...OrderedList.config.markdownTokenizer,
     tokenize(source, ...rest) {

@@ -9,6 +9,7 @@ import (
 	"log"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/r2b1d1/mdtap/internal/workspace"
 )
@@ -33,6 +34,8 @@ type Server struct {
 	host         string // the only Host header accepted
 	remoteImages bool
 	auth         *auth
+	exporting    chan struct{} // holds one while a PDF is made
+	exportTime   time.Duration
 }
 
 // New returns a server with a fresh launch code and session.
@@ -49,6 +52,8 @@ func New(c Config) (*Server, error) {
 		host:         host,
 		remoteImages: c.RemoteImages,
 		auth:         newAuth("mdtap_"+c.Port, scheme == "https"),
+		exporting:    make(chan struct{}, 1),
+		exportTime:   exportTime,
 	}, nil
 }
 
@@ -67,6 +72,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/file", s.authed(s.createFile))
 	mux.HandleFunc("DELETE /api/file", s.authed(s.deleteFile))
 	mux.HandleFunc("GET /api/asset", s.authed(s.asset))
+	mux.HandleFunc("POST /api/pdf", s.authed(s.exportPDF))
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		fail(w, http.StatusNotFound, "not_found")
 	})

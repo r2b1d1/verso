@@ -4,6 +4,22 @@ All changes that users notice are listed here. Versions follow [semantic version
 
 ## Unreleased
 
+## 0.3.1 - 2026-11-28
+
+- PlantUML themes under the GPL or without a stated license are no longer included, `plain` among them.
+- Link titles, picture descriptions and addresses pasted from web pages can no longer leave live HTML in a file.
+- A PDF export can no longer exhaust memory or hold up the server: documents of extreme shape are refused, and an
+  export gives up after 30 seconds.
+
+## 0.3.0 - 2026-11-28
+
+- PDF export is made by mdtap and downloaded, instead of using the browser's print dialog; Ctrl+P prints as
+  usual again. It supports Latin, Greek, Cyrillic and Arabic text.
+
+## 0.2.0 - 2026-11-28
+
+- Export a page as PDF, with selectable text, from the ⋮ menu or with Ctrl+P.
+
 ## 0.1.1 - 2026-11-28
 
 - Can be installed with `go install github.com/r2b1d1/mdtap@latest`.
