@@ -15,6 +15,9 @@ const title = "mdtap"
 // Folder asks the user for a folder, starting at start. The result is false
 // when the user cancels. On Linux this needs zenity or a compatible program.
 func Folder(start string) (string, bool, error) {
+	if err := checkDisplay(); err != nil {
+		return "", false, fmt.Errorf("cannot show the folder dialog: %w", err)
+	}
 	options := []zenity.Option{zenity.Title("mdtap: choose a folder to edit"), zenity.Directory()}
 	if abs, err := filepath.Abs(start); err == nil {
 		// A trailing separator opens the folder itself rather than its parent.
