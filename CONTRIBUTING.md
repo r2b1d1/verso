@@ -42,6 +42,7 @@ make demo ARGS=--open
 | `web/src/@core`, `web/src/@layouts` | layout and styles adapted from a template (see their `LICENSE`) |
 | `web/plantuml-themes.js` | which PlantUML themes ship, by their license |
 | `web/test/` | web tests |
+| `web/build-notices.mjs`, `web/notices/` | the generator of the third-party notices and the license texts it cannot find in packages |
 | `tools/winicon/`, `rsrc_windows_*.syso` | the Windows icon and the tool that draws it from the logo |
 | `demo/` | the sample folder |
 
@@ -59,16 +60,17 @@ make demo ARGS=--open
 - **Icon-only buttons** use `IconButton`, which gives them a tooltip and an accessible name.
 - Add or update tests with every change, and update the README or the demo when behaviour changes.
 - Note changes that users will notice under "Unreleased" in [CHANGELOG.md](CHANGELOG.md).
-- When you add, update or remove something that ships in the binary, update
-  [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- When you add, update or remove something that ships in the binary, run `make notices` and commit
+  [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). A component without a license file needs its text in
+  `web/notices/` and an entry in `web/build-notices.mjs`.
 
 ## Sending a change
 
 1. Keep each pull request to one subject and explain why it is needed.
-2. Run `make test` and `make V=0`.
+2. Run `make test V=0` and `make build V=0`.
 3. Format Go code with `gofmt`.
 4. Sign off your commits (`git commit -s`) to certify the
-   [Developer Certificate of Origin](https://developercertificate.org/).
+   [Developer Certificate of Origin](https://developercertificate.org/). CI checks it on pull requests.
 
 ## Releases
 
@@ -85,10 +87,16 @@ git push origin v1.2.3
 ```
 
 Always create tags this way: `go install` needs the built web app, which `make tag` adds in a commit that only
-the tag points to, so no build output enters a branch. Leave out `SIGN=1` if you have no signing key. The
-release workflow refuses a tag whose web app differs from a build of its sources.
+the tag points to, so no build output enters a branch. Leave out `SIGN=1` if you have no signing key (the files of a public release are attested by the
+workflow either way). The release workflow refuses a tag whose web app differs from a build of its sources.
 
-The release workflow runs the tests on Linux and Windows, builds the binaries and publishes them with
-`SHA256SUMS`, one archive per platform.
+The release workflow runs the tests on Linux, builds the binaries and publishes them with
+`SHA256SUMS`, one archive per platform, and attests where the files come from (public repositories only).
+
+Release tags sit on commits of their own, off `main`, and each holds a copy of the built web app (a few MB), so
+the repository grows with every release. For that reason `git describe`, and with it `mdtap --version` of a
+build from `main`, names an old tag such as `v0.1.0-21-g1234abc`; releases print their exact version.
+The Go and Node.js versions of CI and releases are set in the two workflows; raise them when they stop being supported.
+The oldest versions the README promises (Go and Node.js) are tested once a week by the "Minimum versions" workflow.
 
 By contributing, you agree that your contribution is released under the [MIT License](LICENSE).

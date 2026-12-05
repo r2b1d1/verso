@@ -227,7 +227,7 @@ func (q quietHandshakes) Write(line []byte) (int, error) {
 }
 
 // prepareDataDir creates mdtap's folder if it is missing, private to the user,
-// and returns its path. Nothing in an existing one is changed.
+// and returns its path. An existing one is made private to the user too, as it may be open to others.
 func prepareDataDir() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {

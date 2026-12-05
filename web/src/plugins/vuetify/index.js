@@ -28,7 +28,11 @@ export function rememberTheme(name) {
   catch { /* only a convenience */ }
 }
 
+// The layout styles expect the breakpoints of Vuetify 3 (1280 pixels is "lg"); Vuetify 4 lowered them.
+export const breakpoints = { xs: 0, sm: 600, md: 960, lg: 1280, xl: 1920, xxl: 2560 }
+
 export default createVuetify({
+  display: { thresholds: breakpoints },
   defaults,
   icons,
   theme: { defaultTheme: preferredTheme(), themes },

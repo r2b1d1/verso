@@ -13,12 +13,14 @@ jobs:
   checks:
     uses: ./.github/workflows/ci.yml
 
-  release:
+  # Runs the project's build scripts and the dependencies they install, so it
+  # holds no permission beyond reading the repository.
+  build:
     needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
-      contents: write # to create the release
+      contents: read
     steps:
       # The tag becomes part of build commands, so only a version number passes.
       - name: Check the tag
@@ -32,11 +34,11 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: stable
+          go-version: '1.27' # as in ci.yml
           cache: false # build releases from clean
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22
+          node-version: 26
       # "go install" builds from the web app committed in the tag, so it must be
       # there and be what the tagged sources produce.
       - name: Check that the tag holds the web app
@@ -55,6 +57,41 @@ jobs:
             echo "$changed"
             exit 1
           fi
+      - name: Keep the files for publishing
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 1
+
+  # Only signs and publishes what the build job made; it runs no project code.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # to create the release
+      id-token: write # to sign the build provenance
+      attestations: write # to store it
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: dist
+      # A signed statement of which commit and workflow built each file, which
+      # "gh attestation verify" checks. GitHub offers it only for public repositories.
+      - name: Attest where the files come from
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/SHA256SUMS
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}

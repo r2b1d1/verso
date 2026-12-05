@@ -14,6 +14,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"unicode/utf8"
@@ -22,6 +23,8 @@ import (
 const (
 	// MaxFileSize is the largest document that can be read or saved.
 	MaxFileSize = 5 << 20
+	// MaxIncludeSize is the largest file that can be included in a diagram.
+	MaxIncludeSize = 200 << 10
 	// MaxAssetSize is the largest image that can be served.
 	MaxAssetSize = 20 << 20
 	// maxPathLength bounds the path of a new file.
@@ -137,7 +140,7 @@ func (w *Workspace) Include(name string) (File, error) {
 	if !includeTypes[strings.ToLower(path.Ext(name))] {
 		return File{}, ErrUnsupported
 	}
-	raw, _, err := w.readText(name)
+	raw, _, err := w.readText(name, MaxIncludeSize)
 	if err != nil {
 		return File{}, err
 	}
@@ -261,10 +264,14 @@ func (w *Workspace) Delete(name, baseVersion string) error {
 	return mapError(w.root.Remove(name))
 }
 
+// windowsDevices are names that Windows treats as devices, with or without an extension.
+var windowsDevices = regexp.MustCompile(`(?i)^(con|prn|aux|nul|com[1-9]|lpt[1-9])$`)
+
 // portable reports whether part can name a new file on Linux and Windows alike.
 func portable(part string) bool {
 	if part == "" || len(part) > 200 || (isDocument(part) && part == path.Ext(part)) ||
-		strings.HasPrefix(part, " ") || strings.HasSuffix(part, " ") || strings.HasSuffix(part, ".") {
+		strings.HasPrefix(part, " ") || strings.HasSuffix(part, " ") || strings.HasSuffix(part, ".") ||
+		windowsDevices.MatchString(strings.TrimRight(strings.SplitN(part, ".", 2)[0], " ")) {
 		return false
 	}
 	return !strings.ContainsFunc(part, func(r rune) bool {
@@ -352,21 +359,21 @@ func (w *Workspace) load(name string) ([]byte, fs.FileInfo, error) {
 	if !isDocument(name) {
 		return nil, nil, ErrUnsupported
 	}
-	return w.readText(name)
+	return w.readText(name, MaxFileSize)
 }
 
 // readText reads a file of any name; the caller decides which names may be read.
-func (w *Workspace) readText(name string) ([]byte, fs.FileInfo, error) {
+func (w *Workspace) readText(name string, limit int64) ([]byte, fs.FileInfo, error) {
 	f, info, err := w.openRegular(name)
 	if err != nil {
 		return nil, nil, err
 	}
 	defer f.Close()
-	raw, err := io.ReadAll(io.LimitReader(f, MaxFileSize+1))
+	raw, err := io.ReadAll(io.LimitReader(f, limit+1))
 	if err != nil {
 		return nil, nil, err
 	}
-	if len(raw) > MaxFileSize {
+	if int64(len(raw)) > limit {
 		return nil, nil, ErrTooLarge
 	}
 	if !utf8.Valid(raw) {

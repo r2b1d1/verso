@@ -11,7 +11,7 @@ DEPS := web/node_modules/.package-lock.json
 
 PLATFORMS := linux/amd64 linux/arm64 windows/amd64 windows/arm64
 
-.PHONY: build windows release package tag ui icon test checkdir run demo clean
+.PHONY: build windows release package tag ui icon notices test checkdir run demo clean
 
 build: ui
 	$(GOBUILD) -o bin/mdtap .
@@ -69,8 +69,13 @@ $(DEPS): web/package.json web/package-lock.json
 icon:
 	go run -C tools/winicon . -logo ../../web/public/logo.svg -out ../..
 
+# The license texts that every release carries, from what the build really includes.
+notices: $(DEPS)
+	$(NPM) run notices
+
 test: $(DEPS)
 	go vet ./...
+	go vet -C tools/winicon ./...
 	go test ./...
 	$(NPM) test
 

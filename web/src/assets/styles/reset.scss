@@ -1,0 +1,127 @@
+// The template was made for the reset of Vuetify 3 (ress.css), which zeroed the margin and padding of every
+// element and more. Vuetify 4 has a much smaller one. This puts the old rules back, in a layer below all of
+// Vuetify's, so that they still lose against its components. The order of Vuetify's layers is declared here
+// as well, because the build otherwise puts the components below the core.
+@layer mdtap-reset, vuetify-core, vuetify-components, vuetify-overrides, vuetify-utilities, vuetify-final;
+
+@layer mdtap-reset {
+  html {
+    overflow-y: scroll;
+    word-break: normal;
+  }
+
+  * {
+    padding: 0;
+    margin: 0;
+  }
+
+  hr {
+    overflow: visible;
+    height: 0;
+  }
+
+  details,
+  main {
+    display: block;
+  }
+
+  summary {
+    display: list-item;
+  }
+
+  small {
+    font-size: 80%;
+  }
+
+  [hidden] {
+    display: none;
+  }
+
+  abbr[title] {
+    border-bottom: none;
+    text-decoration: underline dotted;
+  }
+
+  a {
+    background-color: transparent;
+  }
+
+  a:active,
+  a:hover {
+    outline-width: 0;
+  }
+
+  code,
+  kbd,
+  pre,
+  samp {
+    font-family: monospace, monospace;
+  }
+
+  pre {
+    font-size: 1em;
+  }
+
+  b,
+  strong {
+    font-weight: bolder;
+  }
+
+  sub,
+  sup {
+    position: relative;
+    font-size: 75%;
+    line-height: 0;
+    vertical-align: baseline;
+  }
+
+  sub {
+    bottom: -0.25em;
+  }
+
+  sup {
+    top: -0.5em;
+  }
+
+  textarea {
+    overflow: auto;
+    resize: vertical;
+  }
+
+  button {
+    overflow: visible;
+  }
+
+  button,
+  select {
+    text-transform: none;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    border-style: none;
+    background-color: transparent;
+  }
+
+  select {
+    appearance: none;
+  }
+
+  legend {
+    display: table;
+    border: 0;
+    max-width: 100%;
+    color: inherit;
+    white-space: normal;
+  }
+
+  img {
+    border-style: none;
+  }
+
+  progress {
+    vertical-align: baseline;
+  }
+}

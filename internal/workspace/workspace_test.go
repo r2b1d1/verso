@@ -339,7 +339,8 @@ func TestInclude(t *testing.T) {
 		write(t, dir, name, stored)
 	}
 	write(t, dir, "bad.iuml", "\xff")
-	write(t, dir, "big.iuml", strings.Repeat("x", MaxFileSize+1))
+	write(t, dir, "big.iuml", strings.Repeat("x", MaxIncludeSize+1))
+	write(t, dir, "edge.iuml", strings.Repeat("x", MaxIncludeSize))
 	w := open(t, dir)
 
 	for _, name := range []string{"a.puml", "b.PLANTUML", "lib/c.iuml", "d.Pu"} {
@@ -355,6 +356,10 @@ func TestInclude(t *testing.T) {
 		if _, err := w.Include(name); !errors.Is(err, want) {
 			t.Errorf("Include(%q) = %v, want %v", name, err, want)
 		}
+	}
+
+	if _, err := w.Include("edge.iuml"); err != nil {
+		t.Errorf("a file of the largest size: %v", err)
 	}
 
 	// Being included does not make a file a document.
@@ -407,10 +412,16 @@ func TestCreate(t *testing.T) {
 	for _, name := range []string{
 		"", "../out.md", "/abs.md", "a//b.md", "./x.md", "x/../../out.md", `a\b.md`, ".md", "dir/.md", "a?.md", "a:b.md",
 		"a*.md", `a".md`, "a|.md", "a<.md", "line\nbreak.md", " lead.md", "trail /x.md", "dot./x.md",
-		".git/x.md", "node_modules/x.md", "a.md/x.md", strings.Repeat("a", 300) + ".md", strings.Repeat("d/", 600) + "x.md",
+		"CON.md", "nul.puml", "Aux.v2.md", "d/COM1.md", "lpt9 .md", "con/x.md", ".git/x.md", "node_modules/x.md", "a.md/x.md", strings.Repeat("a", 300) + ".md", strings.Repeat("d/", 600) + "x.md",
 	} {
 		if _, err := w.Create(name); err == nil {
 			t.Errorf("Create(%q) succeeded", name)
+		}
+	}
+	// Names that only look like Windows devices are fine.
+	for _, name := range []string{"console.md", "com10.md", "null.md", "lpt.md", "sub/conf.md"} {
+		if _, err := w.Create(name); err != nil {
+			t.Errorf("Create(%q): %v", name, err)
 		}
 	}
 	for _, left := range []string{".git", "node_modules", "trail ", "dot.", "d"} {

@@ -1,3 +1,5 @@
+// The layer order must be declared before any other style.
+import '@/assets/styles/reset.scss'
 import { createApp } from 'vue'
 import App from '@/App.vue'
 import vuetify from '@/plugins/vuetify'

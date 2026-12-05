@@ -118,6 +118,8 @@ body .v-btn {
 
   &:not(.v-btn--icon).v-btn--size-small {
     border-radius: 4px;
+    font-size: 0.8125rem;
+    font-weight: 500;
     line-height: 1.125rem;
     padding-block: 0;
     padding-inline: 0.75rem;

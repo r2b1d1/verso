@@ -4,6 +4,27 @@ All changes that users notice are listed here. Versions follow [semantic version
 
 ## Unreleased
 
+## 0.6.0 - 2026-12-02
+
+- Tested on Windows.
+- Releases are built with Node.js 26; building from source still needs only Node.js 22.22.2 or newer.
+
+## 0.5.1 - 2026-12-02
+
+- Updated the web dependencies tiptap, jsdom and @iconify/utils.
+- Building the web app and running its tests needs Node.js 22.22.2 or newer.
+
+## 0.5.0 - 2026-12-02
+
+- A new file cannot be named like a Windows device (`CON`, `NUL`, `COM1`, and so on).
+- Updated dependencies, among them `golang.org/x/image`, whose WebP decoder could use excessive memory on a crafted picture
+  in a PDF export.
+- `--pick` on Linux without a graphical display now says so and exits with an error, instead of ending silently.
+- The third-party notices hold the copyright and license text of every component, as their licenses require.
+- Release files of a public repository carry a signed statement of where they were built (GitHub build provenance).
+- A PlantUML file included in a diagram can be at most 200 KB.
+- Updated the web dependencies marked, sass, vite and vuetify.
+
 ## 0.4.0 - 2026-11-30
 
 - Code blocks have a button that copies them with one click.

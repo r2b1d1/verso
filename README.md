@@ -16,19 +16,17 @@ as source, and save straight back to your files. One binary, no account, no clou
   more, with no extra software.
 - **Local and locked down.** Listens on your machine only, over HTTPS, with a single-use sign-in address.
 
-> **Status:** young project, tested on Linux. The Windows build compiles but has not yet been tried on a real
-> Windows machine; reports are welcome.
+> **Status:** young project, tested on Linux and Windows. Reports are welcome.
 
 ## Install
 
-With [Go](https://go.dev/dl/) 1.25 or newer, and nothing else:
+With [Go](https://go.dev/dl/) 1.26 or newer, and nothing else:
 
 ```bash
 go install github.com/r2b1d1/mdtap@latest
 ```
 
-The program is put in `$(go env GOPATH)/bin`. While the repository is private, you need access to it and
-`GOPRIVATE=github.com/r2b1d1/mdtap` set for that command.
+The program is put in `$(go env GOPATH)/bin`.
 
 Or download the archive for your system and `SHA256SUMS` from the
 [latest release](https://github.com/r2b1d1/mdtap/releases/latest). To run mdtap you need only a current web
@@ -55,6 +53,13 @@ tar -xzf mdtap-*-linux-amd64.tar.gz
 ./mdtap-*-linux-amd64/mdtap --open ~/notes
 ```
 
+`SHA256SUMS` only catches a damaged download: it comes from the same place as the archive. To check that
+a file was built from this repository by its release workflow, use the [GitHub CLI](https://cli.github.com):
+
+```bash
+gh attestation verify mdtap-*-linux-amd64.tar.gz --repo r2b1d1/mdtap
+```
+
 On Windows, unzip it and double-click `mdtap.exe`; see [Windows](#windows). There are no macOS builds.
 
 **Optional:** on Linux, the `--pick` folder dialog needs `zenity` or `qarma`.
@@ -63,8 +68,8 @@ On Windows, unzip it and double-click `mdtap.exe`; see [Windows](#windows). Ther
 
 You need:
 
-- [Go](https://go.dev/dl/) 1.25 or newer
-- [Node.js](https://nodejs.org) 22.12 or newer, with npm
+- [Go](https://go.dev/dl/) 1.26 or newer
+- [Node.js](https://nodejs.org) 22.22.2 or newer, with npm
 - `make` (on Windows, run it from Git Bash or another shell that provides `sh`)
 
 Get the source, then try it on a sample folder:
@@ -113,6 +118,8 @@ The result is a single file, `bin/mdtap`; copy it wherever you like.
 | `make release` | build Linux and Windows binaries, amd64 and arm64, into `dist/` |
 | `make package` | build the release archives and checksums in `dist/` (needs `zip`) |
 | `make test` | run all tests |
+| `make icon` | regenerate the Windows icon resources (maintainers) |
+| `make notices` | regenerate `THIRD_PARTY_NOTICES.md` after a dependency changes (maintainers) |
 | `make tag VERSION=v1.2.3` | create a release tag (maintainers) |
 | `make clean` | remove build output |
 
@@ -143,6 +150,7 @@ Press Ctrl+C to stop.
   back without losing unsaved changes.
 - The button in the corner of a code block copies its code, in the view and in the rich editor. A diagram
   shows its code, with that button, in the rich editor.
+- mdtap opens documents up to 5 MB and shows images up to 20 MB; larger files are refused with a message.
 - **Save** or Ctrl+S (Cmd+S) writes the file. Nothing is saved automatically.
 - If mdtap restarts while you are editing, the page asks for the new address and keeps your unsaved text. This
   works when it restarts on the same port.
@@ -212,7 +220,8 @@ mdtap serves HTTPS with a certificate it signs itself, so your browser warns on 
 SHA-256 fingerprint mdtap prints with the one in the browser's certificate details, then accept it.
 
 The key and certificate are kept in `.mdtap/tls.pem` in your home directory (`%USERPROFILE%\.mdtap` on
-Windows), and renewed automatically. Never share that file.
+Windows). mdtap renews the certificate when it starts and finds it close to expiry (within 30 days), so a
+long-running instance should be restarted now and then. Never share that file.
 
 ### Behind a reverse proxy
 
@@ -228,7 +237,7 @@ The proxy must pass the `Host` header on, and mdtap needs a host name of its own
 location / {
     proxy_pass http://127.0.0.1:63827;
     proxy_set_header Host $http_host;
-    client_max_body_size 32m;   # saving large files
+    client_max_body_size 64m;   # a PDF export of a long document with diagrams can reach 54 MB
 }
 ```
 
@@ -252,4 +261,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The components mdtap contains are under their own licenses, listed with their texts in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+mdtap is an independent project. It is not affiliated with or endorsed by Mermaid, PlantUML or any other
+project it contains or names; their names belong to their owners.

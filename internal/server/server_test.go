@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -352,4 +353,41 @@ func TestExportNeverStalls(t *testing.T) {
 	// The turn is free again soon, and the next export works.
 	f.srv.exportTime = exportTime
 	expect(t, "after it", f.do("POST", "/api/pdf", body), 200, "")
+}
+
+func TestPicturesAreBounded(t *testing.T) {
+	f := setup(t, false)
+	const size = workspace.MaxAssetSize
+	if err := os.WriteFile(filepath.Join(f.dir, "big.svg"), make([]byte, size), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(f.dir, "over.svg"), make([]byte, size+1), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	read := f.srv.pictures()
+	if data, err := read("i.svg"); err != nil || string(data) != "<svg/>" {
+		t.Fatalf("a small picture: %q, %v", data, err)
+	}
+	if _, err := read("over.svg"); !errors.Is(err, workspace.ErrTooLarge) {
+		t.Errorf("a picture over the limit for one: %v", err)
+	}
+	if _, err := read("s.txt"); !errors.Is(err, workspace.ErrUnsupported) {
+		t.Errorf("a file that is not a picture: %v", err)
+	}
+	if _, err := read("../x.svg"); !errors.Is(err, workspace.ErrForbidden) {
+		t.Errorf("a picture outside the folder: %v", err)
+	}
+
+	// The pictures of one document share a total; one that no longer fits is refused,
+	// and a smaller one still fits.
+	read = f.srv.pictures()
+	for i := 0; i < maxPictures/size; i++ {
+		if data, err := read("big.svg"); err != nil || len(data) != size {
+			t.Fatalf("picture %d: %d bytes, %v", i, len(data), err)
+		}
+	}
+	if _, err := read("i.svg"); !errors.Is(err, workspace.ErrTooLarge) {
+		t.Errorf("past the total: %v", err)
+	}
 }
