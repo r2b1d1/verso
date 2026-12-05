@@ -1,11 +1,79 @@
 <!-- Adapted from the Sneat admin template: no router, no footer. -->
 <script setup>
-import { ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useDisplay } from 'vuetify'
 import VerticalNav from '@layouts/components/VerticalNav.vue'
+import IconButton from '@/components/IconButton.vue'
+import { clampWidth, defaultWidth, minWidth, railWidth, readSize, settle, writeSize } from '@/composables/navSize'
 
 const isOverlayNavActive = ref(false)
 const { mdAndDown } = useDisplay()
+
+// The panel is resizable on wide screens only; below that it is an overlay.
+const size = reactive(readSize(window.innerWidth))
+const dragging = ref(false)
+const navWidth = computed(() => size.railed ? railWidth : size.width)
+const wrapperStyle = computed(() => mdAndDown.value ? undefined : { '--mdtap-nav-width': `${navWidth.value}px` })
+
+function apply(next) {
+  size.railed = next.railed
+  if (next.width !== null)
+    size.width = next.width
+}
+
+function startDrag(event) {
+  dragging.value = true
+  event.currentTarget.setPointerCapture(event.pointerId)
+}
+
+function drag(event) {
+  if (dragging.value)
+    apply(settle(event.clientX, window.innerWidth))
+}
+
+function endDrag() {
+  if (!dragging.value)
+    return
+  dragging.value = false
+  writeSize(size)
+}
+
+function nudge(delta) {
+  // Growing from the rail opens it at the last width; shrinking past the minimum folds it.
+  if (size.railed) {
+    if (delta > 0)
+      size.railed = false
+  }
+  else if (size.width + delta < minWidth) {
+    size.railed = true
+  }
+  else {
+    size.width = clampWidth(size.width + delta, window.innerWidth)
+  }
+  writeSize(size)
+}
+
+function onKeydown(event) {
+  const step = event.shiftKey ? 64 : 16
+  if (event.key === 'ArrowLeft')
+    nudge(-step)
+  else if (event.key === 'ArrowRight')
+    nudge(step)
+  else
+    return
+  event.preventDefault()
+}
+
+function reset() {
+  apply({ railed: false, width: defaultWidth })
+  writeSize(size)
+}
+
+// The button on the edge folds the panel into the rail and opens it again.
+function toggleRail() {
+  size.railed = !size.railed
+  writeSize(size)
+}
 
 const toggleIsOverlayNavActive = value => {
   isOverlayNavActive.value = value ?? !isOverlayNavActive.value
@@ -15,19 +83,54 @@ const toggleIsOverlayNavActive = value => {
 <template>
   <div
     class="layout-wrapper layout-nav-type-vertical layout-navbar-sticky layout-content-width-fluid"
-    :class="{ 'layout-overlay-nav': mdAndDown }"
+    :class="{ 'layout-overlay-nav': mdAndDown, 'layout-nav-resizing': dragging, 'layout-nav-rail': size.railed && !mdAndDown }"
+    :style="wrapperStyle"
   >
-    <VerticalNav :is-overlay-nav-active="isOverlayNavActive">
+    <VerticalNav
+      :is-overlay-nav-active="isOverlayNavActive"
+      :railed="size.railed && !mdAndDown"
+    >
       <template #nav-header>
         <slot
           name="vertical-nav-header"
           :toggle-is-overlay-nav-active="toggleIsOverlayNavActive"
+          :railed="size.railed && !mdAndDown"
         />
       </template>
       <slot
         name="vertical-nav-content"
         :toggle-is-overlay-nav-active="toggleIsOverlayNavActive"
       />
+      <template #edge>
+        <span
+          v-if="!mdAndDown"
+          class="nav-toggle"
+        >
+          <IconButton
+            :label="size.railed ? 'Show files' : 'Hide files'"
+            :icon="size.railed ? 'mdi-chevron-right' : 'mdi-chevron-left'"
+            @click="toggleRail"
+          />
+        </span>
+        <div
+          v-if="!mdAndDown"
+          class="nav-resizer"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize file list"
+          :aria-valuenow="navWidth"
+          :aria-valuemin="railWidth"
+          aria-valuemax="720"
+          tabindex="0"
+          title="Drag to resize; double-click to reset"
+          @pointerdown.prevent="startDrag"
+          @pointermove="drag"
+          @pointerup="endDrag"
+          @pointercancel="endDrag"
+          @keydown="onKeydown"
+          @dblclick="reset"
+        />
+      </template>
     </VerticalNav>
     <div class="layout-content-wrapper">
       <header class="layout-navbar navbar-blur">
@@ -69,7 +172,17 @@ const toggleIsOverlayNavActive = value => {
     will-change: padding-inline-start;
 
     @media screen and (min-width: 1280px) {
-      padding-inline-start: variables.$layout-vertical-nav-width;
+      padding-inline-start: var(--mdtap-nav-width, #{variables.$layout-vertical-nav-width});
+    }
+  }
+
+  // No animation while the edge follows the pointer.
+  &.layout-nav-resizing {
+    user-select: none;
+
+    .layout-content-wrapper,
+    .layout-vertical-nav {
+      transition: none;
     }
   }
 

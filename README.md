@@ -3,7 +3,7 @@
 **Your markdown folder, as an editor in your browser.** Point mdtap at any directory, edit with a rich editor or
 as source, and save straight back to your files. One binary, no account, no cloud, works offline.
 
-![Starting mdtap, browsing files, editing diagrams with a live preview, saving, creating a file, exporting a page as PDF and switching to dark theme](docs/demo.gif)
+![Starting mdtap, browsing files, editing diagrams with a live preview, saving, resizing and folding the file panel, creating a file, browsing a file's git history, exporting a page as PDF and switching to dark theme](docs/demo.gif)
 
 ## Why mdtap
 
@@ -12,6 +12,7 @@ as source, and save straight back to your files. One binary, no account, no clou
   A file whose text would not survive the rich editor opens as source, with the reason.
 - **No surprises on save.** If a file changed on disk since you opened it, mdtap asks before overwriting.
 - **Diagrams included.** Mermaid and PlantUML draw in your browser. No Java, no server.
+- **File history.** See what each git commit changed in the open file, in red and green.
 - **PDF export.** One click gives a PDF with selectable text and your diagrams, in Latin or Arabic script and
   more, with no extra software.
 - **Local and locked down.** Listens on your machine only, over HTTPS, with a single-use sign-in address.
@@ -156,8 +157,13 @@ Press Ctrl+C to stop.
   works when it restarts on the same port.
 - Saving replaces the file. Its permissions and, where allowed, owner are kept; hard links, access control lists
   and extended attributes are not.
-- The **⋮** menu creates a file (with any folders in its name), [exports the open one as PDF](#pdf-export),
-  deletes it **permanently** after asking, refreshes the list and switches the theme.
+- The file panel can be resized: drag its edge (double-click resets it; with the keyboard, focus the edge and use the
+  left and right arrow keys). The round button on the edge, or dragging the edge far enough, folds it into a narrow
+  rail; the button opens it again. Width and fold state are remembered. On narrow windows it is an overlay instead.
+- The **⋮** menu has, in this order: new file (with any folders in its name), delete the open file
+  **permanently** after asking, refresh the list and the open file (if it changed on disk; unsaved changes are only
+  discarded after asking), [file history](#file-history), [export as PDF](#pdf-export) and
+  the theme switch.
 - Before offering rich editing, mdtap checks that saving would keep what the file says. HTML, comments,
   footnotes, link definitions and anything else it would rewrite make the file open as **source**.
 - A table row with more cells than its header always opens as source, with no way to force the rich editor:
@@ -168,6 +174,15 @@ Press Ctrl+C to stop.
 - Text typed or pasted in the rich editor stays text: where it would read as a list, heading, quote or
   formatting, only the character that causes this is escaped. Pasted plain text keeps its line wraps. Typing a
   shortcut such as `- ` at the start of a line still makes a list, which you can undo.
+
+## File history
+
+If `git` is installed and the folder is inside a git repository, **File history** in the menu shows, in place of
+the document, the commits that changed the open file (the newest 200) and the file as it was in the selected
+one, with what that commit changed marked in red (removed) and green (added). **View** shows the rendered
+document; **Plain** shows the source, line by line. Drag the line between the list and the text to widen the
+list. Other files show their own history while it stays open; the cross closes it. It is read-only: nothing is
+restored or changed. Renames are not followed.
 
 ## PDF export
 

@@ -16,6 +16,11 @@
   padding-inline-end: 8px;
 }
 
+// The tree takes the colour of the panel; only the open file is tinted.
+.file-tree.v-treeview.v-list {
+  background: transparent;
+}
+
 // Long names are cut off; the tooltip shows the whole path.
 .file-tree-name {
   display: block;

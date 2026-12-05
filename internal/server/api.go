@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/r2b1d1/mdtap/internal/history"
 	"github.com/r2b1d1/mdtap/internal/workspace"
 )
 
@@ -20,15 +21,17 @@ const maxBody = 6*workspace.MaxFileSize + 4096
 // Config describes one server.
 type Config struct {
 	Workspace    *workspace.Workspace
-	UI           fs.FS  // built web UI
-	Origin       string // the address browsers use, as ParseOrigin returns it
-	Port         string // the port listened on, which keeps cookie names apart
+	History      *history.Repo // nil when git is not installed
+	UI           fs.FS         // built web UI
+	Origin       string        // the address browsers use, as ParseOrigin returns it
+	Port         string        // the port listened on, which keeps cookie names apart
 	RemoteImages bool
 }
 
 // Server handles the API and the web UI.
 type Server struct {
 	ws           *workspace.Workspace
+	repo         *history.Repo
 	ui           fs.FS
 	origin       string
 	host         string // the only Host header accepted
@@ -47,6 +50,7 @@ func New(c Config) (*Server, error) {
 	scheme, host, _ := strings.Cut(origin, "://")
 	return &Server{
 		ws:           c.Workspace,
+		repo:         c.History,
 		ui:           c.UI,
 		origin:       origin,
 		host:         host,
@@ -73,6 +77,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/file", s.authed(s.deleteFile))
 	mux.HandleFunc("GET /api/asset", s.authed(s.asset))
 	mux.HandleFunc("GET /api/include", s.authed(s.include))
+	mux.HandleFunc("GET /api/history", s.authed(s.history))
+	mux.HandleFunc("GET /api/history/version", s.authed(s.historyVersion))
 	mux.HandleFunc("POST /api/pdf", s.authed(s.exportPDF))
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		fail(w, http.StatusNotFound, "not_found")
@@ -102,7 +108,39 @@ func (s *Server) tree(w http.ResponseWriter, _ *http.Request) {
 		failWith(w, err)
 		return
 	}
-	reply(w, http.StatusOK, tree)
+	// The menu offers the history only where git can give it.
+	reply(w, http.StatusOK, struct {
+		workspace.Tree
+		History bool `json:"history"`
+	}{tree, s.repo.Available()})
+}
+
+func (s *Server) history(w http.ResponseWriter, r *http.Request) {
+	name := r.URL.Query().Get("path")
+	if err := s.ws.Verify(name); err != nil {
+		failWith(w, err)
+		return
+	}
+	commits, err := s.repo.Log(name)
+	if err != nil {
+		failWith(w, err)
+		return
+	}
+	reply(w, http.StatusOK, map[string]any{"path": name, "commits": commits})
+}
+
+func (s *Server) historyVersion(w http.ResponseWriter, r *http.Request) {
+	name, hash := r.URL.Query().Get("path"), r.URL.Query().Get("rev")
+	if err := s.ws.Verify(name); err != nil {
+		failWith(w, err)
+		return
+	}
+	content, err := s.repo.Show(name, hash, workspace.MaxFileSize)
+	if err != nil {
+		failWith(w, err)
+		return
+	}
+	reply(w, http.StatusOK, map[string]string{"path": name, "rev": hash, "content": content})
 }
 
 func (s *Server) readFile(w http.ResponseWriter, r *http.Request) {
@@ -231,6 +269,10 @@ var apiErrors = []struct {
 	{workspace.ErrTooLarge, http.StatusRequestEntityTooLarge, "too_large"},
 	{workspace.ErrNotUTF8, http.StatusUnsupportedMediaType, "not_utf8"},
 	{workspace.ErrUnsupported, http.StatusUnsupportedMediaType, "unsupported_type"},
+	{history.ErrBadRevision, http.StatusBadRequest, "bad_request"},
+	{history.ErrNotFound, http.StatusNotFound, "not_found"},
+	{history.ErrTooLarge, http.StatusRequestEntityTooLarge, "too_large"},
+	{history.ErrNotUTF8, http.StatusUnsupportedMediaType, "not_utf8"},
 }
 
 func failWith(w http.ResponseWriter, err error) {

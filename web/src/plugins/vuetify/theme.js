@@ -11,6 +11,8 @@ const shadows = (xs, sm, md, lg, xl) => ({
 
 export const themes = {
   light: {
+    // The file panel, set apart from the main window.
+    colors: { panel: '#e2e2e2' },
     variables: {
       ...shadows(0.06, 0.08, 0.1, 0.14, 0.18),
       // Vuetify's default "surface-variant".
@@ -18,6 +20,7 @@ export const themes = {
     },
   },
   dark: {
+    colors: { panel: '#2a2a2a' },
     variables: {
       ...shadows(0.18, 0.2, 0.22, 0.24, 0.26),
       'tooltip-background': '#a3a3a3',

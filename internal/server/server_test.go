@@ -7,12 +7,14 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 	"testing/fstest"
 	"time"
 
+	"github.com/r2b1d1/mdtap/internal/history"
 	"github.com/r2b1d1/mdtap/internal/workspace"
 )
 
@@ -28,6 +30,12 @@ type fixture struct {
 
 func setup(t *testing.T, remoteImages bool) *fixture {
 	t.Helper()
+	return setupWith(t, nil, remoteImages)
+}
+
+// setupWith lets a test change the configuration, and the folder, before the server starts.
+func setupWith(t *testing.T, edit func(*Config, string), remoteImages ...bool) *fixture {
+	t.Helper()
 	dir := t.TempDir()
 	for name, content := range map[string]string{"a.md": "hello\n", "i.svg": "<svg/>", "s.txt": "secret"} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
@@ -39,7 +47,11 @@ func setup(t *testing.T, remoteImages bool) *fixture {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { ws.Close() })
-	srv, err := New(Config{Workspace: ws, UI: fstest.MapFS{}, Origin: "http://" + host, Port: "4000", RemoteImages: remoteImages})
+	config := Config{Workspace: ws, UI: fstest.MapFS{}, Origin: "http://" + host, Port: "4000", RemoteImages: len(remoteImages) > 0 && remoteImages[0]}
+	if edit != nil {
+		edit(&config, dir)
+	}
+	srv, err := New(config)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -390,4 +402,77 @@ func TestPicturesAreBounded(t *testing.T) {
 	if _, err := read("i.svg"); !errors.Is(err, workspace.ErrTooLarge) {
 		t.Errorf("past the total: %v", err)
 	}
+}
+
+// historyFixture is a folder in a git repository with two versions of a.md.
+func historyFixture(t *testing.T) (*fixture, string) {
+	t.Helper()
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not installed")
+	}
+	f := setupWith(t, func(c *Config, dir string) {
+		git := func(args ...string) {
+			full := append([]string{"-c", "user.name=T", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"}, args...)
+			cmd := exec.Command("git", full...)
+			cmd.Dir = dir
+			if out, err := cmd.CombinedOutput(); err != nil {
+				t.Fatalf("git %v: %v\n%s", args, err, out)
+			}
+		}
+		git("init", "-q")
+		git("add", "a.md")
+		git("commit", "-q", "-m", "First")
+		if err := os.WriteFile(filepath.Join(dir, "a.md"), []byte("changed\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		git("commit", "-q", "-a", "-m", "Second")
+		c.History = history.New(dir)
+	})
+	f.signIn()
+	w := f.do("GET", "/api/history?path=a.md", "")
+	var got struct {
+		Commits []history.Commit `json:"commits"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil || len(got.Commits) != 2 {
+		t.Fatalf("history: %d %s", w.Code, w.Body)
+	}
+	return f, got.Commits[1].Hash
+}
+
+func TestHistory(t *testing.T) {
+	f, first := historyFixture(t)
+
+	w := f.do("GET", "/api/tree", "")
+	if !strings.Contains(w.Body.String(), `"history":true`) {
+		t.Fatalf("tree does not offer the history: %s", w.Body)
+	}
+
+	w = f.do("GET", "/api/history/version?path=a.md&rev="+first, "")
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"content":"hello\n"`) {
+		t.Fatalf("version: %d %s", w.Code, w.Body)
+	}
+}
+
+func TestHistoryRefusals(t *testing.T) {
+	f, first := historyFixture(t)
+	expect(t, "outside the folder", f.do("GET", "/api/history?path=../a.md", ""), http.StatusForbidden, "forbidden")
+	expect(t, "not a document", f.do("GET", "/api/history?path=s.txt", ""), http.StatusUnsupportedMediaType, "unsupported_type")
+	expect(t, "missing file", f.do("GET", "/api/history?path=none.md", ""), http.StatusNotFound, "not_found")
+	expect(t, "branch name", f.do("GET", "/api/history/version?path=a.md&rev=HEAD", ""), http.StatusBadRequest, "bad_request")
+	expect(t, "option as id", f.do("GET", "/api/history/version?path=a.md&rev=--help", ""), http.StatusBadRequest, "bad_request")
+	expect(t, "path of another place", f.do("GET", "/api/history/version?path=../a.md&rev="+first, ""), http.StatusForbidden, "forbidden")
+	expect(t, "write method", f.do("POST", "/api/history?path=a.md", ""), http.StatusNotFound, "not_found")
+
+	f.cookie = nil
+	expect(t, "no session", f.do("GET", "/api/history?path=a.md", ""), http.StatusUnauthorized, "unauthorized")
+}
+
+func TestNoHistoryWithoutGit(t *testing.T) {
+	f := setup(t, false)
+	f.signIn()
+	w := f.do("GET", "/api/tree", "")
+	if !strings.Contains(w.Body.String(), `"history":false`) {
+		t.Fatalf("tree: %s", w.Body)
+	}
+	expect(t, "history", f.do("GET", "/api/history?path=a.md", ""), http.StatusNotFound, "not_found")
 }

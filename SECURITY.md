@@ -44,6 +44,9 @@ mdtap can change and delete files, so it assumes that other web pages and other 
 - **Reverse proxy.** `--public-url` puts mdtap on the network. Add authentication on the proxy and use HTTPS
   there. With `--http` or an `http://` public address, traffic is not encrypted by mdtap.
 - **`--remote-images`** lets a document make your browser contact other servers.
+- **File history runs `git`.** Only to read: `log` and `cat-file`, started without a shell, with a time limit, a
+  size limit, and commit ids checked to be full hexadecimal names. A repository that someone else made can still
+  hold settings you do not expect; open folders you trust, as with any git tool.
 - **Deleting is permanent.**
 - **Saving replaces the file.** Permissions and, where allowed, owner are kept; hard links, access control lists
   and extended attributes are lost. A change made by another program in the instant of replacing can still be

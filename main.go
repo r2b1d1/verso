@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/r2b1d1/mdtap/internal/certificate"
+	"github.com/r2b1d1/mdtap/internal/history"
 	"github.com/r2b1d1/mdtap/internal/picker"
 	"github.com/r2b1d1/mdtap/internal/server"
 	"github.com/r2b1d1/mdtap/internal/workspace"
@@ -161,6 +162,7 @@ func run(ctx context.Context, o options, stdout, stderr io.Writer) error {
 	}
 	site, err := server.New(server.Config{
 		Workspace:    ws,
+		History:      history.New(ws.Dir()),
 		UI:           web.UI(),
 		Origin:       origin,
 		Port:         port,

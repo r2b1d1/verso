@@ -4,6 +4,13 @@ All changes that users notice are listed here. Versions follow [semantic version
 
 ## Unreleased
 
+- **Refresh files** also reloads the open file when it changed on disk, asking first if you have unsaved changes.
+- The file panel can be resized by dragging its edge or with the arrow keys, and folds into a narrow rail.
+  It has its own grey background and keeps its size between visits.
+- **File history** in the menu shows the commits of the open file and the file as it was in each, with the
+  changes of the commit marked in red and green, when git is installed and the folder is in a repository.
+  It replaces the document until closed, follows the open file, and has a rendered and a plain view.
+
 ## 0.6.0 - 2026-12-02
 
 - Tested on Windows.

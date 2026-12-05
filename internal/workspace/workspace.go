@@ -126,6 +126,16 @@ func (w *Workspace) Dir() string { return w.dir }
 // Close releases the folder.
 func (w *Workspace) Close() error { return w.root.Close() }
 
+// Verify applies the checks of opening a document, without reading it, and
+// returns the error that opening it would.
+func (w *Workspace) Verify(name string) error {
+	if !isDocument(name) {
+		return ErrUnsupported
+	}
+	_, err := w.check(name)
+	return err
+}
+
 // Read returns a document.
 func (w *Workspace) Read(name string) (File, error) {
 	raw, _, err := w.load(name)

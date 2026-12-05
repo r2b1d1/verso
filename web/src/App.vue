@@ -6,6 +6,7 @@ import { api } from '@/api'
 import ChoiceDialog from '@/components/ChoiceDialog.vue'
 import DiagramView from '@/components/DiagramView.vue'
 import FileTree from '@/components/FileTree.vue'
+import HistoryView from '@/components/HistoryView.vue'
 import IconButton from '@/components/IconButton.vue'
 import MarkdownView from '@/components/MarkdownView.vue'
 import NewFileDialog from '@/components/NewFileDialog.vue'
@@ -80,6 +81,41 @@ async function loadTree() {
   }
   finally {
     loading.value = false
+  }
+}
+
+// Reloads the list and the open file when it changed on disk. Unsaved changes are never dropped unasked.
+async function refresh() {
+  await loadTree()
+  const { path } = doc
+  if (!path)
+    return
+  try {
+    const file = await api.getFile(path)
+    if (doc.path !== path || file.version === doc.version)
+      return
+    if (dirty.value) {
+      const choice = await ask(
+        'File changed on disk',
+        `${path} was changed outside mdtap. Reload it and discard your unsaved changes?`,
+        [{ key: 'reload', label: 'Discard mine and reload', color: 'warning' }],
+      )
+      if (choice !== 'reload' || doc.path !== path)
+        return
+    }
+    const wasEditing = doc.editing
+    await open(path)
+    if (wasEditing)
+      edit()
+  }
+  catch (error) {
+    if (error.key === 'not_found') {
+      message.value = `${path} no longer exists on disk.`
+      close()
+    }
+    else {
+      report(error)
+    }
   }
 }
 
@@ -261,13 +297,23 @@ async function exportPdf() {
   }
 }
 
+const historyOpen = ref(false)
+
+// Without a file there is nothing to show the history of.
+watch(() => doc.path, (path) => {
+  if (!path)
+    historyOpen.value = false
+})
+
 const menu = computed(() => [
-  { title: 'New file', icon: 'mdi-file-plus-outline', disabled: !tree.value, run: askNewFile },
-  { title: 'Refresh files', icon: 'mdi-refresh', disabled: loading.value, run: loadTree },
-  ...doc.path ? [{ title: 'Export as PDF', icon: 'mdi-file-pdf-box', disabled: exporting.value, run: exportPdf }] : [],
-  ...doc.path ? [{ title: 'Delete file', icon: 'mdi-delete-outline', disabled: doc.saving, run: deleteFile }] : [],
+  { title: 'New file', color: 'success', icon: 'mdi-file-plus-outline', disabled: !tree.value, run: askNewFile },
+  ...doc.path ? [{ title: 'Delete file', color: 'error', icon: 'mdi-delete-outline', disabled: doc.saving, run: deleteFile }] : [],
+  { title: 'Refresh files', color: 'info', icon: 'mdi-refresh', disabled: loading.value, run: refresh },
+  ...doc.path && tree.value?.history ? [{ title: historyOpen.value ? 'Hide history' : 'File history', color: 'primary', icon: 'mdi-history', run: () => { historyOpen.value = !historyOpen.value } }] : [],
+  ...doc.path ? [{ title: 'Export as PDF', color: 'warning', icon: 'mdi-file-pdf-box', disabled: exporting.value, run: exportPdf }] : [],
   {
     title: isDark.value ? 'Use light theme' : 'Use dark theme',
+    color: 'secondary',
     icon: isDark.value ? 'mdi-weather-sunny' : 'mdi-weather-night',
     run: toggleTheme,
   },
@@ -339,19 +385,22 @@ onBeforeUnmount(() => {
     </VMain>
 
     <VerticalNavLayout v-else>
-      <template #vertical-nav-header="{ toggleIsOverlayNavActive }">
+      <template #vertical-nav-header="{ toggleIsOverlayNavActive, railed }">
         <img
           src="/logo.svg"
           alt=""
           width="32"
           height="32"
-          class="flex-shrink-0 me-3"
+          class="flex-shrink-0"
+          :class="railed ? '' : 'me-3'"
         >
         <span
+          v-if="!railed"
           class="app-name"
           :title="tree?.name"
         >{{ tree?.name ?? 'mdtap' }}</span>
         <IconButton
+          v-if="!railed"
           class="d-lg-none ms-3"
           label="Close file list"
           icon="mdi-close"
@@ -424,7 +473,7 @@ onBeforeUnmount(() => {
           <VSpacer />
           <!-- The update listener makes the toggle follow doc.mode only. -->
           <VBtnToggle
-            v-if="doc.editing && !diagramKind"
+            v-if="doc.editing && !diagramKind && !historyOpen"
             :model-value="doc.mode"
             density="compact"
             variant="outlined"
@@ -447,7 +496,7 @@ onBeforeUnmount(() => {
             </VBtn>
           </VBtnToggle>
           <IconButton
-            v-if="doc.editing || dirty"
+            v-if="(doc.editing || dirty) && !historyOpen"
             label="Save (Ctrl+S)"
             icon="mdi-content-save-outline"
             :disabled="!dirty || doc.saving"
@@ -456,7 +505,7 @@ onBeforeUnmount(() => {
             @click="trySave"
           />
           <IconButton
-            v-if="doc.editing"
+            v-if="doc.editing && !historyOpen"
             label="View"
             icon="mdi-eye-outline"
             :disabled="doc.saving"
@@ -464,7 +513,7 @@ onBeforeUnmount(() => {
             @click="view"
           />
           <VBtn
-            v-else-if="doc.path"
+            v-else-if="doc.path && !historyOpen"
             size="small"
             prepend-icon="mdi-pencil-outline"
             class="flex-shrink-0"
@@ -487,10 +536,16 @@ onBeforeUnmount(() => {
                   v-for="item in menu"
                   :key="item.title"
                   :title="item.title"
-                  :prepend-icon="item.icon"
                   :disabled="item.disabled"
                   @click="item.run"
-                />
+                >
+                  <template #prepend>
+                    <VIcon
+                      :icon="item.icon"
+                      :color="item.color"
+                    />
+                  </template>
+                </VListItem>
               </VList>
             </VMenu>
           </VBtn>
@@ -503,6 +558,11 @@ onBeforeUnmount(() => {
       >
         Choose a file to start editing.
       </p>
+      <HistoryView
+        v-else-if="historyOpen"
+        :path="doc.path"
+        @close="historyOpen = false"
+      />
       <VCard v-else-if="!doc.editing">
         <DiagramView
           v-if="diagramKind"
