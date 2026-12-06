@@ -72,6 +72,17 @@ make demo ARGS=--open
 4. Sign off your commits (`git commit -s`) to certify the
    [Developer Certificate of Origin](https://developercertificate.org/). CI checks it on pull requests.
 
+## Website
+
+The documentation website is built from `site/site.yml` with verso itself, and the "Website" workflow publishes
+it on GitHub Pages when `main` changes. In the repository settings, choose "GitHub Actions" as the source of
+Pages once. The build is strict, so a broken link or a diagram without a picture in `site/diagrams` fails it;
+to check before you push:
+
+```bash
+./bin/verso --build --strict --browser none --base-url https://r2b1d1.github.io/verso/
+```
+
 ## Releases
 
 Maintainers publish a release by pushing a version tag, such as `v1.2.3` (or `v1.2.3-rc.1` for a pre-release):
@@ -99,4 +110,4 @@ build from `main`, names an old tag such as `v0.1.0-21-g1234abc`; releases print
 The Go and Node.js versions of CI and releases are set in the two workflows; raise them when they stop being supported.
 The oldest versions the README promises (Go and Node.js) are tested once a week by the "Minimum versions" workflow.
 
-By contributing, you agree that your contribution is released under the [MIT License](LICENSE).
+By contributing, you agree that your contribution is released under the [MIT License](https://github.com/r2b1d1/verso/blob/main/LICENSE).

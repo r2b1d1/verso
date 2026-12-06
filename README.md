@@ -489,7 +489,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-[MIT](LICENSE). The components verso contains are under their own licenses, listed with their texts in
+[MIT](https://github.com/r2b1d1/verso/blob/main/LICENSE). The components verso contains are under their own licenses, listed with their texts in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 verso is an independent project. It is not affiliated with or endorsed by Mermaid, PlantUML or any other
