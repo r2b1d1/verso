@@ -6,11 +6,21 @@ pages:
   - README.md
   - section: Guide
     pages:
-      - demo/README.md
-      - demo/guide/formatting.md
-      - demo/guide/diagrams.md
-      - demo/guide/frontmatter.md
-      - demo/guide/protected.md
+      - docs/getting-started.md
+      - docs/editing.md
+      - docs/diagrams.md
+      - docs/frontmatter.md
+      - docs/file-history.md
+      - docs/pdf-export.md
+  - section: Static sites
+    pages:
+      - docs/build-a-site.md
+      - docs/themes.md
+      - docs/downloads.md
+  - section: Reference
+    pages:
+      - docs/command-line.md
+      - docs/https-and-proxies.md
   - section: Project
     pages:
       - CHANGELOG.md
