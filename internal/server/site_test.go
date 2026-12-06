@@ -16,7 +16,11 @@ func TestSiteMapAPI(t *testing.T) {
 	expect(t, "without sign-in", f.do("GET", "/api/site", ""), http.StatusUnauthorized, "unauthorized")
 	f.signIn()
 
+	os.WriteFile(filepath.Join(f.dir, "draft.md"), []byte("---\ndraft: true\n---\n# Draft\n"), 0o644)
 	w := f.do("GET", "/api/site", "")
+	if !strings.Contains(w.Body.String(), `"drafts":["draft.md"]`) {
+		t.Errorf("drafts: %s", w.Body)
+	}
 	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"siteMap":null`) || !strings.Contains(w.Body.String(), `"book"`) {
 		t.Fatalf("no site map: %d %s", w.Code, w.Body)
 	}

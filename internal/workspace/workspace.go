@@ -145,6 +145,24 @@ func (w *Workspace) Read(name string) (File, error) {
 	return toFile(name, raw), nil
 }
 
+// Head returns the start of a document, up to limit bytes, as text: enough
+// to read its frontmatter. The checks are those of Read.
+func (w *Workspace) Head(name string, limit int64) (string, error) {
+	if !isDocument(name) {
+		return "", ErrUnsupported
+	}
+	f, _, err := w.openRegular(name)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	raw, err := io.ReadAll(io.LimitReader(f, limit))
+	if err != nil {
+		return "", err
+	}
+	return toFile(name, raw).Content, nil
+}
+
 // Include returns a file for a PlantUML diagram to include.
 func (w *Workspace) Include(name string) (File, error) {
 	if !includeTypes[strings.ToLower(path.Ext(name))] {

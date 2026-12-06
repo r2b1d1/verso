@@ -269,7 +269,7 @@ func (b *builder) read(src string, isHome bool) *page {
 	}
 	front, body := splitFront(file.Content)
 	if isDraft(front) {
-		b.warn(SiteMapPath, "%s is left out: it is a draft", src)
+		b.warn(SiteMapPath, "%s is left out: its frontmatter says draft: true", src)
 		b.drafts[src] = true
 		return nil
 	}

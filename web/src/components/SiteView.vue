@@ -19,6 +19,7 @@ const settings = reactive({ title: '', theme: '', baseURL: '', out: 'site/public
 const tree = ref([])
 const problem = ref('') // what is wrong with the saved site map
 const themes = ref([])
+const drafts = ref(new Set()) // documents whose frontmatter says draft: true, which the site leaves out
 const defaultTheme = ref('')
 const available = ref(true)
 const loading = ref(false)
@@ -46,6 +47,7 @@ function apply(site) {
   themes.value = site.themes
   defaultTheme.value = site.defaultTheme
   available.value = site.available
+  drafts.value = new Set(site.drafts ?? [])
   const map = site.siteMap
   Object.assign(settings, { title: map?.title ?? '', theme: map?.theme ?? '', baseURL: map?.baseURL ?? '', out: map?.out || 'site/public' })
   tree.value = treeFromPages(map?.pages ?? [])
@@ -72,7 +74,18 @@ const rows = computed(() => flatten(tree.value))
 const repeated = computed(() => repeatedIds(tree.value))
 const files = computed(() => markdownFiles(props.nodes, settings.out))
 const listed = computed(() => new Set(rows.value.map(({ entry }) => entry.page)))
-const fileItems = computed(() => files.value.map(path => ({ title: path, value: path, listed: listed.value.has(path) })))
+const fileItems = computed(() => files.value.map(path => ({ title: path, value: path, listed: listed.value.has(path), draft: drafts.value.has(path) })))
+
+// What the picker says about a file it lists.
+function fileNote(item) {
+  const notes = []
+  if (item.draft)
+    notes.push('A draft: the site leaves it out')
+  if (item.listed)
+    notes.push('Listed already: adding it again publishes a copy')
+
+  return notes.join('. ') || undefined
+}
 const treeError = computed(() => rows.value.length ? treeProblem(tree.value) : '')
 const canSave = computed(() => !treeProblem(tree.value) && !busy.value && !loading.value)
 
@@ -358,6 +371,15 @@ const size = bytes => bytes < 1e6 ? `${Math.ceil(bytes / 1000)} kB` : `${(bytes 
               class="text-medium-emphasis"
             > (home page)</span>
             <VChip
+              v-if="drafts.has(row.entry.page)"
+              size="x-small"
+              color="warning"
+              class="ms-1"
+              title="Its frontmatter says draft: true, so the site leaves it out. Remove that line from the file to publish it."
+            >
+              draft
+            </VChip>
+            <VChip
               v-if="repeated.has(row.entry.id)"
               size="x-small"
               class="ms-1"
@@ -438,7 +460,7 @@ const size = bytes => bytes < 1e6 ? `${Math.ceil(bytes / 1000)} kB` : `${(bytes 
           hide-details
           class="flex-grow-1"
           :no-data-text="files.length ? 'No file has that name.' : 'The folder has no markdown files.'"
-          :item-props="item => ({ subtitle: item.listed ? 'Listed already: adding it again publishes a copy' : undefined })"
+          :item-props="item => ({ subtitle: fileNote(item) })"
           @update:model-value="addPage"
         />
         <VBtn

@@ -16,7 +16,8 @@ All changes that users notice are listed here. Versions follow [semantic version
   Dart Sass for its styles, which mdtap downloads the same way.
 - **Static site** in the menu edits the site map (pages, order, sections, title, theme, address and output
   folder) in place of the open file, and builds the site. Pages and sections are dragged into place, or moved
-  with buttons; sections can hold sections, and a file can be listed in several sections. It draws the Mermaid
+  with buttons; sections can hold sections, and a file can be listed in several sections. Drafts, which the
+  site leaves out, are marked. It draws the Mermaid
   and PlantUML diagrams of those pages as SVG pictures, kept in `site/diagrams` so that `--build` shows them
   too, and asks before downloading Hugo or the theme.
 - `--build` draws the diagrams that have no picture yet with an installed Chrome, Chromium or Edge, headless,

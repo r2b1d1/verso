@@ -24,7 +24,11 @@ const maxSiteBody = 1 << 20
 // siteMap answers with the site map, null without one, and what can go in it.
 func (s *Server) siteMap(w http.ResponseWriter, _ *http.Request) {
 	out := map[string]any{"siteMap": nil, "themes": hugosite.ThemeNames(), "defaultTheme": hugosite.DefaultTheme,
-		"available": s.installer != nil}
+		"available": s.installer != nil, "drafts": []string{}}
+	// Documents a build leaves out, for the app to mark.
+	if drafts, err := hugosite.Drafts(s.ws); err == nil {
+		out["drafts"] = drafts
+	}
 	m, err := hugosite.ReadSiteMap(s.ws)
 	switch {
 	case errors.Is(err, hugosite.ErrNoSiteMap):

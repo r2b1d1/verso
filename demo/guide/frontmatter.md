@@ -1,7 +1,6 @@
 ---
 title: Frontmatter example
 tags: [demo, metadata]
-draft: true
 ---
 
 # Frontmatter

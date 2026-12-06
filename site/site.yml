@@ -1,0 +1,19 @@
+# The site map of mdtap's static site: the pages, in order. See "Hugo" in mdtap's README.
+title: mdtap
+out: site/public
+theme: hextra
+pages:
+  - README.md
+  - section: Guide
+    pages:
+      - demo/README.md
+      - demo/guide/formatting.md
+      - demo/guide/diagrams.md
+      - demo/guide/frontmatter.md
+      - demo/guide/protected.md
+  - section: Project
+    pages:
+      - CHANGELOG.md
+      - CONTRIBUTING.md
+      - SECURITY.md
+      - THIRD_PARTY_NOTICES.md

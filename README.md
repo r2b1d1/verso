@@ -3,7 +3,7 @@
 **Your markdown folder, as an editor in your browser.** Point mdtap at any directory, edit with a rich editor or
 as source, and save straight back to your files. One binary, no account, no cloud, works offline.
 
-![Starting mdtap, browsing files, editing diagrams with a live preview, saving, resizing and folding the file panel, creating a file, browsing a file's git history, exporting a page as PDF and switching to dark theme](docs/demo.gif)
+![Starting mdtap, browsing files, editing diagrams with a live preview, saving, resizing and folding the file panel, creating a file, exporting a page as PDF, browsing a file's git history, building a documentation website from chosen pages and switching to dark theme](docs/demo.gif)
 
 ## Why mdtap
 
@@ -13,6 +13,8 @@ as source, and save straight back to your files. One binary, no account, no clou
 - **No surprises on save.** If a file changed on disk since you opened it, mdtap asks before overwriting.
 - **Diagrams included.** Mermaid and PlantUML draw in your browser. No Java, no server.
 - **File history.** See what each git commit changed in the open file, in red and green.
+- **Documentation websites.** Pick pages, group them in sections, and build a site with search and your
+  diagrams, for GitHub Pages or any web server. See [Hugo](#hugo).
 - **PDF export.** One click gives a PDF with selectable text and your diagrams, in Latin or Arabic script and
   more, with no extra software.
 - **Local and locked down.** Listens on your machine only, over HTTPS, with a single-use sign-in address.
@@ -269,7 +271,7 @@ pages:
 - Each page keeps an address from its path, `guide/setup/` for `guide/setup.md`; `index.md`, or `README.md`
   without an `index.md` beside it, is the page of its folder. The home page is at the top of the site.
 - Files with `draft: true` in their frontmatter are left out with a warning, and so is the rest of the
-  frontmatter. A link to a page that is not in the site map keeps only its text, with a warning.
+  frontmatter. The app marks them **draft** in the list of pages; remove that line to publish one. A link to a page that is not in the site map keeps only its text, with a warning.
 - The site goes to the `out` folder of the project, or to `--out folder`. That folder must be new, empty or made
   by an earlier build, which it replaces, and must not be the project itself.
 - `base_url`, or `--base-url`, adds a sitemap and canonical links. Without it, links are relative and the site

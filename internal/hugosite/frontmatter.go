@@ -1,8 +1,11 @@
 package hugosite
 
 import (
+	"path"
 	"regexp"
 	"strings"
+
+	"github.com/r2b1d1/mdtap/internal/workspace"
 )
 
 // The same rules as the app (web/src/editor/markdown.js): a YAML (---) or TOML
@@ -46,4 +49,34 @@ func splitFront(text string) (front, body string) {
 // isDraft reports whether the frontmatter says "draft: true" (or "draft = true").
 func isDraft(front string) bool {
 	return draft.MatchString(front)
+}
+
+// draftHead is how much of a document Drafts reads: frontmatter comes first.
+const draftHead = 64 << 10
+
+// Drafts lists the markdown documents of the folder whose frontmatter says
+// "draft: true": a build leaves them out, so the app marks them.
+func Drafts(ws *workspace.Workspace) ([]string, error) {
+	tree, err := ws.Tree()
+	if err != nil {
+		return nil, err
+	}
+	found := []string{}
+	var walk func([]*workspace.Node)
+	walk = func(nodes []*workspace.Node) {
+		for _, n := range nodes {
+			switch {
+			case n.Dir:
+				walk(n.Children)
+			case strings.EqualFold(path.Ext(n.Name), ".md"):
+				if head, err := ws.Head(n.Path, draftHead); err == nil {
+					if front, _ := splitFront(head); isDraft(front) {
+						found = append(found, n.Path)
+					}
+				}
+			}
+		}
+	}
+	walk(tree.Children)
+	return found, nil
 }

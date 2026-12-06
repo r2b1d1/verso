@@ -125,7 +125,7 @@ func TestProject(t *testing.T) {
 		"unlisted.md":           "# Not in the map",
 		"link-to-svg.md":        "[s](img/x.svg)",
 	})
-	for _, want := range []string{"notes/draft.md is left out: it is a draft", "missing.md is left out", "notes/draft2.md is left out"} {
+	for _, want := range []string{"notes/draft.md is left out: its frontmatter says draft: true", "missing.md is left out", "notes/draft2.md is left out"} {
 		if !strings.Contains(warn.String(), want) {
 			t.Errorf("no warning %q in %s", want, warn)
 		}
@@ -489,5 +489,31 @@ func TestPageInSeveralSections(t *testing.T) {
 	}
 	if pages := b.table()["pages"].(map[string]string); pages["guide/setup.md"] != hugoPath(b.bySrc["guide/setup.md"]) {
 		t.Errorf("links go to %q", pages["guide/setup.md"])
+	}
+}
+
+func TestDrafts(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"a.md":         "---\ntitle: A\ndraft: true\n---\n# A",
+		"b.md":         "+++\ndraft = true\n+++\n# B",
+		"c/d.md":       "\xef\xbb\xbf---\r\ndraft: true\r\n---\r\n# D",
+		"e.md":         "---\ndraft: false\n---\n# E",
+		"f.md":         "# F\n\ndraft: true\n",
+		"flow.mmd":     "---\ndraft: true\n---\ngraph TD; A-->B",
+		".hidden/g.md": "---\ndraft: true\n---\n",
+	})
+	ws, err := workspace.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ws.Close()
+	got, err := Drafts(ws)
+	if err != nil {
+		t.Fatal(err)
+	}
+	slices.Sort(got)
+	if want := []string{"a.md", "b.md", "c/d.md"}; !slices.Equal(got, want) {
+		t.Errorf("drafts %q, want %q", got, want)
 	}
 }
