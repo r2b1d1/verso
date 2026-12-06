@@ -37,7 +37,7 @@ func (b *builder) run(ctx context.Context, dir, out string) error {
 	var exit interface{ ExitCode() int }
 	switch {
 	case errors.As(err, &exit):
-		return errors.New("Hugo could not build the site (see above)")
+		return fmt.Errorf("Hugo could not build the site (it exited with code %d; its messages are above, and --strict or a theme change may not help: check the page named there)", exit.ExitCode())
 	case err != nil:
 		return err
 	case b.opts.Strict && warnings > 0:

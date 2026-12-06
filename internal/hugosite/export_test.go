@@ -683,3 +683,23 @@ func TestClipboardStandIn(t *testing.T) {
 		t.Error("no Hudocs patch adds the stand-in")
 	}
 }
+
+// A home page that cannot be published says why, even when nothing was
+// warned about before (the diagrams are listed from a silent read).
+func TestHomePageErrorSaysWhy(t *testing.T) {
+	src := t.TempDir()
+	write(t, src, map[string]string{"site/site.yml": "pages:\n  - gone.md\n"})
+	ws, err := workspace.Open(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ws.Close()
+	m, err := ReadSiteMap(ws)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = Drawings(ws, m)
+	if err == nil || !strings.Contains(err.Error(), "gone.md") || !strings.Contains(err.Error(), "cannot be read") || strings.Contains(err.Error(), "see above") {
+		t.Errorf("error: %v", err)
+	}
+}

@@ -94,6 +94,7 @@ type builder struct {
 	diagrams  map[string]bool // diagram files shown in pages
 	drawings  []Drawing       // diagrams shown in pages, code blocks and files
 	warned    int
+	why       string // why the last page could not be read, for an error that has no warning to show
 }
 
 func newBuilder(ws *workspace.Workspace, m *SiteMap, opts Options) *builder {
@@ -154,7 +155,7 @@ func (b *builder) collect() error {
 	home := b.siteMap.Pages[0].Page
 	p := b.read(home, true)
 	if p == nil {
-		return fmt.Errorf("the home page %s cannot be published (see above)", home)
+		return fmt.Errorf("the home page %s cannot be published: %s (it is the first page of %s; fix it, or list another page first)", home, b.why, SiteMapPath)
 	}
 	root := siteThemes[b.theme].contentRoot
 	p.content, p.folder, p.weight = root, true, 1
@@ -263,12 +264,14 @@ func (b *builder) warn(src, format string, args ...any) {
 func (b *builder) read(src string, isHome bool) *page {
 	file, err := b.ws.Read(src)
 	if err != nil {
+		b.why = fmt.Sprintf("the file cannot be read (%v)", err)
 		b.warn(SiteMapPath, "%s is left out: %v", src, err)
 		b.drafts[src] = true
 		return nil
 	}
 	front, body := splitFront(file.Content)
 	if isDraft(front) {
+		b.why = "its frontmatter says draft: true"
 		b.warn(SiteMapPath, "%s is left out: its frontmatter says draft: true", src)
 		b.drafts[src] = true
 		return nil
@@ -283,6 +286,7 @@ func (b *builder) read(src string, isHome bool) *page {
 		// The address of its folder is taken, such as by the home page.
 		p.url = pageURL(src, false)
 	default:
+		b.why = fmt.Sprintf("%s is published at the same address", b.byURL[pageURL(src, false)].src)
 		b.warn(SiteMapPath, "%s is left out: %s is published at the same address", src, b.byURL[pageURL(src, false)].src)
 		b.drafts[src] = true
 		return nil

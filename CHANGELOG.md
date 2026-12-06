@@ -26,6 +26,9 @@ All changes that users notice are listed here. Versions follow [semantic version
 - Code blocks of built sites have a copy button in all four themes: Hextra and Hudocs bring their own, and
   mdtap adds one for Book and Lotus Docs.
 - Every built site ends with "Built by mdtap" in its footer, linking to the project, in all three themes.
+- `mdtap --build` says what it is doing (the site map, the theme, Hugo, the diagrams, the build), which step
+  failed and why. A home page that cannot be published, which used to say "see above" with nothing above,
+  now gives the reason.
 - `--remove-hugo` deletes the Hugo and Dart Sass that mdtap downloaded, and `--remove-theme name` (or `all`)
   deletes a downloaded theme. They show what they would delete and how much space it frees, and ask first;
   `--yes` answers for scripts. Building a site downloads what it needs again, after asking.

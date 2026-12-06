@@ -301,8 +301,11 @@ func installHugo(ctx context.Context, in *hugo.Installer, allow, interactive boo
 // installTheme downloads a Hugo theme once the user agrees, unless it is
 // downloaded already.
 func installTheme(ctx context.Context, in *hugo.Installer, name string, allow, interactive bool, stdin io.Reader, stdout io.Writer) error {
-	_, _, err := in.FindTheme(name)
+	dir, _, err := in.FindTheme(name)
 	if !errors.Is(err, hugo.ErrNotInstalled) {
+		if err == nil {
+			fmt.Fprintf(stdout, "Theme files: %s\n", dir)
+		}
 		return err
 	}
 	plan, err := in.PlanTheme(name)
@@ -312,7 +315,10 @@ func installTheme(ctx context.Context, in *hugo.Installer, name string, allow, i
 	if err := askDownload("the Hugo theme "+name, plan, allow, interactive, stdin, stdout); err != nil {
 		return err
 	}
-	_, err = in.InstallTheme(ctx, name)
+	dir, err = in.InstallTheme(ctx, name)
+	if err == nil {
+		fmt.Fprintf(stdout, "Theme downloaded and checked: %s\n", dir)
+	}
 	return err
 }
 
@@ -321,6 +327,9 @@ func installTheme(ctx context.Context, in *hugo.Installer, name string, allow, i
 func installSass(ctx context.Context, in *hugo.Installer, theme string, allow, interactive bool, stdin io.Reader, stdout io.Writer) (string, error) {
 	dir, err := in.FindSass()
 	if !errors.Is(err, hugo.ErrNotInstalled) {
+		if err == nil {
+			fmt.Fprintf(stdout, "Dart Sass: %s\n", dir)
+		}
 		return dir, err
 	}
 	plan, err := in.PlanSass()
@@ -330,7 +339,11 @@ func installSass(ctx context.Context, in *hugo.Installer, theme string, allow, i
 	if err := askDownload("Dart Sass "+hugo.SassVersion+" for the theme "+theme, []hugo.Download{plan}, allow, interactive, stdin, stdout); err != nil {
 		return "", err
 	}
-	return in.InstallSass(ctx)
+	dir, err = in.InstallSass(ctx)
+	if err == nil {
+		fmt.Fprintf(stdout, "Dart Sass downloaded and checked: %s\n", dir)
+	}
+	return dir, err
 }
 
 // agreed reads one answer; only "y" or "yes" agrees.
@@ -350,33 +363,39 @@ func isTerminal(f *os.File) bool {
 func build(ctx context.Context, o options, in *hugo.Installer, interactive bool, stdin io.Reader, stdout, stderr io.Writer) error {
 	ws, err := workspace.Open(o.dir)
 	if err != nil {
-		return err
+		return fmt.Errorf("cannot open the folder %s: %w", o.dir, err)
 	}
 	defer ws.Close()
+	fmt.Fprintf(stdout, "Reading the site map %s of %s\n", hugosite.SiteMapPath, ws.Dir())
 	m, err := hugosite.ReadSiteMap(ws)
 	if err != nil {
 		return err
 	}
 	theme := cmp.Or(o.theme, m.Theme, hugosite.DefaultTheme)
+	fmt.Fprintf(stdout, "Theme: %s\n", theme)
 	program, err := in.Find()
 	if errors.Is(err, hugo.ErrNotInstalled) {
+		fmt.Fprintln(stdout, "Hugo is not downloaded yet.")
 		program, err = installHugo(ctx, in, o.allowDL, interactive, stdin, stdout)
+	} else if err == nil {
+		fmt.Fprintf(stdout, "Hugo: %s\n", program)
 	}
 	if err != nil {
-		return err
+		return fmt.Errorf("Hugo is not ready: %w", err)
 	}
 	if err := installTheme(ctx, in, theme, o.allowDL, interactive, stdin, stdout); err != nil {
-		return err
+		return fmt.Errorf("the theme %s is not ready: %w", theme, err)
 	}
 	var sass string
 	if hugosite.NeedsSass(theme) {
 		if sass, err = installSass(ctx, in, theme, o.allowDL, interactive, stdin, stdout); err != nil {
-			return err
+			return fmt.Errorf("Dart Sass, which the theme %s needs, is not ready: %w", theme, err)
 		}
 	}
-	if err := drawDiagrams(ctx, ws, m, o.browser, stderr); err != nil {
+	if err := drawDiagrams(ctx, ws, m, o.browser, stdout, stderr); err != nil {
 		return err
 	}
+	fmt.Fprintln(stdout, "Building the site with Hugo…")
 	err = hugosite.Build(ctx, ws, m, hugosite.Options{
 		Hugo: program, Theme: theme, Themes: in, Sass: sass, Out: o.out, BaseURL: o.baseURL, Strict: o.strict, Warn: stderr,
 	})

@@ -25,13 +25,14 @@ const drawTime = 5 * time.Minute
 // read those diagrams and save their pictures into site/diagrams. Without a
 // browser, or when drawing fails, the build goes on: those diagrams show as
 // code, with a warning.
-func drawDiagrams(ctx context.Context, ws *workspace.Workspace, m *hugosite.SiteMap, given string, stderr io.Writer) error {
+func drawDiagrams(ctx context.Context, ws *workspace.Workspace, m *hugosite.SiteMap, given string, stdout, stderr io.Writer) error {
 	if given == "none" {
+		fmt.Fprintln(stdout, "Diagrams: not drawn (--browser none)")
 		return nil
 	}
 	list, err := hugosite.Drawings(ws, m)
 	if err != nil {
-		return err
+		return fmt.Errorf("reading the pages of the site map: %w", err)
 	}
 	missing := 0
 	for _, d := range list {
@@ -40,17 +41,21 @@ func drawDiagrams(ctx context.Context, ws *workspace.Workspace, m *hugosite.Site
 		}
 	}
 	if missing == 0 {
+		if len(list) > 0 {
+			fmt.Fprintf(stdout, "Diagrams: %d, all drawn already\n", len(list))
+		}
 		return nil
 	}
 	program, err := browser.Find(given)
 	if errors.Is(err, browser.ErrNotFound) {
-		fmt.Fprintf(stderr, "mdtap: warning: %s, so %s; install one, or choose one with --browser\n", err, undrawn(missing))
+		fmt.Fprintf(stderr, "mdtap: warning: %s, so %s; install Chrome, Chromium or Edge, or choose a program with --browser\n", err, undrawn(missing))
 		return nil
 	}
 	if err != nil {
 		return err
 	}
 
+	fmt.Fprintf(stdout, "Drawing %d diagram(s) with %s (headless)…\n", missing, program)
 	listener, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
 		return err
@@ -87,6 +92,9 @@ func drawDiagrams(ctx context.Context, ws *workspace.Workspace, m *hugosite.Site
 		<-stopped
 		if r.Error != "" {
 			fmt.Fprintf(stderr, "mdtap: warning: the diagrams could not be drawn, so %s: %s\n", undrawn(missing), strings.TrimSpace(r.Error))
+		}
+		if r.Error == "" && len(r.Failed) < missing {
+			fmt.Fprintf(stdout, "Drew %d diagram(s)\n", missing-len(r.Failed))
 		}
 		for _, f := range r.Failed {
 			fmt.Fprintf(stderr, "mdtap: warning: %s: a %s diagram could not be drawn, so it shows as code: %s\n", f.Path, f.Kind, strings.TrimSpace(f.Reason))
