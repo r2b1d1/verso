@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { drawSite, flatten, markdownFiles, maxSections, moveEntry, moves, newPage, newSection, pagesFromTree, removeEntry, repeatedIds, svgText, treeFromPages, treeProblem } from '@/editor/site'
+import { drawSite, flatten, markdownFiles, maxSections, moveEntry, moves, newPage, newSection, pagesFromTree, removeEntry, repeatedIds, svgText, themeItems, treeFromPages, treeProblem } from '@/editor/site'
 
 describe('site map tree', () => {
   const pages = [
@@ -126,5 +126,16 @@ describe('drawSite', () => {
 
   it('refuses what is not an SVG picture', () => {
     expect(() => svgText('data:image/png;base64,AAAA')).toThrow()
+  })
+})
+
+describe('theme choices', () => {
+  it('lists the default once, with an empty value', () => {
+    expect(themeItems(['book', 'hextra', 'hudocs', 'lotusdocs'], 'book')).toEqual([
+      { title: 'book (default)', value: '' },
+      { title: 'hextra', value: 'hextra' },
+      { title: 'hudocs', value: 'hudocs' },
+      { title: 'lotusdocs', value: 'lotusdocs' },
+    ])
   })
 })

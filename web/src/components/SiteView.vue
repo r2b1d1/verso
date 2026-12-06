@@ -5,7 +5,7 @@
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { api } from '@/api'
 import IconButton from '@/components/IconButton.vue'
-import { drawSite, flatten, markdownFiles, moveEntry, moves, newPage, newSection, pagesFromTree, removeEntry, repeatedIds, treeFromPages, treeProblem } from '@/editor/site'
+import { drawSite, flatten, markdownFiles, moveEntry, moves, newPage, newSection, pagesFromTree, removeEntry, repeatedIds, themeItems, treeFromPages, treeProblem } from '@/editor/site'
 import { detailedErrorText } from '@/messages'
 
 const props = defineProps({
@@ -21,6 +21,7 @@ const problem = ref('') // what is wrong with the saved site map
 const themes = ref([])
 const drafts = ref(new Set()) // documents whose frontmatter says draft: true, which the site leaves out
 const defaultTheme = ref('')
+const themeChoices = computed(() => themeItems(themes.value, defaultTheme.value))
 const available = ref(true)
 const loading = ref(false)
 const busy = ref(false)
@@ -49,7 +50,7 @@ function apply(site) {
   available.value = site.available
   drafts.value = new Set(site.drafts ?? [])
   const map = site.siteMap
-  Object.assign(settings, { title: map?.title ?? '', theme: map?.theme ?? '', baseURL: map?.baseURL ?? '', out: map?.out || 'site/public' })
+  Object.assign(settings, { title: map?.title ?? '', theme: map?.theme === defaultTheme.value ? '' : (map?.theme ?? ''), baseURL: map?.baseURL ?? '', out: map?.out || 'site/public' })
   tree.value = treeFromPages(map?.pages ?? [])
   saved.value = current()
 }
@@ -293,7 +294,7 @@ const size = bytes => bytes < 1e6 ? `${Math.ceil(bytes / 1000)} kB` : `${(bytes 
         <VSelect
           v-model="settings.theme"
           label="Theme"
-          :items="[{ title: `Default (${defaultTheme})`, value: '' }, ...themes]"
+          :items="themeChoices"
           hide-details
         />
         <VTextField

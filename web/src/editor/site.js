@@ -210,3 +210,9 @@ export async function drawSite(diagrams, { save, render = renderDiagram, progres
 
   return { drawn: missing.length - failed.length, failed }
 }
+
+// The theme choices: the default is listed once, as "book (default)", and its
+// value is empty so that choosing it leaves `theme` out of the site map.
+export function themeItems(themes, defaultTheme) {
+  return themes.map(name => name === defaultTheme ? { title: `${name} (default)`, value: '' } : { title: name, value: name })
+}
