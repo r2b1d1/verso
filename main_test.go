@@ -40,6 +40,8 @@ func TestParse(t *testing.T) {
 		{[]string{"--remove-hugo"}, options{dir: ".", port: 63827, removeHugo: true}},
 		{[]string{"--remove-theme", "hextra", "--yes"}, options{dir: ".", port: 63827, removeTheme: "hextra", yes: true}},
 		{[]string{"--remove-hugo", "--remove-theme=all"}, options{dir: ".", port: 63827, removeHugo: true, removeTheme: "all"}},
+		{[]string{"--quiet"}, options{dir: ".", port: 63827, quiet: true}},
+		{[]string{"--build", "--quiet", "docs"}, options{dir: "docs", dirGiven: true, port: 63827, build: true, quiet: true}},
 		{[]string{"--build", "docs"}, options{dir: "docs", dirGiven: true, port: 63827, build: true}},
 		{[]string{"--build", "--theme", "book"}, options{dir: ".", port: 63827, build: true, theme: "book"}},
 		{[]string{"--build", "--browser", "none"}, options{dir: ".", port: 63827, build: true, browser: "none"}},
@@ -57,7 +59,7 @@ func TestParse(t *testing.T) {
 		{"--build", "--port", "80"}, {"--build", "--open"}, {"--build", "--http"}, {"--out", "x"}, {"--strict"}, {"--base-url", "https://x/"},
 		{"--build", "--base-url", "ftp://x/"}, {"--build", "--theme", "nope"}, {"--theme", "book"}, {"--browser", "none"}, {"--build", "--base-url", "docs/"}, {"--build", "--base-url", "https://u:p@x/"},
 		{"--remove-theme"}, {"--remove-theme", ""}, {"--remove-theme", "nope"}, {"--remove-theme", "../themes"}, {"--yes"}, {"--remove-hugo", "--build"}, {"--remove-hugo", "docs"},
-		{"--remove-hugo", "--install-hugo"}, {"--remove-hugo", "--port", "1"}, {"--remove-theme", "book", "--theme", "book"}, {"--remove-hugo", "--allow-download"}} {
+		{"--remove-hugo", "--install-hugo"}, {"--remove-hugo", "--port", "1"}, {"--remove-theme", "book", "--theme", "book"}, {"--remove-hugo", "--allow-download"}, {"--install-hugo", "--quiet"}, {"--remove-hugo", "--quiet"}} {
 		if _, err := parse(args, io.Discard); err == nil {
 			t.Errorf("parse(%q) succeeded", args)
 		}

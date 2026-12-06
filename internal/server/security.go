@@ -80,6 +80,7 @@ func (s *Server) guard(next http.Handler) http.Handler {
 
 		// Another Host means DNS rebinding.
 		if r.Host != s.host {
+			because(r, "the request names the host "+r.Host+", not "+s.host+" (another site pointing at mdtap, or a proxy without --public-url)")
 			fail(w, http.StatusForbidden, "forbidden")
 			return
 		}
@@ -87,10 +88,12 @@ func (s *Server) guard(next http.Handler) http.Handler {
 			h.Set("Cache-Control", "no-store")
 			// Other ports on 127.0.0.1 count as same-site and get the cookie.
 			if site := r.Header.Get("Sec-Fetch-Site"); site != "" && site != "same-origin" && site != "none" {
+				because(r, "the request comes from another site ("+site+"), which is not allowed")
 				fail(w, http.StatusForbidden, "forbidden")
 				return
 			}
 			if r.Method != http.MethodGet && r.Method != http.MethodHead && !s.trustedWrite(r) {
+				because(r, "a change must come from mdtap's own page (its Origin, X-Requested-With and JSON content type); it did not")
 				fail(w, http.StatusForbidden, "forbidden")
 				return
 			}
@@ -109,6 +112,7 @@ func (s *Server) trustedWrite(r *http.Request) bool {
 func (s *Server) authed(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !s.auth.valid(r) {
+			because(r, "not signed in: open the address mdtap printed, which signs a browser in once")
 			fail(w, http.StatusUnauthorized, "unauthorized")
 			return
 		}

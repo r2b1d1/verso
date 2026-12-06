@@ -476,3 +476,33 @@ func TestNoHistoryWithoutGit(t *testing.T) {
 	}
 	expect(t, "history", f.do("GET", "/api/history?path=a.md", ""), http.StatusNotFound, "not_found")
 }
+
+func TestEventLog(t *testing.T) {
+	var log strings.Builder
+	f := setupWith(t, func(c *Config, _ string) { c.Log = &log })
+	_, code, _ := strings.Cut(f.srv.LaunchURL(), "#code=")
+	f.do("POST", "/api/session", `{"code":"nope"}`)
+	f.signIn()
+	f.do("GET", "/api/file?path=a.md", "")
+	f.do("GET", "/api/file?path=gone.md", "")
+	f.do("GET", "/api/tree", "")
+	f.do("PUT", "/api/file?path=a.md", `{"content":"x"}`, func(r *http.Request) { r.Header.Del(writeHeader) })
+	f.do("GET", "/api/tree", "", func(r *http.Request) { r.Host = "evil.example" })
+	out := log.String()
+	for _, want := range []string{"a sign-in was refused", "a browser signed in", "GET /api/file a.md → 200", "gone.md → 404", "a change must come from mdtap's own page", "evil.example"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %q in:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "/api/tree →") {
+		t.Errorf("a routine request was logged:\n%s", out)
+	}
+	// Neither the launch code nor the session cookie is ever written.
+	if strings.Contains(out, code) || strings.Contains(out, f.cookie.Value) {
+		t.Errorf("a secret was logged:\n%s", out)
+	}
+	// Without a log, the server says nothing and works the same.
+	quiet := setup(t, false)
+	quiet.signIn()
+	expect(t, "quiet", quiet.do("GET", "/api/file?path=gone.md", ""), 404, "not_found")
+}

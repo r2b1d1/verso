@@ -34,6 +34,9 @@ type Config struct {
 	// the saved site map and what they include, and save their pictures; it
 	// is called once, with what the page reports.
 	Drawn func(DrawReport)
+	// Log, if set, receives a line for each change the app makes, and for each
+	// request that is refused or fails.
+	Log io.Writer
 }
 
 // DrawReport is what the drawing page reports at the end.
@@ -62,6 +65,7 @@ type Server struct {
 	building     chan struct{}   // holds one while a site is built
 	drawn        func(DrawReport)
 	reported     sync.Once
+	events       *events // nil when nothing is to be said
 }
 
 // New returns a server with a fresh launch code and session.
@@ -75,7 +79,12 @@ func New(c Config) (*Server, error) {
 	if c.DataDir != "" {
 		installer = hugo.New(c.DataDir)
 	}
+	var ev *events
+	if c.Log != nil {
+		ev = &events{out: c.Log}
+	}
 	return &Server{
+		events:       ev,
 		installer:    installer,
 		building:     make(chan struct{}, 1),
 		ws:           c.Workspace,
@@ -116,7 +125,7 @@ func (s *Server) Handler() http.Handler {
 		mux.HandleFunc("GET /api/site/diagrams", s.authed(s.drawings))
 		mux.HandleFunc("PUT /api/site/diagram", s.authed(s.saveDrawing))
 		mux.HandleFunc("POST /api/site/drawn", s.authed(s.reportDrawn))
-		return s.guard(mux)
+		return s.logging(s.guard(mux))
 	}
 	mux.HandleFunc("GET /api/tree", s.authed(s.tree))
 	mux.HandleFunc("GET /api/file", s.authed(s.readFile))
@@ -133,7 +142,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/site/diagrams", s.authed(s.drawings))
 	mux.HandleFunc("PUT /api/site/diagram", s.authed(s.saveDrawing))
 	mux.HandleFunc("POST /api/site/build", s.authed(s.buildSite))
-	return s.guard(mux)
+	return s.logging(s.guard(mux))
 }
 
 // reportDrawn passes on, once, what the drawing page reports.
@@ -154,6 +163,7 @@ func (s *Server) session(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !s.auth.redeem(in.Code) {
+		because(r, "the launch code is wrong or was already used; restart mdtap, or open its printed address")
 		fail(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}

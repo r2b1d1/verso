@@ -311,6 +311,16 @@ mdtap --build --allow-download --strict --base-url https://me.github.io/notes/ ~
 | `--strict` | fail on warnings, such as a link to a page that is not in the site map |
 | `--browser program` | the Chrome, Chromium or Edge that draws diagrams, or `none` to draw nothing |
 | `--allow-download` | download what is needed without asking |
+| `--quiet` | leave out the lines that say what mdtap is doing; warnings, errors and questions stay |
+
+### What mdtap says
+
+`mdtap --build` prints a line for each step: the site map, the theme, Hugo, the diagrams, the build. When the
+app is served, mdtap prints how it started (folder, address, file history, where Hugo and themes are kept) and
+a line for each change the app makes and each request that is refused, with the reason: a wrong launch code, a
+request from another site, a file that is not found. These lines never hold a launch code, a cookie or the text of your files. The sign-in address, which holds
+the launch code, is always printed, even with `--quiet`.
+`--quiet` leaves all of this out, with the questions, warnings and errors.
 
 ### What the build does
 

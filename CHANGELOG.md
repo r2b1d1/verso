@@ -29,6 +29,9 @@ All changes that users notice are listed here. Versions follow [semantic version
 - `mdtap --build` says what it is doing (the site map, the theme, Hugo, the diagrams, the build), which step
   failed and why. A home page that cannot be published, which used to say "see above" with nothing above,
   now gives the reason.
+- The served app tells what it is doing: how it started, each change the app makes, and each request refused or
+  failed, with the reason (a wrong launch code, another site, a file not found). `--quiet` leaves out these lines
+  and those of `--build`; warnings, errors, questions and the sign-in address stay.
 - `--remove-hugo` deletes the Hugo and Dart Sass that mdtap downloaded, and `--remove-theme name` (or `all`)
   deletes a downloaded theme. They show what they would delete and how much space it frees, and ask first;
   `--yes` answers for scripts. Building a site downloads what it needs again, after asking.

@@ -205,6 +205,9 @@ func (s *Server) buildSite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	for _, d := range needed {
+		s.events.logf("site: downloading %s (%s), as you agreed", d.What, d.URL)
+	}
 	// Downloading and building can take minutes.
 	http.NewResponseController(w).SetWriteDeadline(time.Now().Add(buildTime))
 	ctx := r.Context()
@@ -236,10 +239,12 @@ func (s *Server) buildSite(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	s.events.logf("site: building with theme %s", theme)
 	var warnings bytes.Buffer
 	err = hugosite.Build(ctx, s.ws, m, hugosite.Options{Hugo: program, Themes: s.installer, Sass: sass, Warn: &warnings, Timeout: buildTime})
 	lines := warningLines(warnings.String())
 	if err != nil {
+		s.events.logf("site: the build failed: %v", err)
 		reply(w, http.StatusUnprocessableEntity, map[string]any{"error": "build_failed", "detail": err.Error(), "warnings": lines})
 		return
 	}
@@ -247,6 +252,7 @@ func (s *Server) buildSite(w http.ResponseWriter, r *http.Request) {
 		lines = append(lines, "could not remove unused diagram pictures: "+err.Error())
 	}
 	out, _ := filepath.Rel(s.ws.Dir(), hugosite.OutFolder(s.ws, m, ""))
+	s.events.logf("site: built in %s, %d warning(s)", out, len(lines))
 	reply(w, http.StatusOK, map[string]any{"out": filepath.ToSlash(out), "warnings": lines})
 }
 

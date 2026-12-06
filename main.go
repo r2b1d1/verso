@@ -73,6 +73,7 @@ type options struct {
 	removeTheme  string // delete a downloaded theme, or all of them, after asking, and exit
 	yes          bool   // agree to removals without asking, for scripts
 	allowDL      bool   // agree to downloads without asking, for scripts
+	quiet        bool   // leave out the lines that say what mdtap is doing; warnings, errors and questions stay
 	build        bool   // write a static site with Hugo instead of serving
 	out          string // where --build writes
 	baseURL      string // where the built site is served, or empty
@@ -81,8 +82,8 @@ type options struct {
 	browser      string // draws the diagrams for --build: a program, "none", or empty to find one
 }
 
-const usage = `Usage: mdtap [flags] [directory]
-       mdtap --build [--theme name] [--out folder] [--base-url URL] [--strict] [--browser program] [--allow-download] [directory]
+const usage = `Usage: mdtap [--quiet] [flags] [directory]
+       mdtap --build [--theme name] [--out folder] [--base-url URL] [--strict] [--browser program] [--allow-download] [--quiet] [directory]
        mdtap --install-hugo [--allow-download]
        mdtap [--remove-hugo] [--remove-theme name|all] [--yes]
 
@@ -113,6 +114,7 @@ func parse(args []string, output io.Writer) (options, error) {
 	fs.BoolVar(&o.installHugo, "install-hugo", false, "download Hugo "+hugo.Version+" for building sites, after asking, and exit")
 	fs.BoolVar(&o.removeHugo, "remove-hugo", false, "delete the Hugo and Dart Sass that mdtap downloaded, after asking, and exit")
 	fs.StringVar(&o.removeTheme, "remove-theme", "", "delete a downloaded Hugo `theme`, one of "+strings.Join(hugosite.ThemeNames(), ", ")+", or all, after asking, and exit")
+	fs.BoolVar(&o.quiet, "quiet", false, "say less: leave out the lines that tell what mdtap is doing; warnings, errors and questions stay")
 	fs.BoolVar(&o.yes, "yes", false, "with --remove-hugo or --remove-theme: remove without asking, for scripts")
 	fs.BoolVar(&o.allowDL, "allow-download", false, "with --build or --install-hugo: download Hugo without asking, for scripts")
 	fs.BoolVar(&o.build, "build", false, "write a static website of the directory with Hugo and exit")
@@ -300,11 +302,11 @@ func installHugo(ctx context.Context, in *hugo.Installer, allow, interactive boo
 
 // installTheme downloads a Hugo theme once the user agrees, unless it is
 // downloaded already.
-func installTheme(ctx context.Context, in *hugo.Installer, name string, allow, interactive bool, stdin io.Reader, stdout io.Writer) error {
+func installTheme(ctx context.Context, in *hugo.Installer, name string, allow, interactive bool, stdin io.Reader, stdout, info io.Writer) error {
 	dir, _, err := in.FindTheme(name)
 	if !errors.Is(err, hugo.ErrNotInstalled) {
 		if err == nil {
-			fmt.Fprintf(stdout, "Theme files: %s\n", dir)
+			fmt.Fprintf(info, "Theme files: %s\n", dir)
 		}
 		return err
 	}
@@ -317,18 +319,18 @@ func installTheme(ctx context.Context, in *hugo.Installer, name string, allow, i
 	}
 	dir, err = in.InstallTheme(ctx, name)
 	if err == nil {
-		fmt.Fprintf(stdout, "Theme downloaded and checked: %s\n", dir)
+		fmt.Fprintf(info, "Theme downloaded and checked: %s\n", dir)
 	}
 	return err
 }
 
 // installSass downloads Dart Sass, which theme needs, once the user agrees,
 // unless it is downloaded already, and returns its folder.
-func installSass(ctx context.Context, in *hugo.Installer, theme string, allow, interactive bool, stdin io.Reader, stdout io.Writer) (string, error) {
+func installSass(ctx context.Context, in *hugo.Installer, theme string, allow, interactive bool, stdin io.Reader, stdout, info io.Writer) (string, error) {
 	dir, err := in.FindSass()
 	if !errors.Is(err, hugo.ErrNotInstalled) {
 		if err == nil {
-			fmt.Fprintf(stdout, "Dart Sass: %s\n", dir)
+			fmt.Fprintf(info, "Dart Sass: %s\n", dir)
 		}
 		return dir, err
 	}
@@ -341,7 +343,7 @@ func installSass(ctx context.Context, in *hugo.Installer, theme string, allow, i
 	}
 	dir, err = in.InstallSass(ctx)
 	if err == nil {
-		fmt.Fprintf(stdout, "Dart Sass downloaded and checked: %s\n", dir)
+		fmt.Fprintf(info, "Dart Sass downloaded and checked: %s\n", dir)
 	}
 	return dir, err
 }
@@ -361,41 +363,42 @@ func isTerminal(f *os.File) bool {
 
 // build writes the static site with Hugo, downloading Hugo first if the user agrees.
 func build(ctx context.Context, o options, in *hugo.Installer, interactive bool, stdin io.Reader, stdout, stderr io.Writer) error {
+	info := o.info(stdout)
 	ws, err := workspace.Open(o.dir)
 	if err != nil {
 		return fmt.Errorf("cannot open the folder %s: %w", o.dir, err)
 	}
 	defer ws.Close()
-	fmt.Fprintf(stdout, "Reading the site map %s of %s\n", hugosite.SiteMapPath, ws.Dir())
+	fmt.Fprintf(info, "Reading the site map %s of %s\n", hugosite.SiteMapPath, ws.Dir())
 	m, err := hugosite.ReadSiteMap(ws)
 	if err != nil {
 		return err
 	}
 	theme := cmp.Or(o.theme, m.Theme, hugosite.DefaultTheme)
-	fmt.Fprintf(stdout, "Theme: %s\n", theme)
+	fmt.Fprintf(info, "Theme: %s\n", theme)
 	program, err := in.Find()
 	if errors.Is(err, hugo.ErrNotInstalled) {
-		fmt.Fprintln(stdout, "Hugo is not downloaded yet.")
+		fmt.Fprintln(info, "Hugo is not downloaded yet.")
 		program, err = installHugo(ctx, in, o.allowDL, interactive, stdin, stdout)
 	} else if err == nil {
-		fmt.Fprintf(stdout, "Hugo: %s\n", program)
+		fmt.Fprintf(info, "Hugo: %s\n", program)
 	}
 	if err != nil {
 		return fmt.Errorf("Hugo is not ready: %w", err)
 	}
-	if err := installTheme(ctx, in, theme, o.allowDL, interactive, stdin, stdout); err != nil {
+	if err := installTheme(ctx, in, theme, o.allowDL, interactive, stdin, stdout, info); err != nil {
 		return fmt.Errorf("the theme %s is not ready: %w", theme, err)
 	}
 	var sass string
 	if hugosite.NeedsSass(theme) {
-		if sass, err = installSass(ctx, in, theme, o.allowDL, interactive, stdin, stdout); err != nil {
+		if sass, err = installSass(ctx, in, theme, o.allowDL, interactive, stdin, stdout, info); err != nil {
 			return fmt.Errorf("Dart Sass, which the theme %s needs, is not ready: %w", theme, err)
 		}
 	}
-	if err := drawDiagrams(ctx, ws, m, o.browser, stdout, stderr); err != nil {
+	if err := drawDiagrams(ctx, ws, m, o.browser, info, stderr); err != nil {
 		return err
 	}
-	fmt.Fprintln(stdout, "Building the site with Hugo…")
+	fmt.Fprintln(info, "Building the site with Hugo…")
 	err = hugosite.Build(ctx, ws, m, hugosite.Options{
 		Hugo: program, Theme: theme, Themes: in, Sass: sass, Out: o.out, BaseURL: o.baseURL, Strict: o.strict, Warn: stderr,
 	})
@@ -403,17 +406,28 @@ func build(ctx context.Context, o options, in *hugo.Installer, interactive bool,
 		return err
 	}
 	out, _ := filepath.Abs(hugosite.OutFolder(ws, m, o.out))
-	fmt.Fprintf(stdout, "Built the site of %s in %s\n", ws.Dir(), out)
+	fmt.Fprintf(info, "Built the site of %s in %s\n", ws.Dir(), out)
 	return nil
+}
+
+// info is where the lines that say what mdtap is doing go: w, or nowhere
+// with --quiet.
+func (o options) info(w io.Writer) io.Writer {
+	if o.quiet {
+		return io.Discard
+	}
+	return w
 }
 
 // run serves until ctx is cancelled.
 func run(ctx context.Context, o options, stdout, stderr io.Writer) error {
+	info := o.info(stdout)
 	ws, err := workspace.Open(o.dir)
 	if err != nil {
-		return err
+		return fmt.Errorf("cannot open the folder %s: %w", o.dir, err)
 	}
 	defer ws.Close()
+	fmt.Fprintf(info, "mdtap %s\nFolder: %s\n", buildVersion(), ws.Dir())
 
 	listener, err := net.Listen("tcp4", net.JoinHostPort("127.0.0.1", strconv.Itoa(int(o.port))))
 	if err != nil {
@@ -436,9 +450,32 @@ func run(ctx context.Context, o options, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
+	repo := history.New(ws.Dir())
+	switch {
+	case repo == nil:
+		fmt.Fprintln(info, "File history: off (git was not found)")
+	case !repo.Available():
+		fmt.Fprintln(info, "File history: off (the folder is not in a git repository)")
+	default:
+		fmt.Fprintln(info, "File history: on (the folder is in a git repository)")
+	}
+	switch {
+	case o.dataDir == "":
+		fmt.Fprintln(info, "Static site: off (no data folder; see the warning above)")
+	default:
+		fmt.Fprintf(info, "Static site: on, Hugo and themes are kept in %s\n", o.dataDir)
+	}
+	if o.remoteImages {
+		fmt.Fprintln(info, "Remote images: allowed in pages")
+	}
+	var events io.Writer
+	if !o.quiet {
+		events = stdout
+	}
 	site, err := server.New(server.Config{
+		Log:          events,
 		Workspace:    ws,
-		History:      history.New(ws.Dir()),
+		History:      repo,
 		UI:           web.UI(),
 		Origin:       origin,
 		Port:         port,
@@ -459,7 +496,7 @@ func run(ctx context.Context, o options, stdout, stderr io.Writer) error {
 	}
 
 	url := site.LaunchURL()
-	fmt.Fprintf(stdout, "Serving %s (Ctrl+C to stop)\n", ws.Dir())
+	fmt.Fprintf(info, "Serving %s on %s (Ctrl+C to stop)\n", ws.Dir(), strings.Replace(origin, "://", " at ", 1))
 	serve := func() error { return srv.Serve(listener) }
 	if !o.plainHTTP {
 		cert, err := certificate.LoadOrCreate(o.dataDir)
@@ -468,13 +505,16 @@ func run(ctx context.Context, o options, stdout, stderr io.Writer) error {
 		}
 		srv.TLSConfig = &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12}
 		serve = func() error { return srv.ServeTLS(listener, "", "") }
-		fmt.Fprintf(stdout, "Self-signed certificate, SHA-256 %s\n", certificate.Fingerprint(cert))
+		fmt.Fprintf(info, "Self-signed certificate kept in %s, SHA-256 %s\n", o.dataDir, certificate.Fingerprint(cert))
+		fmt.Fprintln(info, "Your browser warns about it on the first visit: that is expected.")
 	}
+	fmt.Fprintln(info, "Open this address to sign in; it works once:")
 	fmt.Fprintln(stdout, url)
 
 	done := make(chan error, 1)
 	go func() { done <- serve() }()
 	if o.open {
+		fmt.Fprintln(info, "Opening your browser…")
 		if err := openBrowser(url); err != nil {
 			fmt.Fprintf(stderr, "mdtap: could not open a browser, use the address above: %v\n", err)
 		}
@@ -484,6 +524,7 @@ func run(ctx context.Context, o options, stdout, stderr io.Writer) error {
 	case err := <-done:
 		return err
 	case <-ctx.Done():
+		fmt.Fprintln(info, "Stopping: finishing any save in progress…")
 	}
 	// Let a save in progress finish.
 	shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -491,6 +532,7 @@ func run(ctx context.Context, o options, stdout, stderr io.Writer) error {
 	if err := srv.Shutdown(shutdown); err != nil && !errors.Is(err, context.DeadlineExceeded) {
 		return err
 	}
+	fmt.Fprintln(info, "Stopped.")
 	return nil
 }
 
