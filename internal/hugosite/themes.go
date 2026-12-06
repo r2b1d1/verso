@@ -33,6 +33,10 @@ type siteTheme struct {
 	menus      []map[string]any // the main menu
 	section    map[string]any   // more params of a section, which has no page of its own
 	showsTitle bool             // the theme shows the title above the page, so a heading that opens it is dropped
+	// highlightClasses is set for a theme whose own CSS styles Hugo's highlight
+	// classes, so that code keeps the theme's look; others get the colours in
+	// the code itself.
+	highlightClasses bool
 	// contentRoot is the section the pages go in, for a theme that only makes
 	// its menu from one, such as Lotus Docs' "docs"; "" for the top.
 	contentRoot string
@@ -82,8 +86,9 @@ var siteThemes = map[string]siteTheme{
 		section: map[string]any{"sidebar": map[string]any{"open": true}},
 		menus:   []map[string]any{{"name": "Search", "weight": 1, "params": map[string]any{"type": "search"}}},
 		// Every page, the home page included, is documentation with the sidebar.
-		config:     map[string]any{"cascade": []map[string]any{{"type": "docs"}}},
-		showsTitle: true,
+		config:           map[string]any{"cascade": []map[string]any{{"type": "docs"}}},
+		showsTitle:       true,
+		highlightClasses: true,
 	},
 	"hudocs": {
 		params: map[string]any{
@@ -93,10 +98,11 @@ var siteThemes = map[string]siteTheme{
 			"docs_pagination":  true,
 			"footer_copyright": "Built by [mdtap](" + ProjectURL + ")",
 		},
-		showsTitle:  true,
-		contentRoot: "docs",
-		sass:        true,
-		patches:     hudocsPatches(),
+		showsTitle:       true,
+		highlightClasses: true,
+		contentRoot:      "docs",
+		sass:             true,
+		patches:          hudocsPatches(),
 	},
 	"lotusdocs": {
 		params: map[string]any{

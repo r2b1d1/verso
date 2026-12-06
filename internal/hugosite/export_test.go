@@ -642,3 +642,19 @@ func TestCopyButton(t *testing.T) {
 		t.Error("no Lotus Docs patch adds the copy button")
 	}
 }
+
+// Hextra and Hudocs style Hugo's highlight classes with their own CSS, so their
+// code keeps the theme's look; Book and Lotus Docs have none, and get the colours in the code.
+func TestHighlightClasses(t *testing.T) {
+	want := map[string]bool{"book": true, "hextra": false, "hudocs": false, "lotusdocs": true} // noClasses
+	for _, theme := range ThemeNames() {
+		b, _, _ := project(t, map[string]string{
+			"site/site.yml": "theme: " + theme + "\npages:\n  - README.md\n",
+			"README.md":     "# Home\n",
+		})
+		highlight := b.config()["markup"].(map[string]any)["highlight"].(map[string]any)
+		if got, ok := want[theme]; !ok || highlight["noClasses"] != got {
+			t.Errorf("%s: noClasses %v, want %v", theme, highlight["noClasses"], got)
+		}
+	}
+}

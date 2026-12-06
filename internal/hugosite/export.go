@@ -538,7 +538,7 @@ func (b *builder) config() map[string]any {
 					"attribute":                          map[string]any{"block": false, "title": false},
 				},
 			},
-			"highlight": map[string]any{"codeFences": true, "noClasses": true},
+			"highlight": map[string]any{"codeFences": true, "noClasses": !siteThemes[b.theme].highlightClasses},
 		},
 		"security": map[string]any{
 			"exec":  map[string]any{"allow": none, "osEnv": none},
