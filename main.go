@@ -74,6 +74,7 @@ type options struct {
 	removeTheme  string // delete a downloaded theme, or all of them, after asking, and exit
 	yes          bool   // agree to removals without asking, for scripts
 	allowDL      bool   // agree to downloads without asking, for scripts
+	completion   string // print the completion script of this shell and exit
 	quiet        bool   // leave out the lines that say what verso is doing; warnings, errors and questions stay
 	build        bool   // write a static site with Hugo instead of serving
 	out          string // where --build writes
@@ -87,6 +88,7 @@ const usage = `Usage: verso [--quiet] [flags] [directory]
        verso --build [--theme name] [--out folder] [--base-url URL] [--strict] [--browser program] [--allow-download] [--quiet] [directory]
        verso --install-hugo [--allow-download]
        verso [--remove-hugo] [--remove-theme name|all] [--yes]
+       verso --completion bash|zsh|fish|powershell
 
 Edit the markdown files of a directory (default: the current one) in the browser.
 Open the printed address, or use --open. verso serves HTTPS with a certificate it
@@ -101,8 +103,8 @@ site/diagrams yet are drawn with an installed Chrome, Chromium or Edge, headless
 Flags:
 `
 
-func parse(args []string, output io.Writer) (options, error) {
-	o := options{dir: "."}
+// newFlagSet defines the flags, which parse reads and the completion scripts list.
+func newFlagSet(o *options, output io.Writer) *flag.FlagSet {
 	fs := flag.NewFlagSet("verso", flag.ContinueOnError)
 	fs.SetOutput(output)
 	fs.BoolVar(&o.pick, "pick", false, "choose the directory in a dialog")
@@ -115,6 +117,7 @@ func parse(args []string, output io.Writer) (options, error) {
 	fs.BoolVar(&o.installHugo, "install-hugo", false, "download Hugo "+hugo.Version+" for building sites, after asking, and exit")
 	fs.BoolVar(&o.removeHugo, "remove-hugo", false, "delete the Hugo and Dart Sass that verso downloaded, after asking, and exit")
 	fs.StringVar(&o.removeTheme, "remove-theme", "", "delete a downloaded Hugo `theme`, one of "+strings.Join(hugosite.ThemeNames(), ", ")+", or all, after asking, and exit")
+	fs.StringVar(&o.completion, "completion", "", "print the tab-completion script for a `shell`, one of "+strings.Join(shells, ", ")+", and exit")
 	fs.BoolVar(&o.quiet, "quiet", false, "say less: leave out the lines that tell what verso is doing; warnings, errors and questions stay")
 	fs.BoolVar(&o.yes, "yes", false, "with --remove-hugo or --remove-theme: remove without asking, for scripts")
 	fs.BoolVar(&o.allowDL, "allow-download", false, "with --build or --install-hugo: download Hugo without asking, for scripts")
@@ -128,6 +131,12 @@ func parse(args []string, output io.Writer) (options, error) {
 		fmt.Fprint(output, usage)
 		fs.PrintDefaults()
 	}
+	return fs
+}
+
+func parse(args []string, output io.Writer) (options, error) {
+	o := options{dir: "."}
+	fs := newFlagSet(&o, output)
 
 	// The flag package stops at the first argument, so resume after it.
 	var dirs []string
@@ -171,6 +180,9 @@ func parse(args []string, output io.Writer) (options, error) {
 	if err == nil && o.theme != "" && !slices.Contains(hugosite.ThemeNames(), o.theme) {
 		err = fmt.Errorf("unknown theme %q: choose one of %s", o.theme, strings.Join(hugosite.ThemeNames(), ", "))
 	}
+	if err == nil && slices.Contains(given, "completion") && !slices.Contains(shells, o.completion) {
+		err = fmt.Errorf("unknown shell %q: choose one of %s", o.completion, strings.Join(shells, ", "))
+	}
 	if err == nil && slices.Contains(given, "remove-theme") {
 		switch {
 		case o.removeTheme == "":
@@ -201,6 +213,11 @@ var (
 func checkMode(o options, given []string, dirs int) error {
 	removing := o.removeHugo || slices.Contains(given, "remove-theme")
 	switch {
+	case slices.Contains(given, "completion"):
+		if len(given) > 1 || dirs > 0 {
+			return errors.New("--completion cannot be used with anything else")
+		}
+		return nil
 	case o.installHugo && removing:
 		return errors.New("--install-hugo cannot be used with --remove-hugo or --remove-theme")
 	case o.installHugo:
@@ -597,6 +614,13 @@ func start(args []string, ownsConsole bool) error {
 		return usageError{err}
 	case o.version:
 		fmt.Println("verso", buildVersion())
+		return nil
+	case o.completion != "":
+		script, err := completionScript(o.completion)
+		if err != nil {
+			return usageError{err}
+		}
+		fmt.Print(script)
 		return nil
 	case o.removeHugo || o.removeTheme != "":
 		dataDir, err := existingDataDir()

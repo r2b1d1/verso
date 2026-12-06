@@ -152,7 +152,33 @@ Press Ctrl+C to stop.
 | `--public-url URL` | the address a reverse proxy serves verso at |
 | `--remote-images` | load images from the internet (blocked by default) |
 | `--version` | print the version |
+| `--completion shell` | print the [tab-completion](#tab-completion) script for bash, zsh, fish or PowerShell |
 | `--install-hugo` | download [Hugo](#hugo) for building sites, after asking; `--allow-download` agrees without asking |
+
+## Tab completion
+
+verso completes its flags, the theme names and folders when you press Tab, so you do not have to remember them.
+It offers only the flags that go together: after `--build` it offers the build flags, not `--port`. Load the
+script for your shell:
+
+```bash
+source <(verso --completion bash)                            # bash: add this line to ~/.bashrc
+```
+
+```bash
+source <(verso --completion zsh)                             # zsh: add it to ~/.zshrc, after compinit
+```
+
+```bash
+verso --completion fish > ~/.config/fish/completions/verso.fish   # fish
+```
+
+```powershell
+verso --completion powershell | Out-String | Invoke-Expression    # PowerShell: add it to $PROFILE
+```
+
+The script is made by the program from its own flags, so it matches the version you have installed: load it
+again after an upgrade.
 
 ## Editing
 

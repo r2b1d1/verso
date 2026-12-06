@@ -18,6 +18,7 @@ Without a directory, verso serves the current one on port 63827. Open the addres
 | `--remote-images` | load images from the internet (blocked by default) |
 | `--quiet` | leave out the lines that say what verso is doing |
 | `--version` | print the version |
+| `--completion shell` | print the tab-completion script for bash, zsh, fish or PowerShell |
 
 ## Other commands
 
@@ -27,6 +28,31 @@ Without a directory, verso serves the current one on port 63827. Open the addres
 | `verso --install-hugo` | download [Hugo](downloads.md), after asking |
 | `verso --remove-hugo` | delete the downloaded Hugo and Dart Sass, after asking |
 | `verso --remove-theme name` | delete a downloaded theme, or `all`, after asking |
+
+## Tab completion
+
+verso completes its flags, the theme names and folders when you press Tab, so you do not have to remember them.
+It offers only the flags that go together: after `--build` it offers the build flags, not `--port`. Load the
+script for your shell:
+
+```bash
+source <(verso --completion bash)                            # bash: add this line to ~/.bashrc
+```
+
+```bash
+source <(verso --completion zsh)                             # zsh: add it to ~/.zshrc, after compinit
+```
+
+```bash
+verso --completion fish > ~/.config/fish/completions/verso.fish   # fish
+```
+
+```powershell
+verso --completion powershell | Out-String | Invoke-Expression    # PowerShell: add it to $PROFILE
+```
+
+The script is made by the program from its own flags, so it matches the version you have installed: load it
+again after an upgrade.
 
 ## What verso says
 
