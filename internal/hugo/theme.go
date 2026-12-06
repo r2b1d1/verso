@@ -70,6 +70,14 @@ var themes = map[string]theme{
 			"https://cdn.jsdelivr.net/npm/flexsearch@0.8.143/dist/flexsearch.bundle.min.js",
 			flexSearchSize, flexSearchSHA256, "assets/_mdtap/flexsearch.bundle.min.js",
 		}}, nil, false},
+	// Hudocs fetches the list of its icons from unpkg while building, which
+	// mdtap pins and adds; its styles need Dart Sass.
+	"hudocs": {"862214b69b3d84ba4b974c9989c85d25b873c758",
+		"https://github.com/zkreations/hudocs/archive/862214b69b3d84ba4b974c9989c85d25b873c758.tar.gz",
+		hudocsSize, hudocsSHA256, []extra{{
+			"https://cdn.jsdelivr.net/npm/meteor-icons@4.5.0/exports/icons.json",
+			meteorIconsSize, meteorIconsSHA256, "assets/_mdtap/icons.json",
+		}}, nil, true},
 	// Lotus Docs styles itself with Bootstrap's SCSS, through Hugo modules.
 	"lotusdocs": {"60929ec9a86a8955a4651be8042ebdd013bb53ca",
 		"https://github.com/colinwilson/lotusdocs/archive/60929ec9a86a8955a4651be8042ebdd013bb53ca.tar.gz",

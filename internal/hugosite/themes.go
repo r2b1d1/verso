@@ -85,6 +85,19 @@ var siteThemes = map[string]siteTheme{
 		config:     map[string]any{"cascade": []map[string]any{{"type": "docs"}}},
 		showsTitle: true,
 	},
+	"hudocs": {
+		params: map[string]any{
+			// Nothing that sends a page's address to an AI service, no versions to switch between.
+			"docs_ai":          false,
+			"docs_versions":    false,
+			"docs_pagination":  true,
+			"footer_copyright": "Built by [mdtap](" + ProjectURL + ")",
+		},
+		showsTitle:  true,
+		contentRoot: "docs",
+		sass:        true,
+		patches:     hudocsPatches(),
+	},
 	"lotusdocs": {
 		params: map[string]any{
 			"docs": map[string]any{
@@ -107,6 +120,40 @@ var siteThemes = map[string]siteTheme{
 		sass:        true,
 		patches:     lotusPatches(),
 	},
+}
+
+// hudocsPatches reads the icon list that mdtap pins instead of fetching it,
+// makes the sidebar's links relative so that the site works from any folder, and
+// drops the "edited" date, which would be the build's.
+func hudocsPatches() []patch {
+	return []patch{
+		{[]string{"layouts/_partials/icons-data.html"},
+			"{{- $url := \"https://unpkg.com/meteor-icons@4/exports/icons.json\" -}}\n{{- with resources.GetRemote $url -}}",
+			"{{- with resources.Get \"_mdtap/icons.json\" -}}"},
+		{[]string{"layouts/_partials/sidebar.html"}, `href="{{ .Page.Permalink }}"`, `href="{{ .Page.RelPermalink }}"`},
+		// A section has no page of its own, so its name opens and closes it
+		// instead of being a link.
+		{[]string{"layouts/_partials/sidebar.html"}, `  <a href="{{ .Page.RelPermalink }}" data-name="{{ $title }}"`,
+			`  {{ if .Page.IsSection }}<label for="tree-{{ md5 .Page }}" data-name="{{ $title }}" class="tree-link has-icon{{ if $isSub }} subtree-link{{ end }} level-{{ $level }}-link">{{ $title }}</label>{{ else }}<a href="{{ .Page.RelPermalink }}" data-name="{{ $title }}"`},
+		{[]string{"layouts/_partials/sidebar.html"}, "  </a>\n{{ end }}", "  </a>{{ end }}\n{{ end }}"},
+		// The search files are named in a JSON block, which Hugo's relative links
+		// leave alone: without an address, name them from the page, and not once
+		// for the whole section.
+		{[]string{"layouts/_partials/search.html"}, `{{- partialCached "search-config" (dict "docsContext" $docsContext "page" $) $cacheKey -}}`,
+			`{{- partial "search-config" (dict "docsContext" $docsContext "page" $) -}}`},
+		{[]string{"layouts/_partials/search-config.html"}, `{{- $page := .page -}}`,
+			`{{- $page := .page -}}
+{{- $relative := eq (string site.BaseURL) "/" -}}
+{{- $depth := 0 -}}
+{{- if ne $page.RelPermalink "/" }}{{ $depth = len (split (strings.Trim $page.RelPermalink "/") "/") }}{{ end -}}
+{{- $up := strings.Repeat $depth "../" | default "./" -}}`},
+		{[]string{"layouts/_partials/search-config.html"},
+			`dict "indexUrl" $index.RelPermalink "flexsearchUrl" $flexSearch.RelPermalink "searchUrl" $searchJS.RelPermalink`,
+			`dict "indexUrl" (cond $relative (printf "%s%s" $up (strings.TrimPrefix "/" $index.RelPermalink)) $index.RelPermalink) "flexsearchUrl" (cond $relative (printf "%s%s" $up (strings.TrimPrefix "/" $flexSearch.RelPermalink)) $flexSearch.RelPermalink) "searchUrl" (cond $relative (printf "%s%s" $up (strings.TrimPrefix "/" $searchJS.RelPermalink)) $searchJS.RelPermalink)`},
+		// Dart Sass warns about the theme's Sass features on every build.
+		{[]string{"layouts/_partials/styles.html"}, `| css.Sass |`, `| css.Sass (dict "silenceDeprecations" ` + sassQuiet + `) |`},
+		{[]string{"layouts/_partials/footer.html"}, `<div class="footer-item">{{ i18n "edited" }}: {{ $lastmod }}</div>`, ""},
+	}
 }
 
 // lotusPatches brings Lotus Docs up to the Hugo and Dart Sass that mdtap uses,

@@ -54,10 +54,10 @@ mdtap can change and delete files, so it assumes that other web pages and other 
   repository, refused unless its size and SHA-256 match the values built into mdtap. Only the folders Hugo reads
   and the licence are kept; links and other special files are skipped. The files are checked again, as a whole,
   before each build. A theme's templates run in Hugo, so trust in them is trust in the theme's authors. A file a
-  theme would fetch while building, such as Hextra's FlexSearch, is pinned and downloaded with the theme instead,
+  theme would fetch while building, such as Hextra's FlexSearch or Hudocs's icon list, is pinned and downloaded with the theme instead,
   so that Hugo still fetches nothing. The Hugo modules a theme imports, such as Bootstrap for Lotus Docs, are
   pinned and downloaded with it in the same way.
-- **Dart Sass**, which Lotus Docs needs, is downloaded the same way as Hugo: after asking, one fixed version from
+- **Dart Sass**, which Hudocs and Lotus Docs need, is downloaded the same way as Hugo: after asking, one fixed version from
   its GitHub releases, checked against a built-in size and SHA-256, and checked again before each build. Only
   for such a theme may Hugo run a program, and only `sass`, from that folder, seeing no environment but `PATH`.
 - **Building a site** (`--build`) runs that Hugo on a project mdtap writes in a temporary folder: the theme,

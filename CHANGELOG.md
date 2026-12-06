@@ -10,10 +10,11 @@ All changes that users notice are listed here. Versions follow [semantic version
   order and groups them in sections. It asks before it downloads Hugo the first time. The site goes to a folder
   of the project; `--out`, `--base-url` and `--strict` override where it goes and where it is served, and make
   warnings fail it.
-- Built sites use the Hugo theme Book, Hextra or Lotus Docs, downloaded after asking and checked like Hugo;
+- Built sites use the Hugo theme Book, Hextra, Hudocs or Lotus Docs, downloaded after asking and checked like Hugo;
   `theme` in the site map, the Static site view or `--theme` chooses the theme. Hextra's search engine comes
   with it, pinned too, so builds stay offline. Lotus Docs comes with the Bootstrap modules it imports, and needs
-  Dart Sass for its styles, which mdtap downloads the same way.
+  Dart Sass for its styles, which mdtap downloads the same way. Hudocs also needs Dart Sass, and comes with the
+  icon list it would fetch while building.
 - **Static site** in the menu edits the site map (pages, order, sections, title, theme, address and output
   folder) in place of the open file, and builds the site. Pages and sections are dragged into place, or moved
   with buttons; sections can hold sections, and a file can be listed in several sections. Drafts, which the

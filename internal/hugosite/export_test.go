@@ -541,11 +541,80 @@ func TestFooterCredit(t *testing.T) {
 		if err != nil || !strings.Contains(string(credit), "Built by") || !strings.Contains(string(credit), "site.Params.mdtapURL") {
 			t.Errorf("%s: credit %q %v", theme, credit, err)
 		}
-		// Lotus Docs prints a setting of its own.
+		// Lotus Docs and Hudocs print a setting of their own.
+		want := "Built by [mdtap](" + ProjectURL + ")"
 		if theme == "lotusdocs" {
-			if got := params["footer"].(map[string]any)["copyright"]; got != "Built by [mdtap]("+ProjectURL+")" {
+			if got := params["footer"].(map[string]any)["copyright"]; got != want {
 				t.Errorf("lotusdocs: copyright %v", got)
 			}
 		}
+		if theme == "hudocs" && params["footer_copyright"] != want {
+			t.Errorf("hudocs: copyright %v", params["footer_copyright"])
+		}
+	}
+}
+
+func TestHudocsSettings(t *testing.T) {
+	b, dir, _ := project(t, map[string]string{
+		"site/site.yml": "theme: hudocs\npages:\n  - README.md\n  - section: Guide\n    pages: [a.md]\n",
+		"README.md":     "# Home\n",
+		"a.md":          "# A\n",
+	})
+	params := b.config()["params"].(map[string]any)
+	// Nothing that sends a page's address to an AI service, and one version of the docs.
+	if params["docs_ai"] != false || params["docs_versions"] != false {
+		t.Errorf("params: %v", params)
+	}
+	if !NeedsSass("hudocs") {
+		t.Error("NeedsSass")
+	}
+	// Its pages are in its docs section; the site's own home page is not made.
+	if _, err := os.Stat(filepath.Join(dir, "content", "docs", "_index.md")); err != nil {
+		t.Error(err)
+	}
+
+	// Each patch applies to the files it names, and the icon list is read from the theme.
+	theme := t.TempDir()
+	themeFiles := map[string]string{}
+	for _, p := range siteThemes["hudocs"].patches {
+		for _, file := range p.files {
+			themeFiles[file] += "<x>\n" + p.old + "\n"
+		}
+	}
+	write(t, theme, themeFiles)
+	sum, err := hugo.TreeChecksum(theme)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.opts.Themes = themesDir{theme, sum}
+	out := t.TempDir()
+	if err := b.copyTheme(out); err != nil {
+		t.Fatal(err)
+	}
+	read := func(file string) string {
+		data, err := os.ReadFile(filepath.Join(out, "themes", "hudocs", filepath.FromSlash(file)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(data)
+	}
+	if icons := read("layouts/_partials/icons-data.html"); strings.Contains(icons, "unpkg") || !strings.Contains(icons, `resources.Get "_mdtap/icons.json"`) {
+		t.Errorf("icons: %q", icons)
+	}
+	if bar := read("layouts/_partials/sidebar.html"); strings.Contains(bar, "{{ .Page.Permalink }}") || !strings.Contains(bar, "label for=") {
+		t.Errorf("sidebar: %q", bar)
+	}
+	if search := read("layouts/_partials/search.html"); strings.Contains(search, "partialCached") {
+		t.Errorf("search: %q", search)
+	}
+	if footer := read("layouts/_partials/footer.html"); strings.Contains(footer, "edited") {
+		t.Errorf("footer: %q", footer)
+	}
+	// A patch that no longer applies fails the build.
+	write(t, theme, map[string]string{"layouts/_partials/styles.html": "changed upstream"})
+	sum, _ = hugo.TreeChecksum(theme)
+	b.opts.Themes = themesDir{theme, sum}
+	if err := b.copyTheme(t.TempDir()); err == nil || !strings.Contains(err.Error(), "no longer holds") {
+		t.Errorf("stale patch: %v", err)
 	}
 }

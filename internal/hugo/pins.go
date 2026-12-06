@@ -26,6 +26,15 @@ const (
 	popperSHA256       = "574874b7bbc0b6d6d5b643133b6a4fe4f573c1df7a9666c67ab5298daee7805f"
 )
 
+// Hudocs v2.2.1, from GitHub, and Meteor Icons 4.5.0, the icon list it fetches
+// from unpkg while building, from jsDelivr's copy of its npm package.
+const (
+	hudocsSize        = 877532
+	hudocsSHA256      = "b382db48662e63009b62f395313e27df9cbc0010ea34623820aa27c8b8b49dd4"
+	meteorIconsSize   = 57510
+	meteorIconsSHA256 = "afde42dcd2f33bd33e64598dc7386bf1af6daa1597525aa3cf8d3ed44497cd3c"
+)
+
 // FlexSearch 0.8.143, the search engine Hextra uses, from jsDelivr's copy of
 // its npm package.
 const (

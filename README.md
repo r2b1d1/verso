@@ -253,7 +253,7 @@ mdtap --build ~/notes
 title: My notes                          # optional, default the folder name
 base_url: https://me.github.io/notes/    # optional
 out: site/public                         # optional, a folder of the project, default site/public
-theme: book                              # optional, the Hugo theme: book (default), hextra or lotusdocs
+theme: book                              # optional, the Hugo theme: book (default), hextra, hudocs or lotusdocs
 pages:
   - README.md                            # the first page is the home page
   - guide/setup.md
@@ -288,13 +288,20 @@ pages:
   with a warning. The server only keeps plain SVG drawings, without scripts, event handlers or links to anything
   but the web and pictures.
 - The site uses a Hugo theme: [Book](https://github.com/alex-shpak/hugo-book) (the default),
-  [Hextra](https://github.com/imfing/hextra) or [Lotus Docs](https://github.com/colinwilson/lotusdocs). Choose it in the app, with `theme` in the site
+  [Hextra](https://github.com/imfing/hextra), [Hudocs](https://github.com/zkreations/hudocs) or
+  [Lotus Docs](https://github.com/colinwilson/lotusdocs). Choose it in the app, with `theme` in the site
   map, or with `--theme`. mdtap sets the theme up for the site map's menu and search; it only adds its own
   handling of links and pictures.
 - Hextra shows each page's title above it, so a heading that opens the page is left out. Its sections stay open
   in the side menu, since they have no page of their own, and it shows the site's title without a logo. Its
   search engine, [FlexSearch](https://github.com/nextapps-de/flexsearch), which Hextra would fetch from a CDN on
   every build, is downloaded once with the theme, pinned like it, from jsDelivr.
+- Hudocs also shows each page's title above it, and puts the pages in its documentation menu. Its icon list,
+  which it would fetch from unpkg on every build, is downloaded once with the theme, pinned like it, from
+  jsDelivr, and its styles are built with Dart Sass, downloaded the same way as for Lotus Docs. mdtap adapts a
+  few of its files in each build: so that its menu, links and search work from any folder, so that a section's
+  name opens and closes it, and to leave out the build's date and Sass's deprecation notices. It offers no
+  link that sends a page's address to an AI service.
 - Lotus Docs also shows each page's title above it. Its styles are written in Sass and built with Bootstrap, so
   it comes with the Bootstrap modules it imports, and the first build also asks before downloading
   [Dart Sass](https://github.com/sass/dart-sass) into `.mdtap/dart-sass/<version>`. mdtap adapts a few of its
