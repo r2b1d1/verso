@@ -1,0 +1,21 @@
+{{- /* Browsers give the clipboard API only to secure pages (https, localhost). A site opened from a plain http address, such as one on a local network, has none, so the theme's own copy buttons would do nothing: give them a selection-based stand-in. */ -}}
+<script>
+  (function () {
+    if (navigator.clipboard) return;
+    function writeText(text) {
+      return new Promise(function (resolve, reject) {
+        var area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+        document.body.appendChild(area);
+        area.select();
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        area.remove();
+        if (ok) resolve(); else reject(new Error('copy failed'));
+      });
+    }
+    try { Object.defineProperty(navigator, 'clipboard', { value: { writeText: writeText }, configurable: true }); } catch (e) {}
+  })();
+</script>

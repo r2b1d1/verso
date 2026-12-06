@@ -158,6 +158,8 @@ func hudocsPatches() []patch {
 			`dict "indexUrl" (cond $relative (printf "%s%s" $up (strings.TrimPrefix "/" $index.RelPermalink)) $index.RelPermalink) "flexsearchUrl" (cond $relative (printf "%s%s" $up (strings.TrimPrefix "/" $flexSearch.RelPermalink)) $flexSearch.RelPermalink) "searchUrl" (cond $relative (printf "%s%s" $up (strings.TrimPrefix "/" $searchJS.RelPermalink)) $searchJS.RelPermalink)`},
 		// Dart Sass warns about the theme's Sass features on every build.
 		{[]string{"layouts/_partials/styles.html"}, `| css.Sass |`, `| css.Sass (dict "silenceDeprecations" ` + sassQuiet + `) |`},
+		// Its copy button is only added when the page has a clipboard API.
+		{[]string{"layouts/_partials/scripts.html"}, "{{- $options := dict", `{{ partial "mdtap-clipboard.html" . }}{{- $options := dict`},
 		{[]string{"layouts/_partials/footer.html"}, `<div class="footer-item">{{ i18n "edited" }}: {{ $lastmod }}</div>`, ""},
 	}
 }

@@ -658,3 +658,28 @@ func TestHighlightClasses(t *testing.T) {
 		}
 	}
 }
+
+// Hextra and Hudocs copy with the clipboard API, which a page that is not
+// secure lacks; both get a stand-in before their scripts run.
+func TestClipboardStandIn(t *testing.T) {
+	_, dir, _ := project(t, map[string]string{
+		"site/site.yml": "pages:\n  - README.md\n",
+		"README.md":     "# Home\n",
+	})
+	partials := filepath.Join(dir, "layouts", "_partials")
+	script, err := os.ReadFile(filepath.Join(partials, "mdtap-clipboard.html"))
+	if err != nil || !strings.Contains(string(script), "execCommand") || !strings.Contains(string(script), "if (navigator.clipboard) return") {
+		t.Fatalf("stand-in: %v", err)
+	}
+	hook, err := os.ReadFile(filepath.Join(partials, "custom", "footer.html"))
+	if err != nil || !strings.Contains(string(hook), "mdtap-clipboard.html") {
+		t.Errorf("hextra hook: %q %v", hook, err)
+	}
+	found := false
+	for _, p := range siteThemes["hudocs"].patches {
+		found = found || strings.Contains(p.new, "mdtap-clipboard.html")
+	}
+	if !found {
+		t.Error("no Hudocs patch adds the stand-in")
+	}
+}
