@@ -106,7 +106,7 @@ The release workflow runs the tests on Linux, builds the binaries and publishes 
 
 Release tags sit on commits of their own, off `main`, and each holds a copy of the built web app (a few MB), so
 the repository grows with every release. For that reason `git describe`, and with it `verso --version` of a
-build from `main`, names an old tag such as `v0.1.0-21-g1234abc`; releases print their exact version.
+build from `main`, names an old tag such as `v1.0.0-21-g1234abc`; releases print their exact version.
 The Go and Node.js versions of CI and releases are set in the two workflows; raise them when they stop being supported.
 The oldest versions the README promises (Go and Node.js) are tested once a week by the "Minimum versions" workflow.
 

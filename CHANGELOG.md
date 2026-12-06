@@ -4,8 +4,10 @@ All changes that users notice are listed here. Versions follow [semantic version
 
 ## Unreleased
 
-Nothing is released yet. This lists everything verso does, from the first commit on. The project began under the
-name mdtap and was renamed before its first release; the first release will be 1.0.0.
+## 1.0.0 - 2026-12-06
+
+The first release. This lists everything verso does, from the first commit on. The project began under the
+name mdtap and was renamed before this release.
 
 ### The editor
 
