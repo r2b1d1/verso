@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"crypto/x509"
@@ -15,6 +16,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/r2b1d1/mdtap/internal/hugo"
 )
 
 func TestParse(t *testing.T) {
@@ -32,6 +35,13 @@ func TestParse(t *testing.T) {
 		{[]string{"--pick"}, options{dir: ".", port: 63827, pick: true}},
 		{[]string{"--version"}, options{dir: ".", port: 63827, version: true}},
 		{[]string{"--http", "--public-url", "https://Notes.test/"}, options{dir: ".", port: 63827, plainHTTP: true, publicURL: "https://notes.test"}},
+		{[]string{"--install-hugo"}, options{dir: ".", port: 63827, installHugo: true}},
+		{[]string{"--install-hugo", "--allow-download"}, options{dir: ".", port: 63827, installHugo: true, allowDL: true}},
+		{[]string{"--build", "docs"}, options{dir: "docs", dirGiven: true, port: 63827, build: true}},
+		{[]string{"--build", "--theme", "book"}, options{dir: ".", port: 63827, build: true, theme: "book"}},
+		{[]string{"--build", "--browser", "none"}, options{dir: ".", port: 63827, build: true, browser: "none"}},
+		{[]string{"--build", "--allow-download", "--out", "public", "--strict", "--base-url", "https://me.github.io/docs", "docs"},
+			options{dir: "docs", dirGiven: true, port: 63827, build: true, allowDL: true, out: "public", strict: true, baseURL: "https://me.github.io/docs/"}},
 	}
 	for _, c := range ok {
 		got, err := parse(c.args, io.Discard)
@@ -39,7 +49,10 @@ func TestParse(t *testing.T) {
 			t.Errorf("parse(%q) = %+v, %v", c.args, got, err)
 		}
 	}
-	for _, args := range [][]string{{"a", "b"}, {"--port", "70000"}, {"--port", "-1"}, {"--nope"}, {"a", "--nope"}, {""}, {"--", "a", "--open"}, {"--no-open"}, {"--public-url", "notes.test"}, {"--public-url", "https://notes.test/sub"}} {
+	for _, args := range [][]string{{"a", "b"}, {"--port", "70000"}, {"--port", "-1"}, {"--nope"}, {"a", "--nope"}, {""}, {"--", "a", "--open"}, {"--no-open"}, {"--public-url", "notes.test"}, {"--public-url", "https://notes.test/sub"},
+		{"--allow-download"}, {"--install-hugo", "--open"}, {"--install-hugo", "--port", "1"}, {"--install-hugo", "docs"}, {"--install-hugo", "--build"},
+		{"--build", "--port", "80"}, {"--build", "--open"}, {"--build", "--http"}, {"--out", "x"}, {"--strict"}, {"--base-url", "https://x/"},
+		{"--build", "--base-url", "ftp://x/"}, {"--build", "--theme", "nope"}, {"--theme", "book"}, {"--browser", "none"}, {"--build", "--base-url", "docs/"}, {"--build", "--base-url", "https://u:p@x/"}} {
 		if _, err := parse(args, io.Discard); err == nil {
 			t.Errorf("parse(%q) succeeded", args)
 		}
@@ -221,5 +234,50 @@ func TestPrepareDataDir(t *testing.T) {
 	t.Setenv("USERPROFILE", kept)
 	if _, err := prepareDataDir(); err == nil {
 		t.Error("no error for an unusable home")
+	}
+}
+
+func TestInstallHugoAsksFirst(t *testing.T) {
+	cases := []struct {
+		name        string
+		allow       bool
+		interactive bool
+		answer      string
+		want        error
+	}{
+		{"declined", false, true, "n\n", errDeclined},
+		{"no answer", false, true, "", errDeclined},
+		{"something else", false, true, "sure\n", errDeclined},
+		{"no terminal", false, false, "y\n", nil},
+	}
+	for _, c := range cases {
+		in := hugo.New(t.TempDir())
+		if _, err := in.Plan(); err != nil {
+			t.Skip(err)
+		}
+		var out bytes.Buffer
+		_, err := installHugo(context.Background(), in, c.allow, c.interactive, strings.NewReader(c.answer), &out)
+		if c.want != nil && !errors.Is(err, c.want) || c.want == nil && (err == nil || !strings.Contains(err.Error(), "--allow-download")) {
+			t.Errorf("%s: %v", c.name, err)
+		}
+		if !strings.Contains(out.String(), "github.com/gohugoio/hugo/releases/download/") || !strings.Contains(out.String(), " MB)") {
+			t.Errorf("%s: the download is not described:\n%s", c.name, out.String())
+		}
+		if entries, _ := os.ReadDir(in.Folder()); len(entries) > 0 {
+			t.Errorf("%s: something was downloaded", c.name)
+		}
+	}
+	for answer, want := range map[string]bool{"y\n": true, "YES\n": true, " yes \n": true, "n\n": false, "": false, "yess\n": false} {
+		if agreed(strings.NewReader(answer)) != want {
+			t.Errorf("agreed(%q) != %v", answer, want)
+		}
+	}
+}
+
+func TestFileSize(t *testing.T) {
+	for bytes, want := range map[int64]string{46087: "47 kB", 999_999: "1000 kB", 1_349_243: "1.3 MB", 21_365_731: "21.4 MB"} {
+		if got := fileSize(bytes); got != want {
+			t.Errorf("%d: %q, want %q", bytes, got, want)
+		}
 	}
 }

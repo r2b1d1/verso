@@ -4,6 +4,27 @@ All changes that users notice are listed here. Versions follow [semantic version
 
 ## Unreleased
 
+## 0.8.0 - 2026-12-07
+
+- `--build` writes a static website with Hugo from a site map, `site/site.yml`, which lists the pages in
+  order and groups them in sections. It asks before it downloads Hugo the first time. The site goes to a folder
+  of the project; `--out`, `--base-url` and `--strict` override where it goes and where it is served, and make
+  warnings fail it.
+- Built sites use the Hugo theme Book, Hextra or Lotus Docs, downloaded after asking and checked like Hugo;
+  `theme` in the site map, the Static site view or `--theme` chooses the theme. Hextra's search engine comes
+  with it, pinned too, so builds stay offline. Lotus Docs comes with the Bootstrap modules it imports, and needs
+  Dart Sass for its styles, which mdtap downloads the same way.
+- **Static site** in the menu edits the site map (pages, order, sections, title, theme, address and output
+  folder) in place of the open file, and builds the site. Pages and sections are dragged into place, or moved
+  with buttons; sections can hold sections, and a file can be listed in several sections. It draws the Mermaid
+  and PlantUML diagrams of those pages as SVG pictures, kept in `site/diagrams` so that `--build` shows them
+  too, and asks before downloading Hugo or the theme.
+- `--build` draws the diagrams that have no picture yet with an installed Chrome, Chromium or Edge, headless,
+  so a site builds without the app. `--browser` chooses the program; `--browser none` leaves them as code.
+- `--install-hugo` downloads a fixed version of Hugo, after asking, and checks it against a built-in checksum.
+
+## 0.7.0 - 2026-12-05
+
 - **Refresh files** also reloads the open file when it changed on disk, asking first if you have unsaved changes.
 - The file panel can be resized by dragging its edge or with the arrow keys, and folds into a narrow rail.
   It has its own grey background and keeps its size between visits.

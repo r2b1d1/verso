@@ -1,0 +1,49 @@
+package hugosite
+
+import (
+	"regexp"
+	"strings"
+)
+
+// The same rules as the app (web/src/editor/markdown.js): a YAML (---) or TOML
+// (+++) block at the very start, closed by the same fence or "...", with the
+// blank lines after it.
+var (
+	yamlBlock = regexp.MustCompile(`^---[ \t]*\n((?:[^\n]*\n)*?)(?:---|\.\.\.)[ \t]*(?:\n(?:[ \t]*\n)*|$)`)
+	tomlBlock = regexp.MustCompile(`^\+\+\+[ \t]*\n((?:[^\n]*\n)*?)(?:\+\+\+|\.\.\.)[ \t]*(?:\n(?:[ \t]*\n)*|$)`)
+	// "key:" of YAML, or "key =" and "[table]" of TOML.
+	setting = regexp.MustCompile(`^(?:[\w"'][^:\n]*:(?:[ \t]|$)|[\w."'-]+[ \t]*=|\[)`)
+	draft   = regexp.MustCompile(`(?m)^draft[ \t]*[:=][ \t]*["']?true["']?[ \t]*$`)
+)
+
+// splitFront returns the frontmatter and the rest of the text.
+func splitFront(text string) (front, body string) {
+	m := yamlBlock.FindStringSubmatch(text)
+	if m == nil {
+		m = tomlBlock.FindStringSubmatch(text)
+	}
+	if m == nil {
+		return "", text
+	}
+	whole, inside := m[0], m[1]
+	// A divider at the start of a file looks the same, so a block that begins
+	// with a blank line counts only if its first real line is a setting.
+	if inside != "" && strings.TrimLeft(strings.SplitN(inside, "\n", 2)[0], " \t") == "" {
+		first := ""
+		for line := range strings.SplitSeq(inside, "\n") {
+			if t := strings.TrimSpace(line); t != "" && !strings.HasPrefix(t, "#") {
+				first = line
+				break
+			}
+		}
+		if first == "" || !setting.MatchString(first) {
+			return "", text
+		}
+	}
+	return whole, text[len(whole):]
+}
+
+// isDraft reports whether the frontmatter says "draft: true" (or "draft = true").
+func isDraft(front string) bool {
+	return draft.MatchString(front)
+}

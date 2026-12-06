@@ -12,6 +12,7 @@ import MarkdownView from '@/components/MarkdownView.vue'
 import NewFileDialog from '@/components/NewFileDialog.vue'
 import SignInForm from '@/components/SignInForm.vue'
 import RichEditor from '@/components/RichEditor.vue'
+import SiteView from '@/components/SiteView.vue'
 import { useDocument } from '@/composables/useDocument'
 import { diagramTemplates, setDiagramTheme } from '@/editor/diagrams'
 import { drawAll, download, pdfName } from '@/editor/export'
@@ -189,6 +190,7 @@ async function trySave() {
 
 async function openFile(path, closeNav) {
   closeNav?.(false)
+  siteOpen.value = false
   if (path === doc.path || doc.saving)
     return
   if (dirty.value) {
@@ -297,6 +299,19 @@ async function exportPdf() {
   }
 }
 
+// The static site replaces the document in the main area until closed; it
+// stays mounted once opened, so changes not saved yet survive closing it.
+const siteOpen = ref(false)
+const siteUsed = ref(false)
+
+function showSite(show) {
+  siteOpen.value = show
+  if (show) {
+    siteUsed.value = true
+    historyOpen.value = false
+  }
+}
+
 const historyOpen = ref(false)
 
 // Without a file there is nothing to show the history of.
@@ -309,8 +324,9 @@ const menu = computed(() => [
   { title: 'New file', color: 'success', icon: 'mdi-file-plus-outline', disabled: !tree.value, run: askNewFile },
   ...doc.path ? [{ title: 'Delete file', color: 'error', icon: 'mdi-delete-outline', disabled: doc.saving, run: deleteFile }] : [],
   { title: 'Refresh files', color: 'info', icon: 'mdi-refresh', disabled: loading.value, run: refresh },
-  ...doc.path && tree.value?.history ? [{ title: historyOpen.value ? 'Hide history' : 'File history', color: 'primary', icon: 'mdi-history', run: () => { historyOpen.value = !historyOpen.value } }] : [],
+  ...doc.path && tree.value?.history ? [{ title: historyOpen.value ? 'Hide history' : 'File history', color: 'primary', icon: 'mdi-history', run: () => { historyOpen.value = !historyOpen.value; siteOpen.value = false } }] : [],
   ...doc.path ? [{ title: 'Export as PDF', color: 'warning', icon: 'mdi-file-pdf-box', disabled: exporting.value, run: exportPdf }] : [],
+  { title: siteOpen.value ? 'Hide static site' : 'Static site', color: 'info', icon: 'mdi-web', disabled: !tree.value, run: () => showSite(!siteOpen.value) },
   {
     title: isDark.value ? 'Use light theme' : 'Use dark theme',
     color: 'secondary',
@@ -473,7 +489,7 @@ onBeforeUnmount(() => {
           <VSpacer />
           <!-- The update listener makes the toggle follow doc.mode only. -->
           <VBtnToggle
-            v-if="doc.editing && !diagramKind && !historyOpen"
+            v-if="doc.editing && !diagramKind && !historyOpen && !siteOpen"
             :model-value="doc.mode"
             density="compact"
             variant="outlined"
@@ -496,7 +512,7 @@ onBeforeUnmount(() => {
             </VBtn>
           </VBtnToggle>
           <IconButton
-            v-if="(doc.editing || dirty) && !historyOpen"
+            v-if="(doc.editing || dirty) && !historyOpen && !siteOpen"
             label="Save (Ctrl+S)"
             icon="mdi-content-save-outline"
             :disabled="!dirty || doc.saving"
@@ -505,7 +521,7 @@ onBeforeUnmount(() => {
             @click="trySave"
           />
           <IconButton
-            v-if="doc.editing && !historyOpen"
+            v-if="doc.editing && !historyOpen && !siteOpen"
             label="View"
             icon="mdi-eye-outline"
             :disabled="doc.saving"
@@ -513,7 +529,7 @@ onBeforeUnmount(() => {
             @click="view"
           />
           <VBtn
-            v-else-if="doc.path && !historyOpen"
+            v-else-if="doc.path && !historyOpen && !siteOpen"
             size="small"
             prepend-icon="mdi-pencil-outline"
             class="flex-shrink-0"
@@ -552,80 +568,90 @@ onBeforeUnmount(() => {
         </div>
       </template>
 
-      <p
-        v-if="!doc.path"
-        class="text-center text-medium-emphasis mt-16"
-      >
-        Choose a file to start editing.
-      </p>
-      <HistoryView
-        v-else-if="historyOpen"
-        :path="doc.path"
-        @close="historyOpen = false"
+      <SiteView
+        v-if="siteUsed"
+        v-show="siteOpen"
+        :open="siteOpen"
+        :nodes="tree?.children ?? []"
+        @close="siteOpen = false"
+        @built="loadTree"
       />
-      <VCard v-else-if="!doc.editing">
-        <DiagramView
-          v-if="diagramKind"
-          :key="doc.path"
-          :content="doc.draft"
-          :kind="diagramKind"
-          :path="doc.path"
-        />
-        <MarkdownView
-          v-else
-          :content="doc.draft"
-          :doc-path="doc.path"
-          @open="openFile"
-        />
-      </VCard>
-      <template v-else>
-        <VAlert
-          v-if="doc.loss && doc.mode === 'source'"
-          type="info"
-          variant="tonal"
-          class="mb-4"
-          :text="`Opened as source text to protect this file. ${lossText[doc.loss]}`"
-        />
-        <VAlert
-          v-if="doc.front && doc.mode === 'rich'"
-          type="info"
-          variant="tonal"
-          density="compact"
-          class="mb-4"
-          text="This file has frontmatter. It is kept as it is; switch to Source to edit it."
-        />
-        <VCard class="editor-card">
-          <RichEditor
-            v-if="doc.mode === 'rich'"
-            :key="doc.revision"
-            ref="richEditor"
-            :content="richBody"
-            :doc-path="doc.path"
-            @dirty="doc.richDirty = $event"
-          />
-          <textarea
-            v-else
-            v-model="doc.draft"
-            class="source-editor"
-            :class="{ 'source-editor-diagram': diagramKind }"
-            :aria-label="diagramKind ? 'Diagram source' : 'Markdown source'"
-            :placeholder="example"
-            spellcheck="false"
-          />
-        </VCard>
-        <VCard
-          v-if="diagramKind"
-          class="mt-4"
+      <div v-show="!siteOpen">
+        <p
+          v-if="!doc.path"
+          class="text-center text-medium-emphasis mt-16"
         >
+          Choose a file to start editing.
+        </p>
+        <HistoryView
+          v-else-if="historyOpen"
+          :path="doc.path"
+          @close="historyOpen = false"
+        />
+        <VCard v-else-if="!doc.editing">
           <DiagramView
+            v-if="diagramKind"
             :key="doc.path"
             :content="doc.draft"
             :kind="diagramKind"
             :path="doc.path"
-            live
+          />
+          <MarkdownView
+            v-else
+            :content="doc.draft"
+            :doc-path="doc.path"
+            @open="openFile"
           />
         </VCard>
-      </template>
+        <template v-else>
+          <VAlert
+            v-if="doc.loss && doc.mode === 'source'"
+            type="info"
+            variant="tonal"
+            class="mb-4"
+            :text="`Opened as source text to protect this file. ${lossText[doc.loss]}`"
+          />
+          <VAlert
+            v-if="doc.front && doc.mode === 'rich'"
+            type="info"
+            variant="tonal"
+            density="compact"
+            class="mb-4"
+            text="This file has frontmatter. It is kept as it is; switch to Source to edit it."
+          />
+          <VCard class="editor-card">
+            <RichEditor
+              v-if="doc.mode === 'rich'"
+              :key="doc.revision"
+              ref="richEditor"
+              :content="richBody"
+              :doc-path="doc.path"
+              @dirty="doc.richDirty = $event"
+            />
+            <textarea
+              v-else
+              v-model="doc.draft"
+              class="source-editor"
+              :class="{ 'source-editor-diagram': diagramKind }"
+              :aria-label="diagramKind ? 'Diagram source' : 'Markdown source'"
+              :placeholder="example"
+              spellcheck="false"
+            />
+          </VCard>
+          <VCard
+            v-if="diagramKind"
+            class="mt-4"
+          >
+            <DiagramView
+              :key="doc.path"
+              :content="doc.draft"
+              :kind="diagramKind"
+              :path="doc.path"
+              live
+            />
+          </VCard>
+        </template>
+      </div>
     </VerticalNavLayout>
 
     <VDialog

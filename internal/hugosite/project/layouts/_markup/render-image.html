@@ -1,0 +1,22 @@
+{{- /* Pictures of the folder are published; diagram files show as the picture the app drew, else as code. Pictures from elsewhere keep only their description. */ -}}
+{{- $dest := .Destination -}}
+{{- $u := urls.Parse $dest -}}
+{{- $src := .Page.Params.mdtap.source | default "" -}}
+{{- $local := "" -}}
+{{- if not (or $u.Scheme (hasPrefix $dest "//")) }}{{ $local = partial "local.html" (dict "doc" $src "path" $u.Path) }}{{ end -}}
+{{- $ext := lower (path.Ext $local) -}}
+{{- $res := and $local (resources.Get $local) -}}
+{{- if eq $local "" -}}
+  {{- warnf "%s: picture %q is outside the folder; only its description is kept" $src $dest -}}
+  {{- .Text -}}
+{{- else if not $res -}}
+  {{- warnf "%s: picture %q is missing; only its description is kept" $src $dest -}}
+  {{- .Text -}}
+{{- else if in (slice ".mmd" ".mermaid" ".puml" ".plantuml") $ext -}}
+  {{- $kind := cond (in (slice ".mmd" ".mermaid") $ext) "mermaid" "plantuml" -}}
+  {{- partial "drawing.html" (dict "kind" $kind "source" $res.Content "page" .Page "block" .IsBlock) -}}
+{{- else if .IsBlock -}}
+<p><img src="{{ $res.RelPermalink }}" alt="{{ .PlainText }}"{{ with .Title }} title="{{ . }}"{{ end }}></p>
+{{- else -}}
+<img src="{{ $res.RelPermalink }}" alt="{{ .PlainText }}"{{ with .Title }} title="{{ . }}"{{ end }}>
+{{- end -}}

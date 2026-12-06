@@ -47,6 +47,37 @@ mdtap can change and delete files, so it assumes that other web pages and other 
 - **File history runs `git`.** Only to read: `log` and `cat-file`, started without a shell, with a time limit, a
   size limit, and commit ids checked to be full hexadecimal names. A repository that someone else made can still
   hold settings you do not expect; open folders you trust, as with any git tool.
+- **Downloading Hugo** (`--install-hugo`) runs a program from the Hugo project. mdtap asks first, takes one fixed
+  version from Hugo's GitHub releases only, refuses an archive whose size or SHA-256 differs from the values built
+  into mdtap, and checks the program again before running it. Trust in it is trust in the Hugo project.
+- **Hugo themes** are downloaded the same way: after asking, one fixed version per theme from its GitHub
+  repository, refused unless its size and SHA-256 match the values built into mdtap. Only the folders Hugo reads
+  and the licence are kept; links and other special files are skipped. The files are checked again, as a whole,
+  before each build. A theme's templates run in Hugo, so trust in them is trust in the theme's authors. A file a
+  theme would fetch while building, such as Hextra's FlexSearch, is pinned and downloaded with the theme instead,
+  so that Hugo still fetches nothing. The Hugo modules a theme imports, such as Bootstrap for Lotus Docs, are
+  pinned and downloaded with it in the same way.
+- **Dart Sass**, which Lotus Docs needs, is downloaded the same way as Hugo: after asking, one fixed version from
+  its GitHub releases, checked against a built-in size and SHA-256, and checked again before each build. Only
+  for such a theme may Hugo run a program, and only `sass`, from that folder, seeing no environment but `PATH`.
+- **Building a site** (`--build`) runs that Hugo on a project mdtap writes in a temporary folder: the theme,
+  mdtap's link and picture hooks, the pages without their frontmatter, and Hugo shortcodes made literal, so that a page cannot call Hugo's
+  functions. Hugo's configuration forbids running other programs (but Dart Sass for a theme that needs it), reading environment variables and fetching from
+  the network. Only pages listed in the site map and the pictures they use are published, never a linked SVG.
+  The output folder must be new, empty or made by mdtap (it is replaced on each build), and must not be the
+  project or contain it.
+- **Drawing diagrams for `--build`** runs an installed Chrome, Chromium or Edge, headless, with a new profile
+  removed after, and its sandbox left on. It opens one page of mdtap's, served on 127.0.0.1 for that build only,
+  signed in with a one-time code: that server can only list the diagrams of the saved site map, read what
+  PlantUML diagrams include, save their pictures (checked as below) and take the page's report. It cannot read,
+  write or delete other files, or build. The page's policy allows connections to that server only, and the
+  browser is given a proxy that does not exist and a name resolver that finds nothing, so it cannot reach
+  other hosts. It starts only when a diagram has no picture yet, and is stopped after 5 minutes at most.
+- **The Static site view** saves the site map and diagram pictures only in the `site` folder of the project,
+  refusing links in the way. A picture is kept only for a diagram that the site map's pages show, and only if it
+  is a plain SVG drawing: no scripts, event handlers, embedded documents or links other than to the web and
+  pictures. Building from the app downloads Hugo or a theme only after you agree in the app, and only one
+  build runs at a time.
 - **Deleting is permanent.**
 - **Saving replaces the file.** Permissions and, where allowed, owner are kept; hard links, access control lists
   and extended attributes are lost. A change made by another program in the instant of replacing can still be

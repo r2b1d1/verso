@@ -9,9 +9,11 @@ import (
 	"log"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/r2b1d1/mdtap/internal/history"
+	"github.com/r2b1d1/mdtap/internal/hugo"
 	"github.com/r2b1d1/mdtap/internal/workspace"
 )
 
@@ -26,6 +28,23 @@ type Config struct {
 	Origin       string        // the address browsers use, as ParseOrigin returns it
 	Port         string        // the port listened on, which keeps cookie names apart
 	RemoteImages bool
+	DataDir      string // mdtap's own folder, where Hugo and themes are kept; "" turns the static site option off
+	// Drawn makes a drawing server: what "mdtap --build" opens in a headless
+	// browser to draw the site's diagrams. It can only read the diagrams of
+	// the saved site map and what they include, and save their pictures; it
+	// is called once, with what the page reports.
+	Drawn func(DrawReport)
+}
+
+// DrawReport is what the drawing page reports at the end.
+type DrawReport struct {
+	Drawn  int `json:"drawn"`
+	Failed []struct {
+		Kind   string `json:"kind"`
+		Path   string `json:"path"`
+		Reason string `json:"reason"`
+	} `json:"failed"`
+	Error string `json:"error"` // why it could not draw at all
 }
 
 // Server handles the API and the web UI.
@@ -39,6 +58,10 @@ type Server struct {
 	auth         *auth
 	exporting    chan struct{} // holds one while a PDF is made
 	exportTime   time.Duration
+	installer    *hugo.Installer // nil without a data folder
+	building     chan struct{}   // holds one while a site is built
+	drawn        func(DrawReport)
+	reported     sync.Once
 }
 
 // New returns a server with a fresh launch code and session.
@@ -48,7 +71,13 @@ func New(c Config) (*Server, error) {
 		return nil, err
 	}
 	scheme, host, _ := strings.Cut(origin, "://")
+	var installer *hugo.Installer
+	if c.DataDir != "" {
+		installer = hugo.New(c.DataDir)
+	}
 	return &Server{
+		installer:    installer,
+		building:     make(chan struct{}, 1),
 		ws:           c.Workspace,
 		repo:         c.History,
 		ui:           c.UI,
@@ -58,18 +87,37 @@ func New(c Config) (*Server, error) {
 		auth:         newAuth("mdtap_"+c.Port, scheme == "https"),
 		exporting:    make(chan struct{}, 1),
 		exportTime:   exportTime,
+		drawn:        c.Drawn,
 	}, nil
 }
 
 // LaunchURL is the one-time address that signs a browser in.
 func (s *Server) LaunchURL() string {
-	return s.origin + "/#code=" + s.auth.launchCode()
+	return s.LaunchURLAt("/")
+}
+
+// LaunchURLAt is the one-time address that signs a browser in on the page at path.
+func (s *Server) LaunchURLAt(path string) string {
+	return s.origin + path + "#code=" + s.auth.launchCode()
 }
 
 // Handler returns the whole site.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/session", s.session)
+	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
+		fail(w, http.StatusNotFound, "not_found")
+	})
+	mux.Handle("/", s.uiHandler())
+	if s.drawn != nil {
+		// Only what drawing the diagrams needs: nothing writes a file of the
+		// project, the pictures of site/diagrams aside.
+		mux.HandleFunc("GET /api/include", s.authed(s.include))
+		mux.HandleFunc("GET /api/site/diagrams", s.authed(s.drawings))
+		mux.HandleFunc("PUT /api/site/diagram", s.authed(s.saveDrawing))
+		mux.HandleFunc("POST /api/site/drawn", s.authed(s.reportDrawn))
+		return s.guard(mux)
+	}
 	mux.HandleFunc("GET /api/tree", s.authed(s.tree))
 	mux.HandleFunc("GET /api/file", s.authed(s.readFile))
 	mux.HandleFunc("PUT /api/file", s.authed(s.saveFile))
@@ -80,11 +128,22 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/history", s.authed(s.history))
 	mux.HandleFunc("GET /api/history/version", s.authed(s.historyVersion))
 	mux.HandleFunc("POST /api/pdf", s.authed(s.exportPDF))
-	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
-		fail(w, http.StatusNotFound, "not_found")
-	})
-	mux.Handle("/", s.uiHandler())
+	mux.HandleFunc("GET /api/site", s.authed(s.siteMap))
+	mux.HandleFunc("PUT /api/site", s.authed(s.saveSiteMap))
+	mux.HandleFunc("GET /api/site/diagrams", s.authed(s.drawings))
+	mux.HandleFunc("PUT /api/site/diagram", s.authed(s.saveDrawing))
+	mux.HandleFunc("POST /api/site/build", s.authed(s.buildSite))
 	return s.guard(mux)
+}
+
+// reportDrawn passes on, once, what the drawing page reports.
+func (s *Server) reportDrawn(w http.ResponseWriter, r *http.Request) {
+	var in DrawReport
+	if !decode(w, r, 1<<20, &in) {
+		return
+	}
+	s.reported.Do(func() { s.drawn(in) })
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (s *Server) session(w http.ResponseWriter, r *http.Request) {

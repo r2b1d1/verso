@@ -115,10 +115,15 @@ function goEntries() {
     if (!body)
       throw new Error(`${path} has no license file`)
 
+    let license = /^(golang\.org\/x\/|github\.com\/pkg\/)/.test(path) && /Redistribution/.test(body) ? (/Neither the name/.test(body) ? 'BSD-3-Clause' : 'BSD-2-Clause') : spdx(body)
+    // A NOTICE can say that some files keep another license, as go-yaml's libyaml port does.
+    if (/covered by their original MIT license/.test(body) && !license.includes('MIT'))
+      license += ' AND MIT'
+
     return {
       name: path,
       version,
-      license: /^(golang\.org\/x\/|github\.com\/pkg\/)/.test(path) && /Redistribution/.test(body) ? (/Neither the name/.test(body) ? 'BSD-3-Clause' : 'BSD-2-Clause') : spdx(body),
+      license,
       source: `https://pkg.go.dev/${path}`,
       texts: [body],
     }

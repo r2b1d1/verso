@@ -1,0 +1,40 @@
+{{- /* Links between documents point to their pages; links to pictures publish them (not SVG: opened on its own, it could run scripts). Anything else that is local keeps only its text, with a warning. */ -}}
+{{- $href := "" -}}
+{{- $ok := true -}}
+{{- $dest := .Destination -}}
+{{- $u := urls.Parse $dest -}}
+{{- $src := .Page.Params.mdtap.source | default "" -}}
+{{- $frag := cond (ne $u.Fragment "") (printf "#%s" (strings.TrimPrefix "user-content-" $u.Fragment)) "" -}}
+{{- if or (eq $dest "") $u.Scheme (hasPrefix $dest "//") -}}
+  {{- $href = $dest -}}
+{{- else if hasPrefix $dest "#" -}}
+  {{- $href = $frag -}}
+{{- else -}}
+  {{- $local := partial "local.html" (dict "doc" $src "path" $u.Path) -}}
+  {{- $table := hugo.Data.mdtap -}}
+  {{- $target := "" -}}
+  {{- if eq $local "" -}}
+    {{- warnf "%s: link to %q leaves the folder; only its text is kept" $src $dest -}}{{- $ok = false -}}
+  {{- else if index $table.pages $local -}}{{- $target = index $table.pages $local -}}
+  {{- else if index $table.urls $local -}}{{- $target = index $table.urls $local -}}
+  {{- end -}}
+  {{- if $target -}}
+    {{- with site.GetPage $target }}{{ $href = printf "%s%s" .RelPermalink $frag }}{{ end -}}
+  {{- else if and $ok (in (slice ".png" ".jpg" ".jpeg" ".gif" ".webp") (lower (path.Ext $local))) (resources.Get $local) -}}
+    {{- $href = (resources.Get $local).RelPermalink -}}
+  {{- else if $ok -}}
+    {{- $ok = false -}}
+    {{- if index $table.drafts $local -}}
+      {{- warnf "%s: link to %q: that page is not published; only its text is kept" $src $dest -}}
+    {{- else if eq (lower (path.Ext $local)) ".md" -}}
+      {{- warnf "%s: broken link to %q; only its text is kept" $src $dest -}}
+    {{- else -}}
+      {{- warnf "%s: link to %q: only pages and pictures are published; only its text is kept" $src $dest -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if $ok -}}
+<a href="{{ $href }}"{{ with .Title }} title="{{ . }}"{{ end }}{{ if $u.Scheme }} rel="noopener"{{ end }}>{{ .Text }}</a>
+{{- else -}}
+{{ .Text }}
+{{- end -}}

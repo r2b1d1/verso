@@ -1,0 +1,7 @@
+{{- /* The folder path that a link in the document at .doc points to, as the app resolves it (web/src/editor/paths.js), or "" outside the folder. */ -}}
+{{- $p := .path -}}
+{{- $joined := "" -}}
+{{- if hasPrefix $p "/" }}{{ $joined = path.Clean (printf ".%s" $p) }}{{ else }}{{ $joined = path.Join (path.Dir .doc) $p }}{{ end -}}
+{{- $joined = path.Clean $joined -}}
+{{- if or (eq $joined ".") (eq $joined "..") (hasPrefix $joined "../") (hasPrefix $joined "/") }}{{ $joined = "" }}{{ end -}}
+{{- return $joined -}}

@@ -2,6 +2,8 @@
 package main
 
 import (
+	"bufio"
+	"cmp"
 	"context"
 	"crypto/tls"
 	"errors"
@@ -15,6 +17,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime/debug"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -22,10 +25,13 @@ import (
 
 	"github.com/r2b1d1/mdtap/internal/certificate"
 	"github.com/r2b1d1/mdtap/internal/history"
+	"github.com/r2b1d1/mdtap/internal/hugo"
+	"github.com/r2b1d1/mdtap/internal/hugosite"
 	"github.com/r2b1d1/mdtap/internal/picker"
 	"github.com/r2b1d1/mdtap/internal/server"
 	"github.com/r2b1d1/mdtap/internal/workspace"
 	"github.com/r2b1d1/mdtap/web"
+	"golang.org/x/term"
 )
 
 // version is set by the Makefile.
@@ -62,14 +68,29 @@ type options struct {
 	dataDir      string // mdtap's own folder, for its key; not a flag
 	remoteImages bool
 	version      bool
+	installHugo  bool   // download Hugo, after asking, and exit
+	allowDL      bool   // agree to downloads without asking, for scripts
+	build        bool   // write a static site with Hugo instead of serving
+	out          string // where --build writes
+	baseURL      string // where the built site is served, or empty
+	strict       bool   // --build fails on warnings
+	theme        string // the Hugo theme, or empty for the site map's
+	browser      string // draws the diagrams for --build: a program, "none", or empty to find one
 }
 
 const usage = `Usage: mdtap [flags] [directory]
+       mdtap --build [--theme name] [--out folder] [--base-url URL] [--strict] [--browser program] [--allow-download] [directory]
+       mdtap --install-hugo [--allow-download]
 
 Edit the markdown files of a directory (default: the current one) in the browser.
 Open the printed address, or use --open. mdtap serves HTTPS with a certificate it
 signs itself, so the browser warns on the first visit. On Windows, starting mdtap by double
 click opens the browser, and asks for a folder when none is given.
+
+With --build, mdtap writes a static website of the directory with Hugo instead,
+for GitHub Pages or any web server, from the site map in site/site.yml. It
+asks before downloading Hugo the first time. Diagrams that have no picture in
+site/diagrams yet are drawn with an installed Chrome, Chromium or Edge, headless.
 
 Flags:
 `
@@ -85,6 +106,14 @@ func parse(args []string, output io.Writer) (options, error) {
 	fs.StringVar(&o.publicURL, "public-url", "", "the `address` a reverse proxy serves mdtap at, such as https://notes.example.com")
 	fs.BoolVar(&o.remoteImages, "remote-images", false, "load images from the internet")
 	fs.BoolVar(&o.version, "version", false, "print the version")
+	fs.BoolVar(&o.installHugo, "install-hugo", false, "download Hugo "+hugo.Version+" for building sites, after asking, and exit")
+	fs.BoolVar(&o.allowDL, "allow-download", false, "with --build or --install-hugo: download Hugo without asking, for scripts")
+	fs.BoolVar(&o.build, "build", false, "write a static website of the directory with Hugo and exit")
+	fs.StringVar(&o.out, "out", "", "with --build: the `folder` to write the site to (default: the site map's, in the directory)")
+	fs.StringVar(&o.baseURL, "base-url", "", "with --build: the `address` the site is served at, such as https://example.github.io/docs/")
+	fs.BoolVar(&o.strict, "strict", false, "with --build: fail when there are warnings")
+	fs.StringVar(&o.browser, "browser", "", "with --build: the `program` that draws diagrams, a Chrome, Chromium or Edge, or none (default: the first one installed)")
+	fs.StringVar(&o.theme, "theme", "", "with --build: the Hugo `theme`, one of "+strings.Join(hugosite.ThemeNames(), ", ")+" (default: the site map's, else "+hugosite.DefaultTheme+")")
 	fs.Usage = func() {
 		fmt.Fprint(output, usage)
 		fs.PrintDefaults()
@@ -109,7 +138,11 @@ func parse(args []string, output io.Writer) (options, error) {
 		args = rest[1:]
 	}
 
-	fs.Visit(func(f *flag.Flag) { o.openGiven = o.openGiven || f.Name == "open" })
+	var given []string
+	fs.Visit(func(f *flag.Flag) {
+		o.openGiven = o.openGiven || f.Name == "open"
+		given = append(given, f.Name)
+	})
 
 	var err error
 	switch {
@@ -122,6 +155,15 @@ func parse(args []string, output io.Writer) (options, error) {
 	case len(dirs) == 1:
 		o.dir, o.dirGiven = dirs[0], true
 	}
+	if err == nil {
+		err = checkMode(o, given, len(dirs))
+	}
+	if err == nil && o.theme != "" && !slices.Contains(hugosite.ThemeNames(), o.theme) {
+		err = fmt.Errorf("unknown theme %q: choose one of %s", o.theme, strings.Join(hugosite.ThemeNames(), ", "))
+	}
+	if err == nil && o.baseURL != "" {
+		o.baseURL, err = hugosite.ParseBaseURL(o.baseURL)
+	}
 	if err == nil && o.publicURL != "" {
 		o.publicURL, err = server.ParseOrigin(o.publicURL)
 	}
@@ -129,6 +171,190 @@ func parse(args []string, output io.Writer) (options, error) {
 		fmt.Fprintln(output, "mdtap:", err)
 	}
 	return o, err
+}
+
+// serverFlags and buildFlags belong to one mode each.
+var (
+	serverFlags = []string{"pick", "port", "open", "http", "public-url", "remote-images"}
+	buildFlags  = []string{"out", "base-url", "strict", "theme", "browser"}
+)
+
+// checkMode refuses flags that would silently do nothing.
+func checkMode(o options, given []string, dirs int) error {
+	if o.installHugo {
+		for _, name := range given {
+			if name != "install-hugo" && name != "allow-download" {
+				return fmt.Errorf("--%s cannot be used with --install-hugo", name)
+			}
+		}
+		if dirs > 0 {
+			return errors.New("--install-hugo takes no directory")
+		}
+		return nil
+	}
+	for _, name := range given {
+		switch {
+		case o.build && slices.Contains(serverFlags, name):
+			return fmt.Errorf("--%s cannot be used with --build", name)
+		case !o.build && slices.Contains(buildFlags, name):
+			return fmt.Errorf("--%s needs --build", name)
+		case !o.build && name == "allow-download":
+			return errors.New("--allow-download needs --build or --install-hugo")
+		}
+	}
+	return nil
+}
+
+// errDeclined ends an install that the user did not agree to.
+var errDeclined = errors.New("Hugo was not downloaded")
+
+// askDownload says what would be downloaded and asks the user to agree,
+// unless allow says so already. Without a terminal it refuses.
+func askDownload(what string, plan []hugo.Download, allow, interactive bool, stdin io.Reader, stdout io.Writer) error {
+	fmt.Fprintf(stdout, "mdtap needs %s to build sites with Hugo. It would download\n", what)
+	for _, d := range plan {
+		fmt.Fprintf(stdout, "  %s (%s)\n  from %s\n  into %s\n", d.File, fileSize(d.Size), d.URL, d.Folder)
+	}
+	if len(plan) == 1 {
+		fmt.Fprintln(stdout, "The file is checked against the checksum built into mdtap before it is used.")
+	} else {
+		fmt.Fprintln(stdout, "Each file is checked against the checksum built into mdtap before it is used.")
+	}
+	switch {
+	case allow:
+	case !interactive:
+		return errors.New("not downloading without asking: run in a terminal, or add --allow-download")
+	default:
+		fmt.Fprint(stdout, "Download it? [y/N] ")
+		if !agreed(stdin) {
+			return errDeclined
+		}
+	}
+	fmt.Fprintln(stdout, "Downloading…")
+	return nil
+}
+
+// fileSize says how large a download is, in kB below a megabyte.
+func fileSize(bytes int64) string {
+	if bytes < 1e6 {
+		return fmt.Sprintf("%d kB", (bytes+999)/1000)
+	}
+	return fmt.Sprintf("%.1f MB", float64(bytes)/1e6)
+}
+
+// installHugo downloads Hugo once the user agrees, or finds the one already
+// downloaded, and shows that it runs.
+func installHugo(ctx context.Context, in *hugo.Installer, allow, interactive bool, stdin io.Reader, stdout io.Writer) (string, error) {
+	program, err := in.Find()
+	if errors.Is(err, hugo.ErrNotInstalled) {
+		plan, perr := in.Plan()
+		if perr != nil {
+			return "", perr
+		}
+		if err := askDownload("Hugo "+hugo.Version, []hugo.Download{plan}, allow, interactive, stdin, stdout); err != nil {
+			return "", err
+		}
+		program, err = in.Install(ctx)
+	}
+	if err != nil {
+		return "", err
+	}
+	line, err := hugo.Check(ctx, program)
+	if err != nil {
+		return "", err
+	}
+	fmt.Fprintf(stdout, "Hugo is ready: %s\n  %s\n", program, line)
+	return program, nil
+}
+
+// installTheme downloads a Hugo theme once the user agrees, unless it is
+// downloaded already.
+func installTheme(ctx context.Context, in *hugo.Installer, name string, allow, interactive bool, stdin io.Reader, stdout io.Writer) error {
+	_, _, err := in.FindTheme(name)
+	if !errors.Is(err, hugo.ErrNotInstalled) {
+		return err
+	}
+	plan, err := in.PlanTheme(name)
+	if err != nil {
+		return err
+	}
+	if err := askDownload("the Hugo theme "+name, plan, allow, interactive, stdin, stdout); err != nil {
+		return err
+	}
+	_, err = in.InstallTheme(ctx, name)
+	return err
+}
+
+// installSass downloads Dart Sass, which theme needs, once the user agrees,
+// unless it is downloaded already, and returns its folder.
+func installSass(ctx context.Context, in *hugo.Installer, theme string, allow, interactive bool, stdin io.Reader, stdout io.Writer) (string, error) {
+	dir, err := in.FindSass()
+	if !errors.Is(err, hugo.ErrNotInstalled) {
+		return dir, err
+	}
+	plan, err := in.PlanSass()
+	if err != nil {
+		return "", err
+	}
+	if err := askDownload("Dart Sass "+hugo.SassVersion+" for the theme "+theme, []hugo.Download{plan}, allow, interactive, stdin, stdout); err != nil {
+		return "", err
+	}
+	return in.InstallSass(ctx)
+}
+
+// agreed reads one answer; only "y" or "yes" agrees.
+func agreed(stdin io.Reader) bool {
+	line, _ := bufio.NewReader(io.LimitReader(stdin, 256)).ReadString('\n')
+	answer := strings.ToLower(strings.TrimSpace(line))
+	return answer == "y" || answer == "yes"
+}
+
+// isTerminal reports whether f is a terminal a person can answer in; a
+// device such as /dev/null is not.
+func isTerminal(f *os.File) bool {
+	return term.IsTerminal(int(f.Fd()))
+}
+
+// build writes the static site with Hugo, downloading Hugo first if the user agrees.
+func build(ctx context.Context, o options, in *hugo.Installer, interactive bool, stdin io.Reader, stdout, stderr io.Writer) error {
+	ws, err := workspace.Open(o.dir)
+	if err != nil {
+		return err
+	}
+	defer ws.Close()
+	m, err := hugosite.ReadSiteMap(ws)
+	if err != nil {
+		return err
+	}
+	theme := cmp.Or(o.theme, m.Theme, hugosite.DefaultTheme)
+	program, err := in.Find()
+	if errors.Is(err, hugo.ErrNotInstalled) {
+		program, err = installHugo(ctx, in, o.allowDL, interactive, stdin, stdout)
+	}
+	if err != nil {
+		return err
+	}
+	if err := installTheme(ctx, in, theme, o.allowDL, interactive, stdin, stdout); err != nil {
+		return err
+	}
+	var sass string
+	if hugosite.NeedsSass(theme) {
+		if sass, err = installSass(ctx, in, theme, o.allowDL, interactive, stdin, stdout); err != nil {
+			return err
+		}
+	}
+	if err := drawDiagrams(ctx, ws, m, o.browser, stderr); err != nil {
+		return err
+	}
+	err = hugosite.Build(ctx, ws, m, hugosite.Options{
+		Hugo: program, Theme: theme, Themes: in, Sass: sass, Out: o.out, BaseURL: o.baseURL, Strict: o.strict, Warn: stderr,
+	})
+	if err != nil {
+		return err
+	}
+	out, _ := filepath.Abs(hugosite.OutFolder(ws, m, o.out))
+	fmt.Fprintf(stdout, "Built the site of %s in %s\n", ws.Dir(), out)
+	return nil
 }
 
 // run serves until ctx is cancelled.
@@ -167,6 +393,7 @@ func run(ctx context.Context, o options, stdout, stderr io.Writer) error {
 		Origin:       origin,
 		Port:         port,
 		RemoteImages: o.remoteImages,
+		DataDir:      o.dataDir,
 	})
 	if err != nil {
 		return err
@@ -275,6 +502,27 @@ func start(args []string, ownsConsole bool) error {
 	case o.version:
 		fmt.Println("mdtap", buildVersion())
 		return nil
+	case o.installHugo:
+		dataDir, err := prepareDataDir()
+		if err != nil {
+			return fmt.Errorf("cannot create the %s folder in your home directory: %w", dataFolder, err)
+		}
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		_, err = installHugo(ctx, hugo.New(dataDir), o.allowDL, isTerminal(os.Stdin), os.Stdin, os.Stdout)
+		if errors.Is(err, errDeclined) {
+			fmt.Println(err)
+			return nil
+		}
+		return err
+	case o.build:
+		dataDir, err := prepareDataDir()
+		if err != nil {
+			return fmt.Errorf("cannot create the %s folder in your home directory: %w", dataFolder, err)
+		}
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		return build(ctx, o, hugo.New(dataDir), isTerminal(os.Stdin), os.Stdin, os.Stdout, os.Stderr)
 	}
 	if needsPicker(o, ownsConsole) {
 		dir, chosen, err := picker.Folder(o.dir)

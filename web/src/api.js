@@ -1,8 +1,10 @@
 export class ApiError extends Error {
-  constructor(key, status = 0) {
+  // data is the whole answer, such as the detail of a site map problem.
+  constructor(key, status = 0, data = null) {
     super(key)
     this.key = key
     this.status = status
+    this.data = data
   }
 }
 
@@ -43,7 +45,7 @@ async function call(url, { method = 'GET', body } = {}) {
 
   const data = await response.json().catch(() => null)
   if (!response.ok || data === null)
-    throw new ApiError(data?.error ?? 'internal', response.status)
+    throw new ApiError(data?.error ?? 'internal', response.status, data)
 
   return data
 }
@@ -61,4 +63,10 @@ export const api = {
   saveFile: (path, content, baseVersion) => call('/api/file', { method: 'PUT', body: { path, content, baseVersion } }),
   createFile: path => call('/api/file', { method: 'POST', body: { path } }),
   deleteFile: (path, baseVersion) => call('/api/file', { method: 'DELETE', body: { path, baseVersion } }),
+  getSite: () => call('/api/site'),
+  saveSite: siteMap => call('/api/site', { method: 'PUT', body: { siteMap } }),
+  getSiteDiagrams: () => call('/api/site/diagrams'),
+  saveSiteDiagram: (key, svg) => call('/api/site/diagram', { method: 'PUT', body: { key, svg } }),
+  buildSite: allowDownload => call('/api/site/build', { method: 'POST', body: { allowDownload } }),
+  reportDrawn: report => call('/api/site/drawn', { method: 'POST', body: report }),
 }

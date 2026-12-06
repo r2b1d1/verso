@@ -15,9 +15,19 @@ const errors = {
   too_large: 'The file is larger than 5 MB.',
   not_utf8: 'The file is not UTF-8 text.',
   unsupported_type: 'This file type is not supported.',
+  no_site_map: 'The site has no site map yet.',
+  bad_site_map: 'The site map cannot be used.',
+  bad_svg: 'The drawing of a diagram was refused.',
+  site_busy: 'Another site build is still running. Try again in a moment.',
+  site_unavailable: 'Building sites needs the .mdtap folder in your home directory, which mdtap could not create.',
+  download_failed: 'The download failed.',
+  build_failed: 'Hugo could not build the site.',
 }
 
 export const errorText = error => errors[error?.key] ?? 'Something went wrong. See the mdtap terminal for details.'
+
+// The text of an error with what the server said about the user's own files.
+export const detailedErrorText = error => [errorText(error), error?.data?.detail].filter(Boolean).join(' ')
 
 // Why a file cannot safely be edited as rich text.
 export const lossText = {

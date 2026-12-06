@@ -6,7 +6,9 @@ require (
 	github.com/ncruces/zenity v0.10.15
 	github.com/signintech/gopdf v0.38.7
 	github.com/yuin/goldmark v1.8.7
+	go.yaml.in/yaml/v4 v4.0.0
 	golang.org/x/image v0.48.0
+	golang.org/x/term v0.48.0
 )
 
 require (

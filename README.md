@@ -144,6 +144,7 @@ Press Ctrl+C to stop.
 | `--public-url URL` | the address a reverse proxy serves mdtap at |
 | `--remote-images` | load images from the internet (blocked by default) |
 | `--version` | print the version |
+| `--install-hugo` | download [Hugo](#hugo) for building sites, after asking; `--allow-download` agrees without asking |
 
 ## Editing
 
@@ -228,6 +229,94 @@ PlantUML's standard library (`!include <...>`) are not available. Mermaid has no
 
 Of PlantUML's themes, those under the MIT or Apache 2.0 license ship with mdtap
 ([list](THIRD_PARTY_NOTICES.md#plantuml-themes)). Others, among them `plain`, are not available.
+
+## Hugo
+
+mdtap can turn chosen pages of the folder into a static website with [Hugo](https://gohugo.io), for GitHub
+Pages or any web server. In the app, choose **Static site** in the menu, which opens in place of the file:
+list the pages, in order and in sections, then **Build**. Drag a row by its handle to put it before or after
+another row or into a section, or use its buttons. The app saves the list, draws the diagrams of those pages,
+and builds the site.
+
+The list is a site map, `site/site.yml` in the folder you open with mdtap, so you can keep it in git, edit it
+by hand, and build again without the app. That `site` folder holds everything of this project's site: the site
+map, the pictures of its diagrams and, by default, the built site in `site/public`. What every project can
+reuse, Hugo and its themes, is kept in `.mdtap` in your home directory.
+
+```bash
+mdtap --build ~/notes
+```
+
+```yaml
+title: My notes                          # optional, default the folder name
+base_url: https://me.github.io/notes/    # optional
+out: site/public                         # optional, a folder of the project, default site/public
+theme: book                              # optional, the Hugo theme: book (default), hextra or lotusdocs
+pages:
+  - README.md                            # the first page is the home page
+  - guide/setup.md
+  - section: Reference                   # a named group in the menu
+    pages:
+      - reference/commands.md
+      - reference/settings.md
+```
+
+- Pages are listed in the menu in that order, titled by their first heading. A section only groups pages; it
+  has no page of its own. Sections can hold sections, 7 deep.
+- A file may be listed more than once, such as in two sections. Its first listing is its page; each later one
+  publishes a copy under the address of its sections, such as `reference/guide/setup/`, left out of the sitemap.
+  Links to the file go to its page.
+- Each page keeps an address from its path, `guide/setup/` for `guide/setup.md`; `index.md`, or `README.md`
+  without an `index.md` beside it, is the page of its folder. The home page is at the top of the site.
+- Files with `draft: true` in their frontmatter are left out with a warning, and so is the rest of the
+  frontmatter. A link to a page that is not in the site map keeps only its text, with a warning.
+- The site goes to the `out` folder of the project, or to `--out folder`. That folder must be new, empty or made
+  by an earlier build, which it replaces, and must not be the project itself.
+- `base_url`, or `--base-url`, adds a sitemap and canonical links. Without it, links are relative and the site
+  works from any folder.
+- `--strict` fails the build when there are warnings, such as a broken link.
+- Only the pictures that pages show or link to are published. Links to other files keep only their text, with a
+  warning. Raw HTML is left out, as in the editor, and Hugo shortcodes in a page show as written.
+- Mermaid and PlantUML diagrams, in code blocks or in diagram files that pages show, are published as SVG
+  pictures, drawn in the light theme on white. They are kept in `site/diagrams`, named by a checksum of their
+  code, and pictures no page shows any more are removed after a build from the app. The app draws them in your
+  browser. `mdtap --build` draws those that have no picture yet, or whose code changed, with an installed
+  Chrome, Chromium or Edge, headless, so a site builds without the app; `--browser` chooses the program, and
+  `--browser none` draws nothing. Without a browser, or when a diagram cannot be drawn, it shows as its code,
+  with a warning. The server only keeps plain SVG drawings, without scripts, event handlers or links to anything
+  but the web and pictures.
+- The site uses a Hugo theme: [Book](https://github.com/alex-shpak/hugo-book) (the default),
+  [Hextra](https://github.com/imfing/hextra) or [Lotus Docs](https://github.com/colinwilson/lotusdocs). Choose it in the app, with `theme` in the site
+  map, or with `--theme`. mdtap sets the theme up for the site map's menu and search; it only adds its own
+  handling of links and pictures.
+- Hextra shows each page's title above it, so a heading that opens the page is left out. Its sections stay open
+  in the side menu, since they have no page of their own, and it shows the site's title without a logo. Its
+  search engine, [FlexSearch](https://github.com/nextapps-de/flexsearch), which Hextra would fetch from a CDN on
+  every build, is downloaded once with the theme, pinned like it, from jsDelivr.
+- Lotus Docs also shows each page's title above it. Its styles are written in Sass and built with Bootstrap, so
+  it comes with the Bootstrap modules it imports, and the first build also asks before downloading
+  [Dart Sass](https://github.com/sass/dart-sass) into `.mdtap/dart-sass/<version>`. mdtap adapts a few of its
+  files in each build: for the current Hugo, to show a page's own text above the list of its section, to leave
+  out the meta tags naming the theme's author and the CSS source map, and to quiet Sass's deprecation notices.
+
+The first build asks before downloading Hugo, and before downloading the theme; the app shows what it would
+download and waits for **Download and build**. Each is one fixed version, from
+GitHub, checked against a size and SHA-256 built into mdtap, and kept in `.mdtap` in your home directory
+(`hugo/<version>` and `themes/<name>/<version>`). Both are checked again before each build: a changed file is
+refused. You can also fetch Hugo ahead of time:
+
+```bash
+mdtap --install-hugo
+```
+
+- mdtap uses one fixed Hugo version (the standard edition) and only downloads it from Hugo's GitHub releases.
+- It says what it would download, how large it is and where it goes, and waits for your **y**, or the app's
+  button. Without a terminal it refuses, unless you add `--allow-download`.
+- The archive must match the size and SHA-256 checksum built into mdtap, or nothing is installed.
+- Hugo is kept in `.mdtap/hugo/<version>` in your home directory, readable by you only, and is checked again
+  before each use: a changed file is refused.
+- mdtap runs Hugo with a time limit, without Hugo's own `HUGO_` settings, and with a configuration that lets it
+  run no other program and fetch nothing from the network.
 
 ## HTTPS
 

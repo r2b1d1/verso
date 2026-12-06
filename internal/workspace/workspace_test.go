@@ -521,3 +521,97 @@ func TestCreateAndDeleteRefuseSymlinks(t *testing.T) {
 		t.Errorf("outside changed: %v", entries)
 	}
 }
+
+func TestReadSiteFile(t *testing.T) {
+	dir := t.TempDir()
+	os.MkdirAll(filepath.Join(dir, "site", "diagrams"), 0o755)
+	os.MkdirAll(filepath.Join(dir, "site", ".hidden"), 0o755)
+	os.WriteFile(filepath.Join(dir, "site", "site.yml"), []byte("pages: []\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "site", "diagrams", "a.svg"), []byte("<svg/>"), 0o644)
+	os.WriteFile(filepath.Join(dir, "site", ".hidden", "x"), []byte("x"), 0o644)
+	os.WriteFile(filepath.Join(dir, "secret"), []byte("s"), 0o644)
+	ws, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ws.Close()
+	if raw, err := ws.ReadSiteFile("site.yml", 1024); err != nil || string(raw) != "pages: []\n" {
+		t.Errorf("site.yml: %q, %v", raw, err)
+	}
+	if _, err := ws.ReadSiteFile("diagrams/a.svg", 1024); err != nil {
+		t.Errorf("diagram: %v", err)
+	}
+	if _, err := ws.ReadSiteFile("site.yml", 3); !errors.Is(err, ErrTooLarge) {
+		t.Errorf("limit: %v", err)
+	}
+	for _, name := range []string{"../../secret", ".hidden/x", "", "/site.yml", "a/../../secret"} {
+		if _, err := ws.ReadSiteFile(name, 1024); err == nil {
+			t.Errorf("read %q", name)
+		}
+	}
+	if runtime.GOOS != "windows" {
+		os.Symlink(filepath.Join(dir, "secret"), filepath.Join(dir, "site", "link.yml"))
+		if _, err := ws.ReadSiteFile("link.yml", 1024); err == nil {
+			t.Error("followed a symlink")
+		}
+	}
+}
+
+func TestWriteSiteFiles(t *testing.T) {
+	dir := t.TempDir()
+	ws, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ws.Close()
+	if names, err := ws.SiteFiles("diagrams"); err != nil || names != nil {
+		t.Errorf("before: %v, %v", names, err)
+	}
+	if err := ws.WriteSiteFile("site.yml", []byte("a")); err != nil {
+		t.Fatal(err)
+	}
+	if err := ws.WriteSiteFile("diagrams/k.svg", []byte("<svg/>")); err != nil {
+		t.Fatal(err)
+	}
+	if err := ws.WriteSiteFile("site.yml", []byte("b")); err != nil {
+		t.Fatal(err)
+	}
+	if raw, _ := ws.ReadSiteFile("site.yml", 10); string(raw) != "b" {
+		t.Errorf("site.yml = %q", raw)
+	}
+	if names, err := ws.SiteFiles("diagrams"); err != nil || len(names) != 1 || names[0] != "k.svg" {
+		t.Errorf("SiteFiles = %v, %v", names, err)
+	}
+	if err := ws.RemoveSiteFile("diagrams/k.svg"); err != nil {
+		t.Fatal(err)
+	}
+	if names, _ := ws.SiteFiles("diagrams"); len(names) != 0 {
+		t.Errorf("after remove: %v", names)
+	}
+	for _, name := range []string{"../x", "../../x.md", ".hidden", "a/.b", ""} {
+		if err := ws.WriteSiteFile(name, []byte("x")); err == nil {
+			t.Errorf("wrote %q", name)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, "x.md")); err == nil {
+		t.Error("wrote outside the site folder")
+	}
+	if runtime.GOOS != "windows" {
+		// A link in the way is refused, not followed.
+		outside := t.TempDir()
+		os.Symlink(outside, filepath.Join(dir, "site", "linked"))
+		if err := ws.WriteSiteFile("linked/x", []byte("x")); err == nil {
+			t.Error("wrote through a link")
+		}
+		os.Symlink(filepath.Join(outside, "f"), filepath.Join(dir, "site", "f.yml"))
+		if err := ws.WriteSiteFile("f.yml", []byte("x")); err == nil {
+			t.Error("replaced a link")
+		}
+		if entries, _ := os.ReadDir(outside); len(entries) > 0 {
+			t.Errorf("wrote outside: %v", entries)
+		}
+		if _, err := ws.SiteFiles("linked"); err == nil {
+			t.Error("listed through a link")
+		}
+	}
+}

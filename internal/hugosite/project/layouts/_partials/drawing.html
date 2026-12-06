@@ -1,0 +1,17 @@
+{{- /* The picture of a diagram, drawn by the app and kept in the project, or its code with a warning. Takes kind, source, page, block. */ -}}
+{{- $name := cond (eq .kind "mermaid") "Mermaid" "PlantUML" -}}
+{{- $key := sha256 (printf "%s\n%s" .kind (strings.TrimRight " \t\r\n" .source)) -}}
+{{- with resources.Get (printf "_mdtap/diagrams/%s.svg" $key) -}}
+  {{- if $.block -}}
+<p class="mdtap-diagram"><img src="{{ .RelPermalink }}" alt="{{ $name }} diagram"></p>
+  {{- else -}}
+<img class="mdtap-diagram" src="{{ .RelPermalink }}" alt="{{ $name }} diagram">
+  {{- end -}}
+{{- else -}}
+  {{- warnf "%s: a %s diagram is not drawn yet, so it shows as code; mdtap draws it with Chrome, Chromium or Edge, or the app draws it (Static site)" ($.page.Params.mdtap.source | default "") $name -}}
+  {{- if $.block -}}
+<pre><code class="language-{{ $.kind }}">{{ $.source }}</code></pre>
+  {{- else -}}
+<code class="language-{{ $.kind }}">{{ $.source }}</code>
+  {{- end -}}
+{{- end -}}
