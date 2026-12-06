@@ -1,7 +1,7 @@
 # The site map of verso's static site: the pages, in order. See "Hugo" in verso's README.
 title: verso
 out: site/public
-theme: hextra
+theme: hudocs
 pages:
   - README.md
   - section: Guide
