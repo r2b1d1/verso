@@ -37,6 +37,9 @@ func TestParse(t *testing.T) {
 		{[]string{"--http", "--public-url", "https://Notes.test/"}, options{dir: ".", port: 63827, plainHTTP: true, publicURL: "https://notes.test"}},
 		{[]string{"--install-hugo"}, options{dir: ".", port: 63827, installHugo: true}},
 		{[]string{"--install-hugo", "--allow-download"}, options{dir: ".", port: 63827, installHugo: true, allowDL: true}},
+		{[]string{"--remove-hugo"}, options{dir: ".", port: 63827, removeHugo: true}},
+		{[]string{"--remove-theme", "hextra", "--yes"}, options{dir: ".", port: 63827, removeTheme: "hextra", yes: true}},
+		{[]string{"--remove-hugo", "--remove-theme=all"}, options{dir: ".", port: 63827, removeHugo: true, removeTheme: "all"}},
 		{[]string{"--build", "docs"}, options{dir: "docs", dirGiven: true, port: 63827, build: true}},
 		{[]string{"--build", "--theme", "book"}, options{dir: ".", port: 63827, build: true, theme: "book"}},
 		{[]string{"--build", "--browser", "none"}, options{dir: ".", port: 63827, build: true, browser: "none"}},
@@ -52,7 +55,9 @@ func TestParse(t *testing.T) {
 	for _, args := range [][]string{{"a", "b"}, {"--port", "70000"}, {"--port", "-1"}, {"--nope"}, {"a", "--nope"}, {""}, {"--", "a", "--open"}, {"--no-open"}, {"--public-url", "notes.test"}, {"--public-url", "https://notes.test/sub"},
 		{"--allow-download"}, {"--install-hugo", "--open"}, {"--install-hugo", "--port", "1"}, {"--install-hugo", "docs"}, {"--install-hugo", "--build"},
 		{"--build", "--port", "80"}, {"--build", "--open"}, {"--build", "--http"}, {"--out", "x"}, {"--strict"}, {"--base-url", "https://x/"},
-		{"--build", "--base-url", "ftp://x/"}, {"--build", "--theme", "nope"}, {"--theme", "book"}, {"--browser", "none"}, {"--build", "--base-url", "docs/"}, {"--build", "--base-url", "https://u:p@x/"}} {
+		{"--build", "--base-url", "ftp://x/"}, {"--build", "--theme", "nope"}, {"--theme", "book"}, {"--browser", "none"}, {"--build", "--base-url", "docs/"}, {"--build", "--base-url", "https://u:p@x/"},
+		{"--remove-theme"}, {"--remove-theme", ""}, {"--remove-theme", "nope"}, {"--remove-theme", "../themes"}, {"--yes"}, {"--remove-hugo", "--build"}, {"--remove-hugo", "docs"},
+		{"--remove-hugo", "--install-hugo"}, {"--remove-hugo", "--port", "1"}, {"--remove-theme", "book", "--theme", "book"}, {"--remove-hugo", "--allow-download"}} {
 		if _, err := parse(args, io.Discard); err == nil {
 			t.Errorf("parse(%q) succeeded", args)
 		}
@@ -279,5 +284,122 @@ func TestFileSize(t *testing.T) {
 		if got := fileSize(bytes); got != want {
 			t.Errorf("%d: %q, want %q", bytes, got, want)
 		}
+	}
+}
+
+// fakeDownloads makes the folders that downloads leave in a data folder.
+func fakeDownloads(t *testing.T) (*hugo.Installer, string) {
+	t.Helper()
+	dir := t.TempDir()
+	for name, size := range map[string]int{
+		"hugo/0.171.1/hugo":        2_000_000,
+		"hugo/0.171.1/hugo.sha256": 10,
+		"dart-sass/1.108.2/sass":   1_500_000,
+		"dart-sass/1.108.2.sha256": 10,
+		"themes/book/abc/a.html":   1000,
+		"themes/book/abc.sha256":   10,
+		"themes/hextra/def/b.html": 2000,
+		"themes/odd/ghi/c.html":    3000,
+		"tls.pem":                  100,
+	} {
+		file := filepath.Join(dir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, make([]byte, size), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return hugo.New(dir), dir
+}
+
+func exists(path string) bool {
+	_, err := os.Lstat(path)
+	return err == nil
+}
+
+func TestRemoveHugo(t *testing.T) {
+	in, dir := fakeDownloads(t)
+	var out bytes.Buffer
+	// Declined, or no answer: nothing goes.
+	for _, answer := range []string{"n\n", ""} {
+		out.Reset()
+		if err := removeDownloads(options{removeHugo: true}, in, true, strings.NewReader(answer), &out); err != nil {
+			t.Fatal(err)
+		}
+		if !exists(filepath.Join(dir, "hugo")) || !exists(filepath.Join(dir, "dart-sass")) || !strings.Contains(out.String(), "Nothing was removed") {
+			t.Errorf("declined %q:\n%s", answer, out.String())
+		}
+	}
+	// It says what and how much, then removes Hugo and Dart Sass, and nothing else.
+	out.Reset()
+	if err := removeDownloads(options{removeHugo: true}, in, true, strings.NewReader("y\n"), &out); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"Hugo 0.171.1 (2.0 MB)", "Dart Sass 1.108.2 (1.5 MB)", "Removed Hugo 0.171.1.", "Removed Dart Sass 1.108.2.", "3.5 MB freed"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("no %q in:\n%s", want, out.String())
+		}
+	}
+	if exists(filepath.Join(dir, "hugo")) || exists(filepath.Join(dir, "dart-sass")) {
+		t.Error("still there")
+	}
+	if !exists(filepath.Join(dir, "themes", "book")) || !exists(filepath.Join(dir, "tls.pem")) {
+		t.Error("removed more than Hugo and Dart Sass")
+	}
+	// Nothing left: it says so and succeeds.
+	out.Reset()
+	if err := removeDownloads(options{removeHugo: true}, in, false, strings.NewReader(""), &out); err != nil || !strings.Contains(out.String(), "nothing to remove") {
+		t.Errorf("again: %v %q", err, out.String())
+	}
+}
+
+func TestRemoveTheme(t *testing.T) {
+	in, dir := fakeDownloads(t)
+	var out bytes.Buffer
+	// One theme; the others stay.
+	if err := removeDownloads(options{removeTheme: "book", yes: true}, in, false, strings.NewReader(""), &out); err != nil {
+		t.Fatal(err)
+	}
+	if exists(filepath.Join(dir, "themes", "book")) || !exists(filepath.Join(dir, "themes", "hextra")) || !exists(filepath.Join(dir, "hugo")) {
+		t.Errorf("one theme:\n%s", out.String())
+	}
+	// A theme that is not there.
+	out.Reset()
+	if err := removeDownloads(options{removeTheme: "hudocs", yes: true}, in, false, strings.NewReader(""), &out); err != nil || !strings.Contains(out.String(), "hudocs is not downloaded") {
+		t.Errorf("absent: %v %q", err, out.String())
+	}
+	// Both options at once, then all themes, including a folder left by another version.
+	out.Reset()
+	if err := removeDownloads(options{removeHugo: true, removeTheme: "all", yes: true}, in, false, strings.NewReader(""), &out); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"hugo", "dart-sass", "themes/hextra", "themes/odd"} {
+		if exists(filepath.Join(dir, filepath.FromSlash(name))) {
+			t.Errorf("%s is still there", name)
+		}
+	}
+	if !exists(filepath.Join(dir, "tls.pem")) {
+		t.Error("removed mdtap's key")
+	}
+	if err := removeDownloads(options{removeTheme: "nope", yes: true}, in, false, strings.NewReader(""), &out); err == nil {
+		t.Error("an unknown theme")
+	}
+}
+
+func TestRemoveNeedsAnAnswer(t *testing.T) {
+	in, dir := fakeDownloads(t)
+	var out bytes.Buffer
+	err := removeDownloads(options{removeHugo: true, removeTheme: "all"}, in, false, strings.NewReader("y\n"), &out)
+	if err == nil || !strings.Contains(err.Error(), "--yes") {
+		t.Errorf("no terminal: %v", err)
+	}
+	if !exists(filepath.Join(dir, "hugo")) || !exists(filepath.Join(dir, "themes", "book")) {
+		t.Error("removed without asking")
+	}
+	// A data folder that does not exist is not created.
+	missing := filepath.Join(t.TempDir(), "none")
+	if err := removeDownloads(options{removeHugo: true, removeTheme: "all", yes: true}, hugo.New(missing), false, strings.NewReader(""), &out); err != nil || exists(missing) {
+		t.Errorf("missing folder: %v %v", err, exists(missing))
 	}
 }

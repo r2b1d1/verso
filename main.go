@@ -69,6 +69,9 @@ type options struct {
 	remoteImages bool
 	version      bool
 	installHugo  bool   // download Hugo, after asking, and exit
+	removeHugo   bool   // delete the downloaded Hugo and Dart Sass, after asking, and exit
+	removeTheme  string // delete a downloaded theme, or all of them, after asking, and exit
+	yes          bool   // agree to removals without asking, for scripts
 	allowDL      bool   // agree to downloads without asking, for scripts
 	build        bool   // write a static site with Hugo instead of serving
 	out          string // where --build writes
@@ -81,6 +84,7 @@ type options struct {
 const usage = `Usage: mdtap [flags] [directory]
        mdtap --build [--theme name] [--out folder] [--base-url URL] [--strict] [--browser program] [--allow-download] [directory]
        mdtap --install-hugo [--allow-download]
+       mdtap [--remove-hugo] [--remove-theme name|all] [--yes]
 
 Edit the markdown files of a directory (default: the current one) in the browser.
 Open the printed address, or use --open. mdtap serves HTTPS with a certificate it
@@ -107,6 +111,9 @@ func parse(args []string, output io.Writer) (options, error) {
 	fs.BoolVar(&o.remoteImages, "remote-images", false, "load images from the internet")
 	fs.BoolVar(&o.version, "version", false, "print the version")
 	fs.BoolVar(&o.installHugo, "install-hugo", false, "download Hugo "+hugo.Version+" for building sites, after asking, and exit")
+	fs.BoolVar(&o.removeHugo, "remove-hugo", false, "delete the Hugo and Dart Sass that mdtap downloaded, after asking, and exit")
+	fs.StringVar(&o.removeTheme, "remove-theme", "", "delete a downloaded Hugo `theme`, one of "+strings.Join(hugosite.ThemeNames(), ", ")+", or all, after asking, and exit")
+	fs.BoolVar(&o.yes, "yes", false, "with --remove-hugo or --remove-theme: remove without asking, for scripts")
 	fs.BoolVar(&o.allowDL, "allow-download", false, "with --build or --install-hugo: download Hugo without asking, for scripts")
 	fs.BoolVar(&o.build, "build", false, "write a static website of the directory with Hugo and exit")
 	fs.StringVar(&o.out, "out", "", "with --build: the `folder` to write the site to (default: the site map's, in the directory)")
@@ -161,6 +168,14 @@ func parse(args []string, output io.Writer) (options, error) {
 	if err == nil && o.theme != "" && !slices.Contains(hugosite.ThemeNames(), o.theme) {
 		err = fmt.Errorf("unknown theme %q: choose one of %s", o.theme, strings.Join(hugosite.ThemeNames(), ", "))
 	}
+	if err == nil && slices.Contains(given, "remove-theme") {
+		switch {
+		case o.removeTheme == "":
+			err = errors.New("--remove-theme needs a theme name, or all")
+		case o.removeTheme != hugo.AllThemes && !slices.Contains(hugosite.ThemeNames(), o.removeTheme):
+			err = fmt.Errorf("unknown theme %q: choose one of %s, or all", o.removeTheme, strings.Join(hugosite.ThemeNames(), ", "))
+		}
+	}
 	if err == nil && o.baseURL != "" {
 		o.baseURL, err = hugosite.ParseBaseURL(o.baseURL)
 	}
@@ -181,7 +196,11 @@ var (
 
 // checkMode refuses flags that would silently do nothing.
 func checkMode(o options, given []string, dirs int) error {
-	if o.installHugo {
+	removing := o.removeHugo || slices.Contains(given, "remove-theme")
+	switch {
+	case o.installHugo && removing:
+		return errors.New("--install-hugo cannot be used with --remove-hugo or --remove-theme")
+	case o.installHugo:
 		for _, name := range given {
 			if name != "install-hugo" && name != "allow-download" {
 				return fmt.Errorf("--%s cannot be used with --install-hugo", name)
@@ -189,6 +208,16 @@ func checkMode(o options, given []string, dirs int) error {
 		}
 		if dirs > 0 {
 			return errors.New("--install-hugo takes no directory")
+		}
+		return nil
+	case removing:
+		for _, name := range given {
+			if !slices.Contains([]string{"remove-hugo", "remove-theme", "yes"}, name) {
+				return fmt.Errorf("--%s cannot be used with --remove-hugo or --remove-theme", name)
+			}
+		}
+		if dirs > 0 {
+			return errors.New("--remove-hugo and --remove-theme take no directory")
 		}
 		return nil
 	}
@@ -200,6 +229,8 @@ func checkMode(o options, given []string, dirs int) error {
 			return fmt.Errorf("--%s needs --build", name)
 		case !o.build && name == "allow-download":
 			return errors.New("--allow-download needs --build or --install-hugo")
+		case name == "yes":
+			return errors.New("--yes needs --remove-hugo or --remove-theme")
 		}
 	}
 	return nil
@@ -502,6 +533,12 @@ func start(args []string, ownsConsole bool) error {
 	case o.version:
 		fmt.Println("mdtap", buildVersion())
 		return nil
+	case o.removeHugo || o.removeTheme != "":
+		dataDir, err := existingDataDir()
+		if err != nil {
+			return err
+		}
+		return removeDownloads(o, hugo.New(dataDir), isTerminal(os.Stdin), os.Stdin, os.Stdout)
 	case o.installHugo:
 		dataDir, err := prepareDataDir()
 		if err != nil {

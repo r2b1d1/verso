@@ -60,6 +60,10 @@ mdtap can change and delete files, so it assumes that other web pages and other 
 - **Dart Sass**, which Hudocs and Lotus Docs need, is downloaded the same way as Hugo: after asking, one fixed version from
   its GitHub releases, checked against a built-in size and SHA-256, and checked again before each build. Only
   for such a theme may Hugo run a program, and only `sass`, from that folder, seeing no environment but `PATH`.
+- **Removing downloads** (`--remove-hugo`, `--remove-theme`) deletes only Hugo's, Dart Sass's or a theme's folder
+  directly inside `~/.mdtap`, named by mdtap and not by the command line (a theme name must be one mdtap knows,
+  or `all`), never follows a link, never touches the key or a site, and asks first; without a terminal it
+  refuses unless `--yes` is given.
 - **Building a site** (`--build`) runs that Hugo on a project mdtap writes in a temporary folder: the theme,
   mdtap's link and picture hooks, the pages without their frontmatter, and Hugo shortcodes made literal, so that a page cannot call Hugo's
   functions. Hugo's configuration forbids running other programs (but Dart Sass for a theme that needs it), reading environment variables and fetching from
