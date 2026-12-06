@@ -399,6 +399,7 @@ const size = bytes => bytes < 1e6 ? `${Math.ceil(bytes / 1000)} kB` : `${(bytes 
           />
           <IconButton
             label="Move up"
+            variant="text"
             icon="mdi-arrow-up"
             :disabled="!rowMoves[row.entry.id].up"
             disabled-reason="First in its section"
@@ -406,6 +407,7 @@ const size = bytes => bytes < 1e6 ? `${Math.ceil(bytes / 1000)} kB` : `${(bytes 
           />
           <IconButton
             label="Move down"
+            variant="text"
             icon="mdi-arrow-down"
             :disabled="!rowMoves[row.entry.id].down"
             disabled-reason="Last in its section"
@@ -413,6 +415,7 @@ const size = bytes => bytes < 1e6 ? `${Math.ceil(bytes / 1000)} kB` : `${(bytes 
           />
           <IconButton
             label="Move into the section above"
+            variant="text"
             icon="mdi-format-indent-increase"
             :disabled="!rowMoves[row.entry.id].into"
             disabled-reason="No section right above, or sections are as deep as they go"
@@ -420,6 +423,7 @@ const size = bytes => bytes < 1e6 ? `${Math.ceil(bytes / 1000)} kB` : `${(bytes 
           />
           <IconButton
             label="Move out of its section"
+            variant="text"
             icon="mdi-format-indent-decrease"
             :disabled="!rowMoves[row.entry.id].out"
             disabled-reason="Not in a section"
@@ -427,6 +431,7 @@ const size = bytes => bytes < 1e6 ? `${Math.ceil(bytes / 1000)} kB` : `${(bytes 
           />
           <IconButton
             label="Remove"
+            variant="text"
             icon="mdi-close"
             @click="remove(row.entry.id)"
           />

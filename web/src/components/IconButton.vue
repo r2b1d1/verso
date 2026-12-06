@@ -9,6 +9,8 @@ defineProps({
   // Shown instead of the label to explain a disabled button.
   disabledReason: { type: String, default: '' },
   active: { type: Boolean, default: false },
+  // The look when not active: outlined, or tonal for a quieter button in a dense list.
+  variant: { type: String, default: 'outlined' },
 })
 </script>
 
@@ -21,7 +23,7 @@ defineProps({
       :disabled="disabled"
       :aria-label="label"
       :aria-pressed="active || undefined"
-      :variant="active ? 'tonal' : 'outlined'"
+      :variant="active ? 'tonal' : variant"
       :color="active ? 'primary' : 'default'"
       size="small"
     />
