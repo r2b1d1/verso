@@ -36,7 +36,7 @@ describe('demo folder', () => {
     for (const diagram of holder.querySelectorAll('[data-file]'))
       expect(files).toContain(diagram.dataset.file)
     for (const image of holder.querySelectorAll('img')) {
-      const path = new URL(image.getAttribute('src'), 'http://mdtap').searchParams.get('path')
+      const path = new URL(image.getAttribute('src'), 'http://verso').searchParams.get('path')
 
       expect(files).toContain(relative('.', path).replaceAll('\\', '/'))
     }

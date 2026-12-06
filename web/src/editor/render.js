@@ -57,7 +57,7 @@ export function renderMarkdown(body, docPath) {
       element.removeAttribute('class')
   }
 
-  // Only mdtap marks what the view has to draw.
+  // Only verso marks what the view has to draw.
   for (const element of root.querySelectorAll('[data-kind], [data-file]')) {
     element.removeAttribute('data-kind')
     element.removeAttribute('data-file')

@@ -44,7 +44,7 @@ const isScrolled = ref(false)
   flex-direction: column;
   border-inline-end: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
   block-size: 100%;
-  inline-size: var(--mdtap-nav-width, #{variables.$layout-vertical-nav-width});
+  inline-size: var(--verso-nav-width, #{variables.$layout-vertical-nav-width});
   inset-block-start: 0;
   inset-inline-start: 0;
   transition: inline-size 0.25s ease-in-out, box-shadow 0.25s ease-in-out;

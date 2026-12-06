@@ -2,7 +2,7 @@
 
 <!-- A comment like this one would disappear in a rich editor. -->
 
-A rich editor cannot keep everything markdown allows. When saving from it would lose something, mdtap opens the
+A rich editor cannot keep everything markdown allows. When saving from it would lose something, verso opens the
 file as **source** text and tells you why. This page has a comment, some HTML and a footnote.
 
 <details>

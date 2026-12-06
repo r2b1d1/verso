@@ -1,6 +1,6 @@
 // Package hugosite builds a static documentation website from the markdown
 // files of a folder with Hugo. A site map, kept in the folder, chooses the
-// pages and their order; mdtap writes a Hugo project, with its own layout, in
+// pages and their order; verso writes a Hugo project, with its own layout, in
 // a temporary folder and runs Hugo on it.
 package hugosite
 
@@ -23,7 +23,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/r2b1d1/mdtap/internal/workspace"
+	"github.com/r2b1d1/verso/internal/workspace"
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/extension"
@@ -45,7 +45,10 @@ type Options struct {
 
 // marker is written into the output folder, so that a later build may replace
 // what is there, and nothing else.
-const marker = ".mdtap-site"
+const marker = ".verso-site"
+
+// legacyMarker is what builds wrote when the program was called mdtap.
+const legacyMarker = ".mdtap-site"
 
 const (
 	maxPictures     = 10_000
@@ -55,7 +58,7 @@ const (
 // ErrWarnings is returned by a strict build that printed warnings.
 var ErrWarnings = errors.New("the build has warnings (see above)")
 
-// projectFiles holds what mdtap adds to every Hugo project: the render hooks that
+// projectFiles holds what verso adds to every Hugo project: the render hooks that
 // resolve links and pictures as the app does, and show diagrams as code.
 //
 //go:embed all:project
@@ -117,7 +120,7 @@ func Build(ctx context.Context, ws *workspace.Workspace, m *SiteMap, opts Option
 	if err := b.collect(); err != nil {
 		return err
 	}
-	project, err := os.MkdirTemp("", "mdtap-hugo-*")
+	project, err := os.MkdirTemp("", "verso-hugo-*")
 	if err != nil {
 		return err
 	}
@@ -256,7 +259,7 @@ func slug(name string, place int) string {
 
 func (b *builder) warn(src, format string, args ...any) {
 	b.warned++
-	fmt.Fprintf(b.opts.Warn, "mdtap: warning: %s: %s\n", src, fmt.Sprintf(format, args...))
+	fmt.Fprintf(b.opts.Warn, "verso: warning: %s: %s\n", src, fmt.Sprintf(format, args...))
 }
 
 // read loads a page of the site map, or returns nil for a draft or a file
@@ -496,7 +499,7 @@ func (b *builder) writeProject(dir string) error {
 	if err := b.copyDrawings(dir); err != nil {
 		return err
 	}
-	return writeJSON(filepath.Join(dir, "data", "mdtap.json"), b.table())
+	return writeJSON(filepath.Join(dir, "data", "verso.json"), b.table())
 }
 
 func mustSub(fsys fs.FS, dir string) fs.FS {
@@ -518,7 +521,7 @@ func (b *builder) config() map[string]any {
 	}
 	// The theme's params, and where the footer's credit line points.
 	params := maps.Clone(siteThemes[b.theme].params)
-	params["mdtapURL"] = ProjectURL
+	params["versoURL"] = ProjectURL
 	config := map[string]any{
 		"baseURL":    cmp.Or(b.opts.BaseURL, "/"),
 		"title":      b.siteTitle,
@@ -565,7 +568,7 @@ func (b *builder) config() map[string]any {
 	return config
 }
 
-// writePage writes one content file: JSON frontmatter that mdtap makes, and
+// writePage writes one content file: JSON frontmatter that verso makes, and
 // the body with Hugo's shortcode markers made literal.
 func (b *builder) writePage(dir string, p *page) error {
 	name := p.content + "/_index.md"
@@ -581,7 +584,7 @@ func (b *builder) writePage(dir string, p *page) error {
 	if p.next != nil {
 		params["next"] = hugoPath(p.next)
 	}
-	pageParams := map[string]any{"mdtap": params}
+	pageParams := map[string]any{"verso": params}
 	if p.generated {
 		maps.Copy(pageParams, siteThemes[b.theme].section)
 	}
@@ -642,7 +645,7 @@ func escapeShortcodes(body string) string {
 	})
 }
 
-// table is data/mdtap.json, which the link and picture hooks use to find
+// table is data/verso.json, which the link and picture hooks use to find
 // pages by their path in the folder.
 func (b *builder) table() map[string]any {
 	pages := map[string]string{}

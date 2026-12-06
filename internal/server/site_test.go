@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/r2b1d1/mdtap/internal/hugosite"
+	"github.com/r2b1d1/verso/internal/hugosite"
 )
 
 func TestSiteMapAPI(t *testing.T) {

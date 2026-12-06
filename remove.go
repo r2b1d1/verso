@@ -7,7 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/r2b1d1/mdtap/internal/hugo"
+	"github.com/r2b1d1/verso/internal/hugo"
 )
 
 // removeDownloads lists what --remove-hugo and --remove-theme would delete and,
@@ -43,7 +43,7 @@ func removeDownloads(o options, in *hugo.Installer, interactive bool, stdin io.R
 		return nil
 	}
 
-	fmt.Fprintln(stdout, "mdtap would remove")
+	fmt.Fprintln(stdout, "verso would remove")
 	var total int64
 	for _, item := range items {
 		fmt.Fprintf(stdout, "  %s (%s)\n  from %s\n", item.Label, fileSize(item.Size), item.Folder)
@@ -71,11 +71,14 @@ func removeDownloads(o options, in *hugo.Installer, interactive bool, stdin io.R
 	return nil
 }
 
-// existingDataDir is mdtap's folder in the home directory, which removing
+// existingDataDir is verso's folder in the home directory, which removing
 // something must not create.
 func existingDataDir() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
+		return "", err
+	}
+	if err := moveOldDataDir(home, os.Stderr); err != nil {
 		return "", err
 	}
 	return filepath.Join(home, dataFolder), nil

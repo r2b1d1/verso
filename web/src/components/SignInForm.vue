@@ -43,11 +43,11 @@ const retry = () => attempt(() => api.getTree())
   <VForm @submit.prevent="submit">
     <VCardText>
       <p class="mb-4">
-        Paste the address mdtap printed when it started. Each address signs in one browser, once.
+        Paste the address verso printed when it started. Each address signs in one browser, once.
       </p>
       <VTextField
         v-model="address"
-        label="Address from mdtap"
+        label="Address from verso"
         :error-messages="problem"
         autocomplete="off"
         spellcheck="false"

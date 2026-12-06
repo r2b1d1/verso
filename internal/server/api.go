@@ -12,9 +12,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/r2b1d1/mdtap/internal/history"
-	"github.com/r2b1d1/mdtap/internal/hugo"
-	"github.com/r2b1d1/mdtap/internal/workspace"
+	"github.com/r2b1d1/verso/internal/history"
+	"github.com/r2b1d1/verso/internal/hugo"
+	"github.com/r2b1d1/verso/internal/workspace"
 )
 
 // JSON escaping can grow a file up to six times.
@@ -28,8 +28,8 @@ type Config struct {
 	Origin       string        // the address browsers use, as ParseOrigin returns it
 	Port         string        // the port listened on, which keeps cookie names apart
 	RemoteImages bool
-	DataDir      string // mdtap's own folder, where Hugo and themes are kept; "" turns the static site option off
-	// Drawn makes a drawing server: what "mdtap --build" opens in a headless
+	DataDir      string // verso's own folder, where Hugo and themes are kept; "" turns the static site option off
+	// Drawn makes a drawing server: what "verso --build" opens in a headless
 	// browser to draw the site's diagrams. It can only read the diagrams of
 	// the saved site map and what they include, and save their pictures; it
 	// is called once, with what the page reports.
@@ -93,7 +93,7 @@ func New(c Config) (*Server, error) {
 		origin:       origin,
 		host:         host,
 		remoteImages: c.RemoteImages,
-		auth:         newAuth("mdtap_"+c.Port, scheme == "https"),
+		auth:         newAuth("verso_"+c.Port, scheme == "https"),
 		exporting:    make(chan struct{}, 1),
 		exportTime:   exportTime,
 		drawn:        c.Drawn,
@@ -163,7 +163,7 @@ func (s *Server) session(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !s.auth.redeem(in.Code) {
-		because(r, "the launch code is wrong or was already used; restart mdtap, or open its printed address")
+		because(r, "the launch code is wrong or was already used; restart verso, or open its printed address")
 		fail(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}

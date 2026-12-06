@@ -87,7 +87,7 @@ async function mermaid(source, isDark) {
     htmlLabels: false,
     flowchart: { htmlLabels: false },
   })
-  const { svg } = await engine.render(`mdtap-diagram-${++drawn}`, source)
+  const { svg } = await engine.render(`verso-diagram-${++drawn}`, source)
 
   return svg
 }

@@ -7,7 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/r2b1d1/mdtap/internal/workspace"
+	"github.com/r2b1d1/verso/internal/workspace"
 )
 
 // prepareOut checks the output folder and returns it, emptied, for writing. It
@@ -48,8 +48,8 @@ func prepareOut(source, out string) (*os.Root, error) {
 	case err != nil:
 		return nil, err
 	case len(entries) > 0:
-		if _, err := os.Lstat(filepath.Join(outAbs, marker)); err != nil {
-			return nil, fmt.Errorf("%s is not empty and was not made by mdtap; choose another folder (out in the site map, or --out)", outAbs)
+		if !madeByBuild(outAbs) {
+			return nil, fmt.Errorf("%s is not empty and was not made by verso; choose another folder (out in the site map, or --out)", outAbs)
 		}
 		// An earlier build: replace it, so that removed pages disappear.
 		for _, e := range entries {
@@ -62,7 +62,7 @@ func prepareOut(source, out string) (*os.Root, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := root.WriteFile(marker, []byte("This folder was made by mdtap --build and is replaced by the next build.\n"), 0o644); err != nil {
+	if err := root.WriteFile(marker, []byte("This folder was made by verso --build and is replaced by the next build.\n"), 0o644); err != nil {
 		root.Close()
 		return nil, err
 	}
@@ -93,4 +93,15 @@ func resolveExisting(p string) (string, error) {
 func within(p, dir string) bool {
 	rel, err := filepath.Rel(dir, p)
 	return err == nil && filepath.IsLocal(rel) || rel == "."
+}
+
+// madeByBuild reports whether dir holds the marker of an earlier build,
+// including one made when the program was called mdtap.
+func madeByBuild(dir string) bool {
+	for _, name := range []string{marker, legacyMarker} {
+		if _, err := os.Lstat(filepath.Join(dir, name)); err == nil {
+			return true
+		}
+	}
+	return false
 }

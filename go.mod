@@ -1,4 +1,4 @@
-module github.com/r2b1d1/mdtap
+module github.com/r2b1d1/verso
 
 go 1.26.0
 

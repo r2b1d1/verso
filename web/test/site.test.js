@@ -91,7 +91,7 @@ describe('markdownFiles', () => {
     const nodes = [
       { name: 'README.md', path: 'README.md' },
       { name: 'flow.mmd', path: 'flow.mmd' },
-      { name: '.mdtap', path: '.mdtap', dir: true, children: [{ name: 'x.md', path: '.mdtap/x.md' }] },
+      { name: '.verso', path: '.verso', dir: true, children: [{ name: 'x.md', path: '.verso/x.md' }] },
       { name: 'site', path: 'site', dir: true, children: [
         { name: 'public', path: 'site/public', dir: true, children: [{ name: 'y.md', path: 'site/public/y.md' }] },
         { name: 'notes.md', path: 'site/notes.md' },

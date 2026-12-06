@@ -6,6 +6,10 @@ All changes that users notice are listed here. Versions follow [semantic version
 
 ## 0.8.0 - 2026-12-07
 
+- **mdtap is now called verso.** The command is `verso`, the repository is `r2b1d1/verso`, and the folder it
+  keeps in your home directory is `~/.verso`. The first run moves an existing `~/.mdtap` there, with its
+  certificate and downloads. The default port, 63827, and the sites built before are unchanged: a folder made by
+  a build of the old name is still replaced by the next build. Earlier entries below use the old name.
 - `--build` writes a static website with Hugo from a site map, `site/site.yml`, which lists the pages in
   order and groups them in sections. It asks before it downloads Hugo the first time. The site goes to a folder
   of the project; `--out`, `--base-url` and `--strict` override where it goes and where it is served, and make

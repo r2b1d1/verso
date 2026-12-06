@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/r2b1d1/mdtap/internal/hugo"
+	"github.com/r2b1d1/verso/internal/hugo"
 )
 
 // run builds the project in dir into out with Hugo, passing its warnings and
@@ -46,7 +46,7 @@ func (b *builder) run(ctx context.Context, dir, out string) error {
 	return nil
 }
 
-// report passes Hugo's messages on, worded as mdtap's own, and counts the
+// report passes Hugo's messages on, worded as verso's own, and counts the
 // warnings. Strict mode fails after the build rather than at Hugo's first
 // warning, so that all of them are listed.
 func (b *builder) report(log, dir string) int {
@@ -56,7 +56,7 @@ func (b *builder) report(log, dir string) int {
 	for line := range strings.Lines(log) {
 		if rest, ok := strings.CutPrefix(line, "WARN"); ok {
 			warnings++
-			line = "mdtap: warning: " + strings.TrimLeft(rest, " ")
+			line = "verso: warning: " + strings.TrimLeft(rest, " ")
 		}
 		fmt.Fprint(b.opts.Warn, line)
 	}

@@ -12,7 +12,7 @@ import (
 
 // SiteFolder holds what the static site option keeps in the project: its site
 // map, the pictures of its diagrams and, by default, the built site. What can
-// be reused by any project, such as Hugo and its themes, is kept in mdtap's
+// be reused by any project, such as Hugo and its themes, is kept in verso's
 // own folder in the home directory instead.
 const SiteFolder = "site"
 
@@ -67,7 +67,7 @@ func (w *Workspace) WriteSiteFile(name string, data []byte) error {
 	}
 	var suffix [8]byte
 	rand.Read(suffix[:])
-	tmp := path.Join(path.Dir(full), ".mdtap-"+hex.EncodeToString(suffix[:])+".tmp")
+	tmp := path.Join(path.Dir(full), ".verso-"+hex.EncodeToString(suffix[:])+".tmp")
 	f, err := w.root.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 	if err != nil {
 		return mapError(err)

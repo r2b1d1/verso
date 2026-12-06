@@ -1,4 +1,4 @@
-// The page "mdtap --build" opens in a headless browser: it draws the diagrams
+// The page "verso --build" opens in a headless browser: it draws the diagrams
 // of the saved site map that have no picture yet, saves each, and reports.
 import { api } from '@/api'
 import { drawSite } from '@/editor/site'

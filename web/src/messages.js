@@ -1,8 +1,8 @@
 // Text for the stable error keys of the API.
 const errors = {
-  offline: 'Cannot reach mdtap. Is it still running?',
+  offline: 'Cannot reach verso. Is it still running?',
   unauthorized: 'This browser is not signed in.',
-  forbidden: 'mdtap is not allowed to access this file.',
+  forbidden: 'verso is not allowed to access this file.',
   not_found: 'The file no longer exists on disk.',
   conflict: 'The file changed on disk.',
   exists: 'A file with this name already exists.',
@@ -19,12 +19,12 @@ const errors = {
   bad_site_map: 'The site map cannot be used.',
   bad_svg: 'The drawing of a diagram was refused.',
   site_busy: 'Another site build is still running. Try again in a moment.',
-  site_unavailable: 'Building sites needs the .mdtap folder in your home directory, which mdtap could not create.',
+  site_unavailable: 'Building sites needs the .verso folder in your home directory, which verso could not create.',
   download_failed: 'The download failed.',
   build_failed: 'Hugo could not build the site.',
 }
 
-export const errorText = error => errors[error?.key] ?? 'Something went wrong. See the mdtap terminal for details.'
+export const errorText = error => errors[error?.key] ?? 'Something went wrong. See the verso terminal for details.'
 
 // The text of an error with what the server said about the user's own files.
 export const detailedErrorText = error => [errorText(error), error?.data?.detail].filter(Boolean).join(' ')
@@ -41,9 +41,9 @@ export const lossText = {
 
 // Why signing in again did not work.
 export const signInText = {
-  format: 'That is not an mdtap address. It ends in #code=…',
+  format: 'That is not an verso address. It ends in #code=…',
   elsewhere: 'That address is for another host or port. Open it in a new tab; your text stays in this one.',
   unauthorized: 'That did not sign you in. The address may be used already, or from an earlier start.',
-  offline: 'Cannot reach mdtap. Is it still running?',
-  internal: 'Something went wrong. See the mdtap terminal for details.',
+  offline: 'Cannot reach verso. Is it still running?',
+  internal: 'Something went wrong. See the verso terminal for details.',
 }

@@ -1,4 +1,4 @@
-# Contributing to mdtap
+# Contributing to verso
 
 Bug reports, ideas and patches are welcome. For security problems, follow [SECURITY.md](SECURITY.md) instead of
 opening a public issue.
@@ -9,7 +9,7 @@ Please include:
 
 - what you did, what you expected and what happened
 - your operating system and browser
-- the output of `mdtap --version`
+- the output of `verso --version`
 - a small markdown or diagram file that shows the problem, if one is involved (remove anything private)
 
 Never paste the sign-in address (`#code=…`) or your `tls.pem`.
@@ -94,7 +94,7 @@ The release workflow runs the tests on Linux, builds the binaries and publishes 
 `SHA256SUMS`, one archive per platform, and attests where the files come from (public repositories only).
 
 Release tags sit on commits of their own, off `main`, and each holds a copy of the built web app (a few MB), so
-the repository grows with every release. For that reason `git describe`, and with it `mdtap --version` of a
+the repository grows with every release. For that reason `git describe`, and with it `verso --version` of a
 build from `main`, names an old tag such as `v0.1.0-21-g1234abc`; releases print their exact version.
 The Go and Node.js versions of CI and releases are set in the two workflows; raise them when they stop being supported.
 The oldest versions the README promises (Go and Node.js) are tested once a week by the "Minimum versions" workflow.

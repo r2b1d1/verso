@@ -65,7 +65,7 @@ func TestOrder(t *testing.T) {
 		"say ABC DEF now":   "say FED CBA now",
 		"ABC DEF":           "FED CBA",
 		"ABC 2025 DEF":      "FED 2025 CBA",
-		"ABC mdtap DEF.":    ".FED mdtap CBA",
+		"ABC verso DEF.":    ".FED verso CBA",
 		"ABC 3.5 DEF":       "FED 3.5 CBA",
 		"ABC (DEF) GHI":     "IHG (FED) CBA",
 		"ABC new tool DEF":  "FED new tool CBA",

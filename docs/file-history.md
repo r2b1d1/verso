@@ -16,5 +16,5 @@ Other files show their own history while it stays open; the cross closes it.
 
 - It is read-only: nothing is restored or changed. To bring an old version back, copy from it.
 - Renames are not followed.
-- Without `git`, or outside a repository, the entry is not available. When mdtap starts it prints whether file
+- Without `git`, or outside a repository, the entry is not available. When verso starts it prints whether file
   history is on, and why not.

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/r2b1d1/mdtap/internal/workspace"
+	"github.com/r2b1d1/verso/internal/workspace"
 )
 
 func TestParseSiteMap(t *testing.T) {
@@ -49,7 +49,7 @@ pages:
 		"pages: [a.txt]":                       "not a markdown file",
 		"pages: [../a.md]":                     "not a markdown file",
 		"pages: [/a.md]":                       "not a markdown file",
-		"pages: [.mdtap/a.md]":                 "not a markdown file",
+		"pages: [.verso/a.md]":                 "not a markdown file",
 		"pages: [b/../a.md]":                   "not a markdown file",
 		`pages: ['a\b.md']`:                    "not a markdown file",
 		"pages: [{section: S, pages: [a.md]}]": "home page",
@@ -60,7 +60,7 @@ pages:
 		"base_url: ftp://x\npages: [a.md]":                  "base URL",
 		"out: ../x\npages: [a.md]":                          "out",
 		"out: .\npages: [a.md]":                             "out",
-		"out: .mdtap\npages: [a.md]":                        "out",
+		"out: .verso\npages: [a.md]":                        "out",
 		"out: /tmp/x\npages: [a.md]":                        "out",
 		"out: site/public\npages: [a.md, site/public/b.md]": "inside the output folder",
 		"out: site\npages: [a.md]":                          "holds the site map",

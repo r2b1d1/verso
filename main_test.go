@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/r2b1d1/mdtap/internal/hugo"
+	"github.com/r2b1d1/verso/internal/hugo"
 )
 
 func TestParse(t *testing.T) {
@@ -220,7 +220,7 @@ func TestPrepareDataDir(t *testing.T) {
 	t.Setenv("USERPROFILE", home) // Windows
 
 	dir, err := prepareDataDir()
-	if err != nil || dir != filepath.Join(home, ".mdtap") {
+	if err != nil || dir != filepath.Join(home, ".verso") {
 		t.Fatalf("%q, %v", dir, err)
 	}
 	kept := filepath.Join(dir, "keep")
@@ -382,7 +382,7 @@ func TestRemoveTheme(t *testing.T) {
 		}
 	}
 	if !exists(filepath.Join(dir, "tls.pem")) {
-		t.Error("removed mdtap's key")
+		t.Error("removed verso's key")
 	}
 	if err := removeDownloads(options{removeTheme: "nope", yes: true}, in, false, strings.NewReader(""), &out); err == nil {
 		t.Error("an unknown theme")

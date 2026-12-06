@@ -20,7 +20,7 @@ async function send(url, options) {
 function request(method, body) {
   const options = { method, credentials: 'same-origin' }
   if (body !== undefined) {
-    options.headers = { 'Content-Type': 'application/json', 'X-Mdtap': '1' }
+    options.headers = { 'Content-Type': 'application/json', 'X-Verso': '1' }
     options.body = JSON.stringify(body)
   }
 
@@ -35,7 +35,7 @@ async function pdf(body) {
     throw new ApiError(data?.error ?? 'internal', response.status)
   }
 
-  return { blob: await response.blob(), missing: Number(response.headers.get('X-Mdtap-Missing')) || 0 }
+  return { blob: await response.blob(), missing: Number(response.headers.get('X-Verso-Missing')) || 0 }
 }
 
 async function call(url, { method = 'GET', body } = {}) {

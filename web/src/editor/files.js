@@ -7,7 +7,7 @@ export function diagramFileKind(path) {
   return Object.hasOwn(diagramTypes, extension ?? '') ? diagramTypes[extension] : null
 }
 
-// A markdown or diagram file: what mdtap lists, opens and edits.
+// A markdown or diagram file: what verso lists, opens and edits.
 export const isDocument = path => /\.md$/i.test(path) || diagramFileKind(path) !== null
 
 // newFilePath completes what was typed into the path of a new document, or

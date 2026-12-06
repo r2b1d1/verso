@@ -272,7 +272,7 @@ const size = bytes => bytes < 1e6 ? `${Math.ceil(bytes / 1000)} kB` : `${(bytes 
       <p class="mb-4">
         Build a website from the pages listed below, for GitHub Pages or any web server.
         The list is kept in the project as <code>site/site.yml</code>, and the pictures of diagrams in
-        <code>site/diagrams</code>, so <code>mdtap --build</code> can build it again.
+        <code>site/diagrams</code>, so <code>verso --build</code> can build it again.
       </p>
       <!-- The settings, one under the other, each as wide as the view. -->
       <div class="d-flex flex-column ga-4 mb-4">
@@ -310,7 +310,7 @@ const size = bytes => bytes < 1e6 ? `${Math.ceil(bytes / 1000)} kB` : `${(bytes 
         variant="tonal"
         class="mb-4"
       >
-        Building needs the .mdtap folder in your home directory, which mdtap could not create.
+        Building needs the .verso folder in your home directory, which verso could not create.
       </VAlert>
       <VAlert
         v-if="problem"

@@ -21,7 +21,7 @@ function plantuml() {
   }
 
   return {
-    name: 'mdtap-plantuml',
+    name: 'verso-plantuml',
     generateBundle() {
       for (const file of files) {
         this.emitFile({
@@ -57,7 +57,7 @@ export default defineConfig({
   },
   build: {
     chunkSizeWarningLimit: 2000,
-    // draw.html is the page "mdtap --build" draws the site's diagrams with.
+    // draw.html is the page "verso --build" draws the site's diagrams with.
     rollupOptions: {
       input: { main: dir('./index.html'), draw: dir('./draw.html') },
     },

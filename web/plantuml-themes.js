@@ -1,4 +1,4 @@
-// Chooses which of PlantUML's themes ship with mdtap: those that state a license
+// Chooses which of PlantUML's themes ship with verso: those that state a license
 // listed here. A theme under another license, or under none, is left out.
 const allowed = new Set(['MIT', 'Apache License, Version 2.0'])
 

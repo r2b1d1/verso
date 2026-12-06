@@ -14,17 +14,17 @@ PLATFORMS := linux/amd64 linux/arm64 windows/amd64 windows/arm64
 .PHONY: build windows release package tag ui icon notices test checkdir run demo clean
 
 build: ui
-	$(GOBUILD) -o bin/mdtap .
+	$(GOBUILD) -o bin/verso .
 
 windows: ui
-	GOOS=windows GOARCH=amd64 $(GOBUILD) -o bin/mdtap.exe .
+	GOOS=windows GOARCH=amd64 $(GOBUILD) -o bin/verso.exe .
 
 release: ui
 	mkdir -p dist
 	cp LICENSE THIRD_PARTY_NOTICES.md dist/
 	set -e; for p in $(PLATFORMS); do \
 		os=$${p%/*}; arch=$${p#*/}; ext=; if [ $$os = windows ]; then ext=.exe; fi; \
-		GOOS=$$os GOARCH=$$arch $(GOBUILD) -o dist/mdtap-$$os-$$arch$$ext .; \
+		GOOS=$$os GOARCH=$$arch $(GOBUILD) -o dist/verso-$$os-$$arch$$ext .; \
 	done
 
 # The files of a release: one archive per platform, holding the binary with its
@@ -32,8 +32,8 @@ release: ui
 package: release
 	set -e; archives=; for p in $(PLATFORMS); do \
 		os=$${p%/*}; arch=$${p#*/}; ext=; if [ $$os = windows ]; then ext=.exe; fi; \
-		name=mdtap-$(VERSION)-$$os-$$arch; mkdir -p dist/pkg/$$name; \
-		cp dist/mdtap-$$os-$$arch$$ext dist/pkg/$$name/mdtap$$ext; cp LICENSE THIRD_PARTY_NOTICES.md dist/pkg/$$name/; \
+		name=verso-$(VERSION)-$$os-$$arch; mkdir -p dist/pkg/$$name; \
+		cp dist/verso-$$os-$$arch$$ext dist/pkg/$$name/verso$$ext; cp LICENSE THIRD_PARTY_NOTICES.md dist/pkg/$$name/; \
 		if [ $$os = windows ]; then \
 			archive=$$name.zip; (cd dist/pkg && zip -qr ../$$archive $$name); \
 		else \
@@ -46,15 +46,15 @@ package: release
 # app, which "go install" needs. No branch moves. SIGN=1 signs the tag. The
 # commit is put together in an index of its own, leaving yours alone.
 tag: ui
-	@echo '$(VERSION)' | grep -Eqx 'v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?' || { echo 'mdtap: set the version, such as: make tag VERSION=v1.2.3' >&2; exit 1; }
-	@test -z "$$(git status --porcelain)" || { echo 'mdtap: commit your changes first' >&2; exit 1; }
-	@test -f web/dist/index.html && test -z "$$(find web/dist -path '*/vendor/*')" || { echo 'mdtap: the web app is missing, or has a "vendor" folder that "go install" would drop' >&2; exit 1; }
+	@echo '$(VERSION)' | grep -Eqx 'v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?' || { echo 'verso: set the version, such as: make tag VERSION=v1.2.3' >&2; exit 1; }
+	@test -z "$$(git status --porcelain)" || { echo 'verso: commit your changes first' >&2; exit 1; }
+	@test -f web/dist/index.html && test -z "$$(find web/dist -path '*/vendor/*')" || { echo 'verso: the web app is missing, or has a "vendor" folder that "go install" would drop' >&2; exit 1; }
 	@set -e; export GIT_INDEX_FILE="$$(git rev-parse --absolute-git-dir)/release-index"; \
 	git read-tree HEAD; \
 	git add --force web/dist; \
 	signer=$$(git var GIT_COMMITTER_IDENT | sed 's/>.*/>/'); \
 	commit=$$(git commit-tree "$$(git write-tree)" -p HEAD -m 'Release $(VERSION)' -m 'Adds the built web app.' -m "Signed-off-by: $$signer"); \
-	git tag $(if $(filter 1,$(SIGN)),-s,-a) -m 'mdtap $(VERSION)' '$(VERSION)' "$$commit"; \
+	git tag $(if $(filter 1,$(SIGN)),-s,-a) -m 'verso $(VERSION)' '$(VERSION)' "$$commit"; \
 	echo 'Tagged $(VERSION). Publish it with: git push origin $(VERSION)'
 
 ui: $(DEPS)
@@ -81,15 +81,15 @@ test: $(DEPS)
 
 # Before the build, so that a wrong folder is reported at once.
 checkdir:
-	@test -d "$(DIR)" || { echo 'mdtap: DIR "$(DIR)" is not a folder. A path such as DIR="$$HOME/notes" works in every shell.' >&2; exit 1; }
+	@test -d "$(DIR)" || { echo 'verso: DIR "$(DIR)" is not a folder. A path such as DIR="$$HOME/notes" works in every shell.' >&2; exit 1; }
 
 run: checkdir build
-	./bin/mdtap $(ARGS) "$(DIR)"
+	./bin/verso $(ARGS) "$(DIR)"
 
 # Serves a copy, so that playing with it leaves the project untouched.
 demo: build
 	[ -d bin/demo ] || cp -r demo bin/demo
-	./bin/mdtap $(ARGS) bin/demo
+	./bin/verso $(ARGS) bin/demo
 
 clean:
 	rm -rf bin dist web/node_modules web/src/plugins/vuetify/icons.css

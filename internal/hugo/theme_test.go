@@ -65,7 +65,7 @@ func TestInstallThemeExtras(t *testing.T) {
 	in := themeInstaller(t, sourceArchive(t, []entry{{name: "top/theme.toml", body: "x"}}))
 	sum := sha256.Sum256([]byte(extraBody))
 	book := in.themes["book"]
-	book.extras = []extra{{in.base + "extra.js", int64(len(extraBody)), hex.EncodeToString(sum[:]), "assets/_mdtap/extra.js"}}
+	book.extras = []extra{{in.base + "extra.js", int64(len(extraBody)), hex.EncodeToString(sum[:]), "assets/_verso/extra.js"}}
 	in.themes["book"] = book
 	plan, err := in.PlanTheme("book")
 	if err != nil || len(plan) != 2 || plan[1].File != "extra.js" || plan[1].Size != int64(len(extraBody)) {
@@ -75,7 +75,7 @@ func TestInstallThemeExtras(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if data, _ := os.ReadFile(filepath.Join(dir, "assets", "_mdtap", "extra.js")); string(data) != extraBody {
+	if data, _ := os.ReadFile(filepath.Join(dir, "assets", "_verso", "extra.js")); string(data) != extraBody {
 		t.Errorf("extra: %q", data)
 	}
 	if _, _, err := in.FindTheme("book"); err != nil {

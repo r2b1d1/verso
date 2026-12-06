@@ -1,5 +1,5 @@
 // Package browser finds an installed Chrome, Chromium or Edge and runs it
-// headless on one page, so that mdtap can draw diagrams without the app.
+// headless on one page, so that verso can draw diagrams without the app.
 package browser
 
 import (
@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-// ErrNotFound means that no browser mdtap can use is installed.
+// ErrNotFound means that no browser verso can use is installed.
 var ErrNotFound = errors.New("no Chrome, Chromium or Edge found")
 
 // names are the programs looked for on PATH, in order.
@@ -103,7 +103,7 @@ func Args(profile, url string) []string {
 // The profile is made for this run and removed after. It returns what the
 // browser printed last when it stops on its own with an error.
 func Run(ctx context.Context, program, url string) error {
-	profile, err := os.MkdirTemp("", "mdtap-browser-*")
+	profile, err := os.MkdirTemp("", "verso-browser-*")
 	if err != nil {
 		return err
 	}
@@ -114,7 +114,7 @@ func Run(ctx context.Context, program, url string) error {
 	cmd.WaitDelay = 5 * time.Second
 	err = cmd.Run()
 	if ctx.Err() != nil {
-		return nil // stopped by mdtap, once the page had reported or time was up
+		return nil // stopped by verso, once the page had reported or time was up
 	}
 	if err != nil {
 		return fmt.Errorf("%s stopped: %v%s", filepath.Base(program), err, output.String())

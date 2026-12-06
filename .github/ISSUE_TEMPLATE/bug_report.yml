@@ -23,7 +23,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Output of `mdtap --version`
+      label: Output of `verso --version`
     validations:
       required: true
   - type: input

@@ -51,10 +51,10 @@ type extra struct {
 	url    string
 	size   int64
 	sha256 string
-	file   string // where it goes in the theme, such as assets/_mdtap/x.js
+	file   string // where it goes in the theme, such as assets/_verso/x.js
 }
 
-// Themes are the Hugo themes mdtap can build sites with, each pinned to one
+// Themes are the Hugo themes verso can build sites with, each pinned to one
 // version whose archive is checked against the size and checksum here. A new
 // version means new values here, checked by hand.
 var themes = map[string]theme{
@@ -63,20 +63,20 @@ var themes = map[string]theme{
 		"https://github.com/alex-shpak/hugo-book/archive/fb4c9f48c5a3b37005b9cca573347ff8dcef95de.tar.gz",
 		bookSize, bookSHA256, nil, nil, false},
 	// Hextra fetches FlexSearch, its search engine, from a CDN while building
-	// unless it is given a local copy, which mdtap pins and adds.
+	// unless it is given a local copy, which verso pins and adds.
 	"hextra": {"adf732f8d97cb8e149d4aba232a449d41cd9e38c",
 		"https://github.com/imfing/hextra/archive/adf732f8d97cb8e149d4aba232a449d41cd9e38c.tar.gz",
 		hextraSize, hextraSHA256, []extra{{
 			"https://cdn.jsdelivr.net/npm/flexsearch@0.8.143/dist/flexsearch.bundle.min.js",
-			flexSearchSize, flexSearchSHA256, "assets/_mdtap/flexsearch.bundle.min.js",
+			flexSearchSize, flexSearchSHA256, "assets/_verso/flexsearch.bundle.min.js",
 		}}, nil, false},
 	// Hudocs fetches the list of its icons from unpkg while building, which
-	// mdtap pins and adds; its styles need Dart Sass.
+	// verso pins and adds; its styles need Dart Sass.
 	"hudocs": {"862214b69b3d84ba4b974c9989c85d25b873c758",
 		"https://github.com/zkreations/hudocs/archive/862214b69b3d84ba4b974c9989c85d25b873c758.tar.gz",
 		hudocsSize, hudocsSHA256, []extra{{
 			"https://cdn.jsdelivr.net/npm/meteor-icons@4.5.0/exports/icons.json",
-			meteorIconsSize, meteorIconsSHA256, "assets/_mdtap/icons.json",
+			meteorIconsSize, meteorIconsSHA256, "assets/_verso/icons.json",
 		}}, nil, true},
 	// Lotus Docs styles itself with Bootstrap's SCSS, through Hugo modules.
 	"lotusdocs": {"60929ec9a86a8955a4651be8042ebdd013bb53ca",
@@ -94,7 +94,7 @@ var themes = map[string]theme{
 		}, true},
 }
 
-// ThemeNames lists the themes mdtap knows, sorted.
+// ThemeNames lists the themes verso knows, sorted.
 func ThemeNames() []string {
 	return slices.Sorted(func(yield func(string) bool) {
 		for name := range themes {
@@ -116,7 +116,7 @@ const (
 	maxThemeBytes = 64 << 20
 )
 
-// ErrUnknownTheme is returned for a theme mdtap does not know.
+// ErrUnknownTheme is returned for a theme verso does not know.
 var ErrUnknownTheme = errors.New("unknown theme")
 
 func (in *Installer) theme(name string) (theme, error) {

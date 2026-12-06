@@ -19,10 +19,10 @@ flowchart LR
 sequenceDiagram
   actor You
   participant Browser
-  participant mdtap
+  participant verso
   You->>Browser: Press Ctrl+S
-  Browser->>mdtap: Save
-  mdtap-->>Browser: Saved
+  Browser->>verso: Save
+  verso-->>Browser: Saved
 ```
 
 ## PlantUML sequence
@@ -30,12 +30,12 @@ sequenceDiagram
 ```plantuml
 @startuml
 actor You
-participant mdtap
+participant verso
 database Disk
-You -> mdtap : Save
-mdtap -> Disk : Write the file
-Disk --> mdtap : Done
-mdtap --> You : Saved
+You -> verso : Save
+verso -> Disk : Write the file
+Disk --> verso : Done
+verso --> You : Saved
 @enduml
 ```
 

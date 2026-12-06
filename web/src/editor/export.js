@@ -1,4 +1,4 @@
-// Export as PDF. mdtap writes the file; only the browser can draw diagrams (and
+// Export as PDF. verso writes the file; only the browser can draw diagrams (and
 // SVG pictures), so they go along as pictures.
 import { renderDiagram } from './diagrams'
 import { diagramFileKind } from './files'
@@ -71,7 +71,7 @@ export async function drawAll(content, path, { load, render = renderDiagram, ras
       pictures.push({ kind: file ? '' : kind, source: file ?? source, ...picture })
     }
     catch (error) {
-      console.warn('mdtap: cannot draw for the PDF', file ?? kind, error)
+      console.warn('verso: cannot draw for the PDF', file ?? kind, error)
     }
   }
 

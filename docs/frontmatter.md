@@ -17,7 +17,7 @@ tags: [guide]
 # Setup
 ```
 
-## In mdtap
+## In verso
 
 - In the view it is folded under "Frontmatter".
 - The rich editor leaves it alone and saves it back unchanged.

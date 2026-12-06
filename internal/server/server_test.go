@@ -14,8 +14,8 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/r2b1d1/mdtap/internal/history"
-	"github.com/r2b1d1/mdtap/internal/workspace"
+	"github.com/r2b1d1/verso/internal/history"
+	"github.com/r2b1d1/verso/internal/workspace"
 )
 
 const host = "127.0.0.1:4000"
@@ -107,7 +107,7 @@ func TestSignIn(t *testing.T) {
 	expect(t, "wrong code", f.do("POST", "/api/session", `{"code":"nope"}`), 401, "unauthorized")
 	expect(t, "empty code", f.do("POST", "/api/session", `{"code":""}`), 401, "unauthorized")
 	f.signIn()
-	if !f.cookie.HttpOnly || f.cookie.SameSite != http.SameSiteStrictMode || f.cookie.Name != "mdtap_4000" {
+	if !f.cookie.HttpOnly || f.cookie.SameSite != http.SameSiteStrictMode || f.cookie.Name != "verso_4000" {
 		t.Errorf("cookie = %+v", f.cookie)
 	}
 	expect(t, "reused code", f.do("POST", "/api/session", `{"code":"`+code+`"}`), 401, "unauthorized")
@@ -118,7 +118,7 @@ func TestNeedsCookie(t *testing.T) {
 	f := setup(t, false)
 	for _, c := range [][2]string{{"GET", "/api/tree"}, {"GET", "/api/file?path=a.md"}, {"PUT", "/api/file"}, {"POST", "/api/file"}, {"DELETE", "/api/file"}, {"GET", "/api/asset?path=i.svg"}, {"GET", "/api/include?path=a.puml"}} {
 		expect(t, "no cookie "+c[1], f.do(c[0], c[1], "{}"), 401, "unauthorized")
-		f.cookie = &http.Cookie{Name: "mdtap_4000", Value: "forged"}
+		f.cookie = &http.Cookie{Name: "verso_4000", Value: "forged"}
 		expect(t, "forged cookie "+c[1], f.do(c[0], c[1], "{}"), 401, "unauthorized")
 		f.cookie = nil
 	}
@@ -203,7 +203,7 @@ func TestParseOrigin(t *testing.T) {
 		}
 	}
 	for _, in := range []string{"", "notes.example.com", "ftp://x", "https://", "https://:443", "https://u:p@x.test",
-		"https://x.test/mdtap", "https://x.test?a=1", "https://x.test#a", "https://*.test", "https://x y"} {
+		"https://x.test/verso", "https://x.test?a=1", "https://x.test#a", "https://*.test", "https://x y"} {
 		if got, err := ParseOrigin(in); err == nil {
 			t.Errorf("ParseOrigin(%q) = %q", in, got)
 		}
@@ -311,7 +311,7 @@ func TestExportPDF(t *testing.T) {
 	f.signIn()
 	w := f.do("POST", "/api/pdf", body)
 	if w.Code != 200 || w.Header().Get("Content-Type") != "application/pdf" || !strings.HasPrefix(w.Body.String(), "%PDF-") ||
-		w.Header().Get("X-Mdtap-Missing") != "1" || w.Header().Get("Content-Disposition") != "attachment" {
+		w.Header().Get("X-Verso-Missing") != "1" || w.Header().Get("Content-Disposition") != "attachment" {
 		t.Fatalf("export: %d %v", w.Code, w.Header())
 	}
 	expect(t, "other origin", f.do("POST", "/api/pdf", body, func(r *http.Request) { r.Header.Set("Origin", "http://evil") }), 403, "forbidden")
@@ -489,7 +489,7 @@ func TestEventLog(t *testing.T) {
 	f.do("PUT", "/api/file?path=a.md", `{"content":"x"}`, func(r *http.Request) { r.Header.Del(writeHeader) })
 	f.do("GET", "/api/tree", "", func(r *http.Request) { r.Host = "evil.example" })
 	out := log.String()
-	for _, want := range []string{"a sign-in was refused", "a browser signed in", "GET /api/file a.md → 200", "gone.md → 404", "a change must come from mdtap's own page", "evil.example"} {
+	for _, want := range []string{"a sign-in was refused", "a browser signed in", "GET /api/file a.md → 200", "gone.md → 404", "a change must come from verso's own page", "evil.example"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("no %q in:\n%s", want, out)
 		}

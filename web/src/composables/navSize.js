@@ -29,7 +29,7 @@ export function settle(edge, viewport) {
     : { railed: false, width: clampWidth(edge, viewport) }
 }
 
-const key = 'mdtap-nav'
+const key = 'verso-nav'
 
 export function readSize(viewport) {
   try {

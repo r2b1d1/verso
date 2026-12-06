@@ -1,6 +1,6 @@
-# Welcome to the mdtap demo
+# Welcome to the verso demo
 
-![mdtap logo](images/logo.svg)
+![verso logo](images/logo.svg)
 
 This folder is yours to play with. Open a file in the list on the left, click **Edit**, change something and
 press **Ctrl+S** (Cmd+S on a Mac).

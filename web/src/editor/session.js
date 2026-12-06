@@ -1,5 +1,5 @@
 // readCode finds the sign-in code in what someone pasted: the whole address
-// mdtap printed, or the code alone. origin is the page's own.
+// verso printed, or the code alone. origin is the page's own.
 export function readCode(input, origin) {
   const text = (input ?? '').trim()
   if (/^[A-Z2-7]{20,64}$/i.test(text))

@@ -10,11 +10,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/r2b1d1/mdtap/internal/browser"
-	"github.com/r2b1d1/mdtap/internal/hugosite"
-	"github.com/r2b1d1/mdtap/internal/server"
-	"github.com/r2b1d1/mdtap/internal/workspace"
-	"github.com/r2b1d1/mdtap/web"
+	"github.com/r2b1d1/verso/internal/browser"
+	"github.com/r2b1d1/verso/internal/hugosite"
+	"github.com/r2b1d1/verso/internal/server"
+	"github.com/r2b1d1/verso/internal/workspace"
+	"github.com/r2b1d1/verso/web"
 )
 
 // drawTime bounds drawing the diagrams of a site in a headless browser.
@@ -48,7 +48,7 @@ func drawDiagrams(ctx context.Context, ws *workspace.Workspace, m *hugosite.Site
 	}
 	program, err := browser.Find(given)
 	if errors.Is(err, browser.ErrNotFound) {
-		fmt.Fprintf(stderr, "mdtap: warning: %s, so %s; install Chrome, Chromium or Edge, or choose a program with --browser\n", err, undrawn(missing))
+		fmt.Fprintf(stderr, "verso: warning: %s, so %s; install Chrome, Chromium or Edge, or choose a program with --browser\n", err, undrawn(missing))
 		return nil
 	}
 	if err != nil {
@@ -91,24 +91,24 @@ func drawDiagrams(ctx context.Context, ws *workspace.Workspace, m *hugosite.Site
 		stop()
 		<-stopped
 		if r.Error != "" {
-			fmt.Fprintf(stderr, "mdtap: warning: the diagrams could not be drawn, so %s: %s\n", undrawn(missing), strings.TrimSpace(r.Error))
+			fmt.Fprintf(stderr, "verso: warning: the diagrams could not be drawn, so %s: %s\n", undrawn(missing), strings.TrimSpace(r.Error))
 		}
 		if r.Error == "" && len(r.Failed) < missing {
 			fmt.Fprintf(stdout, "Drew %d diagram(s)\n", missing-len(r.Failed))
 		}
 		for _, f := range r.Failed {
-			fmt.Fprintf(stderr, "mdtap: warning: %s: a %s diagram could not be drawn, so it shows as code: %s\n", f.Path, f.Kind, strings.TrimSpace(f.Reason))
+			fmt.Fprintf(stderr, "verso: warning: %s: a %s diagram could not be drawn, so it shows as code: %s\n", f.Path, f.Kind, strings.TrimSpace(f.Reason))
 		}
 	case err := <-stopped:
 		switch {
 		case ctx.Err() != nil:
 			return ctx.Err()
 		case run.Err() != nil:
-			fmt.Fprintf(stderr, "mdtap: warning: drawing the diagrams took more than %v, so %s\n", drawTime, undrawn(missing))
+			fmt.Fprintf(stderr, "verso: warning: drawing the diagrams took more than %v, so %s\n", drawTime, undrawn(missing))
 		case err != nil:
-			fmt.Fprintf(stderr, "mdtap: warning: the browser could not draw the diagrams, so %s: %v\n", undrawn(missing), err)
+			fmt.Fprintf(stderr, "verso: warning: the browser could not draw the diagrams, so %s: %v\n", undrawn(missing), err)
 		default:
-			fmt.Fprintf(stderr, "mdtap: warning: the browser stopped before drawing the diagrams, so %s\n", undrawn(missing))
+			fmt.Fprintf(stderr, "verso: warning: the browser stopped before drawing the diagrams, so %s\n", undrawn(missing))
 		}
 	}
 	return nil

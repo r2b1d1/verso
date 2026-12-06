@@ -63,7 +63,7 @@ func New(dir string) *Repo {
 }
 
 // Available reports whether the folder is inside a git work tree. It is asked
-// each time, so a repository made while mdtap runs is noticed.
+// each time, so a repository made while verso runs is noticed.
 func (r *Repo) Available() bool {
 	if r == nil {
 		return false

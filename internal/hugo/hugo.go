@@ -1,5 +1,5 @@
 // Package hugo downloads one pinned release of Hugo, the static site
-// generator, and of the Hugo themes mdtap supports, checks them against the
+// generator, and of the Hugo themes verso supports, checks them against the
 // checksums recorded here, and finds them again later. It never downloads
 // without being told to; asking is the caller's job.
 package hugo
@@ -27,7 +27,7 @@ import (
 	"time"
 )
 
-// Version is the Hugo release mdtap uses: the standard edition, whose archives
+// Version is the Hugo release verso uses: the standard edition, whose archives
 // are checked against the checksums below.
 const Version = "0.171.1"
 
@@ -67,7 +67,7 @@ type Download struct {
 	Folder string // where the program goes
 }
 
-// Installer fetches and keeps Hugo in a folder of mdtap's data directory.
+// Installer fetches and keeps Hugo in a folder of verso's data directory.
 type Installer struct {
 	DataDir string
 	Client  *http.Client // nil for a default with a time limit

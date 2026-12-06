@@ -11,7 +11,7 @@ disk since you opened it is not overwritten without asking.
 
 ## What is kept as it was
 
-mdtap is careful with your text:
+verso is careful with your text:
 
 - Blocks you did not edit are written back exactly as they were.
 - A block you edit keeps its line wraps, but may be restyled: list markers and numbering, table padding,
@@ -22,7 +22,7 @@ mdtap is careful with your text:
 
 ## Files that open as source
 
-Before offering the rich editor, mdtap checks that saving would keep what the file says. HTML, comments,
+Before offering the rich editor, verso checks that saving would keep what the file says. HTML, comments,
 footnotes, link definitions and anything else the rich editor would rewrite make the file open as **source**,
 with the reason shown. A table row with more cells than its header also opens as source, since the extra text
 would be dropped.
@@ -42,7 +42,7 @@ would be dropped.
 The button in the corner of a code block copies its code, in the view and in the rich editor. A diagram shows
 its code, with that button, in the rich editor.
 
-## If mdtap restarts
+## If verso restarts
 
-If mdtap restarts while you are editing, the page asks for the new address and keeps your unsaved text. This
+If verso restarts while you are editing, the page asks for the new address and keeps your unsaved text. This
 works when it restarts on the same port.

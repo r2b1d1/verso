@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/r2b1d1/mdtap/internal/workspace"
+	"github.com/r2b1d1/verso/internal/workspace"
 )
 
 func TestDrawings(t *testing.T) {

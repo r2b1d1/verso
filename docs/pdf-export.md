@@ -1,6 +1,6 @@
 # PDF export
 
-Choose **Export as PDF** in the **⋮** menu. mdtap writes the file and your browser downloads it. The text is
+Choose **Export as PDF** in the **⋮** menu. verso writes the file and your browser downloads it. The text is
 real, selectable text.
 
 ## What you get

@@ -10,7 +10,7 @@ import (
 )
 
 func TestCreatedOnceAndReused(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), "new", "mdtap")
+	dir := filepath.Join(t.TempDir(), "new", "verso")
 	first, err := LoadOrCreate(dir)
 	if err != nil {
 		t.Fatal(err)
@@ -97,7 +97,7 @@ func TestUnusableOnesAreReplaced(t *testing.T) {
 func TestUnwritableFolderFails(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "file")
 	os.WriteFile(file, nil, 0o600)
-	if _, err := LoadOrCreate(filepath.Join(file, "mdtap")); err == nil {
+	if _, err := LoadOrCreate(filepath.Join(file, "verso")); err == nil {
 		t.Error("no error")
 	}
 }

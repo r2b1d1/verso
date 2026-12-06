@@ -9,11 +9,11 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/r2b1d1/mdtap/internal/hugo"
+	"github.com/r2b1d1/verso/internal/hugo"
 )
 
-// ProjectURL is where mdtap lives; the footer of every site links to it.
-const ProjectURL = "https://github.com/r2b1d1/mdtap"
+// ProjectURL is where verso lives; the footer of every site links to it.
+const ProjectURL = "https://github.com/r2b1d1/verso"
 
 // DefaultTheme is used when neither the site map nor the command names one.
 const DefaultTheme = "book"
@@ -24,7 +24,7 @@ type Themes interface {
 	FindTheme(name string) (dir, sum string, err error)
 }
 
-// siteTheme is how mdtap sets a supported theme up for its sites: every page in
+// siteTheme is how verso sets a supported theme up for its sites: every page in
 // the menu, in the site map's order, with search, and nothing fetched while
 // building or by the browser beyond the site itself.
 type siteTheme struct {
@@ -42,14 +42,14 @@ type siteTheme struct {
 	contentRoot string
 	sass        bool // its styles need Dart Sass, which Hugo may then run
 	// hookType is a page type for which the theme has render hooks of its
-	// own, which win over mdtap's unless mdtap's are copied there too.
+	// own, which win over verso's unless verso's are copied there too.
 	hookType string
 	patches  []patch // made to the theme's files in each build
 }
 
 // patch changes text in some of the theme's files, as copied into a build:
 // such as metadata that names the theme's author as the author of every
-// page, or a call that the Hugo mdtap uses no longer has. Each file must hold
+// page, or a call that the Hugo verso uses no longer has. Each file must hold
 // the old text, so that a patch that no longer applies fails the build.
 type patch struct {
 	files    []string // in the theme
@@ -70,7 +70,7 @@ var siteThemes = map[string]siteTheme{
 		params: map[string]any{
 			// FlexSearch comes with the theme (see internal/hugo), not from a CDN.
 			"search": map[string]any{"enable": true, "type": "flexsearch",
-				"flexsearch": map[string]any{"js": "_mdtap/flexsearch.bundle.min.js"}},
+				"flexsearch": map[string]any{"js": "_verso/flexsearch.bundle.min.js"}},
 			"icons":              map[string]any{"remote": map[string]any{"enable": false}},
 			"page":               map[string]any{"contextMenu": map[string]any{"enable": false}, "displayPagination": true},
 			"editURL":            map[string]any{"enable": false},
@@ -96,7 +96,7 @@ var siteThemes = map[string]siteTheme{
 			"docs_ai":          false,
 			"docs_versions":    false,
 			"docs_pagination":  true,
-			"footer_copyright": "Built by [mdtap](" + ProjectURL + ")",
+			"footer_copyright": "Built by [verso](" + ProjectURL + ")",
 		},
 		showsTitle:       true,
 		highlightClasses: true,
@@ -115,7 +115,7 @@ var siteThemes = map[string]siteTheme{
 			},
 			"flexsearch": map[string]any{"enabled": true},
 			// Lotus Docs prints this, as markdown, in the footer of each page.
-			"footer":   map[string]any{"copyright": "Built by [mdtap](" + ProjectURL + ")"},
+			"footer":   map[string]any{"copyright": "Built by [verso](" + ProjectURL + ")"},
 			"feedback": map[string]any{"enabled": false},
 			// None: the theme warns about each of them when there is no list.
 			"social": map[string]any{},
@@ -128,14 +128,14 @@ var siteThemes = map[string]siteTheme{
 	},
 }
 
-// hudocsPatches reads the icon list that mdtap pins instead of fetching it,
+// hudocsPatches reads the icon list that verso pins instead of fetching it,
 // makes the sidebar's links relative so that the site works from any folder, and
 // drops the "edited" date, which would be the build's.
 func hudocsPatches() []patch {
 	return []patch{
 		{[]string{"layouts/_partials/icons-data.html"},
 			"{{- $url := \"https://unpkg.com/meteor-icons@4/exports/icons.json\" -}}\n{{- with resources.GetRemote $url -}}",
-			"{{- with resources.Get \"_mdtap/icons.json\" -}}"},
+			"{{- with resources.Get \"_verso/icons.json\" -}}"},
 		{[]string{"layouts/_partials/sidebar.html"}, `href="{{ .Page.Permalink }}"`, `href="{{ .Page.RelPermalink }}"`},
 		// A section has no page of its own, so its name opens and closes it
 		// instead of being a link.
@@ -159,12 +159,12 @@ func hudocsPatches() []patch {
 		// Dart Sass warns about the theme's Sass features on every build.
 		{[]string{"layouts/_partials/styles.html"}, `| css.Sass |`, `| css.Sass (dict "silenceDeprecations" ` + sassQuiet + `) |`},
 		// Its copy button is only added when the page has a clipboard API.
-		{[]string{"layouts/_partials/scripts.html"}, "{{- $options := dict", `{{ partial "mdtap-clipboard.html" . }}{{- $options := dict`},
+		{[]string{"layouts/_partials/scripts.html"}, "{{- $options := dict", `{{ partial "verso-clipboard.html" . }}{{- $options := dict`},
 		{[]string{"layouts/_partials/footer.html"}, `<div class="footer-item">{{ i18n "edited" }}: {{ $lastmod }}</div>`, ""},
 	}
 }
 
-// lotusPatches brings Lotus Docs up to the Hugo and Dart Sass that mdtap uses,
+// lotusPatches brings Lotus Docs up to the Hugo and Dart Sass that verso uses,
 // and takes out the meta tags that name its author on every page.
 func lotusPatches() []patch {
 	docsHead := []string{"layouts/partials/docs/head.html"}
@@ -177,9 +177,9 @@ func lotusPatches() []patch {
 		{[]string{"layouts/docs/baseof.html"}, ".IsNode", "(not .IsPage)"},
 		// A section's page lists the pages in it, but leaves out its own text:
 		// the home page's, for one.
-		// Lotus Docs has a copy button only with Prism, which mdtap leaves off: Hugo
-		// highlights code, as for the other themes. mdtap adds its own.
-		{[]string{"layouts/docs/baseof.html"}, "</body>", `{{ partial "mdtap-copy.html" . }}</body>`},
+		// Lotus Docs has a copy button only with Prism, which verso leaves off: Hugo
+		// highlights code, as for the other themes. verso adds its own.
+		{[]string{"layouts/docs/baseof.html"}, "</body>", `{{ partial "verso-copy.html" . }}</body>`},
 		{[]string{"layouts/docs/list.html"}, `{{ define "main" }}`, `{{ define "main" }}<div class="content">{{ .Content }}</div>`},
 		{[]string{"layouts/docs/baseof.html", "layouts/_default/baseof.html"}, "site.LanguageCode", "site.Language.Locale"},
 		// Bootstrap 5 and the theme use Sass features that Dart Sass now
@@ -219,7 +219,7 @@ func ThemeNames() []string {
 	})
 }
 
-// checkTheme refuses a theme mdtap cannot build with.
+// checkTheme refuses a theme verso cannot build with.
 func checkTheme(name string) error {
 	if _, ok := siteThemes[name]; !ok {
 		return fmt.Errorf("unknown theme %q: choose one of %s", name, strings.Join(ThemeNames(), ", "))

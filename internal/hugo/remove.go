@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-// Installed is something mdtap downloaded and keeps in its data folder.
+// Installed is something verso downloaded and keeps in its data folder.
 type Installed struct {
 	Label  string // what it is, such as "Hugo 0.171.1"
 	Folder string
@@ -41,7 +41,7 @@ func (in *Installer) InstalledHugo() ([]Installed, error) {
 }
 
 // InstalledThemes lists the downloaded theme with the name, or every one for
-// AllThemes, each only if it is there. A name mdtap does not know is refused.
+// AllThemes, each only if it is there. A name verso does not know is refused.
 func (in *Installer) InstalledThemes(name string) ([]Installed, error) {
 	root := filepath.Join(in.DataDir, "themes")
 	names := []string{name}
@@ -125,7 +125,7 @@ func (in *Installer) Remove(item Installed) error {
 	own := dir == filepath.Clean(in.DataDir) && slices.Contains([]string{"hugo", "dart-sass", "themes"}, name)
 	theme := dir == filepath.Join(in.DataDir, "themes") && name != "" && name != "." && name != ".."
 	if !own && !theme {
-		return fmt.Errorf("refusing to remove %s: mdtap did not download it", item.Folder)
+		return fmt.Errorf("refusing to remove %s: verso did not download it", item.Folder)
 	}
 	return os.RemoveAll(item.Folder)
 }

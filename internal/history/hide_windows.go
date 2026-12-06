@@ -7,7 +7,7 @@ import (
 	"syscall"
 )
 
-// hide keeps a console window from flashing up when mdtap was started by a double click.
+// hide keeps a console window from flashing up when verso was started by a double click.
 func hide(cmd *exec.Cmd) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
 }

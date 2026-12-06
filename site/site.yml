@@ -1,5 +1,5 @@
-# The site map of mdtap's static site: the pages, in order. See "Hugo" in mdtap's README.
-title: mdtap
+# The site map of verso's static site: the pages, in order. See "Hugo" in verso's README.
+title: verso
 out: site/public
 theme: hextra
 pages:

@@ -18,10 +18,10 @@ import (
 )
 
 // Dart Sass compiles the SCSS styles of themes such as Lotus Docs. Hugo no
-// longer has a compiler of its own, so mdtap downloads this one, pinned like
+// longer has a compiler of its own, so verso downloads this one, pinned like
 // Hugo, and runs Hugo with it on its PATH.
 
-// SassVersion is the Dart Sass release mdtap uses.
+// SassVersion is the Dart Sass release verso uses.
 const SassVersion = "1.108.2"
 
 // From the release's assets on GitHub (their SHA-256 digests), checked by hand.

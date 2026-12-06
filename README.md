@@ -1,16 +1,16 @@
-# <img src="web/public/logo.svg" alt="" width="40" height="40" align="top"> mdtap
+# <img src="web/public/logo.svg" alt="" width="40" height="40" align="top"> verso
 
-**Your markdown folder, as an editor in your browser.** Point mdtap at any directory, edit with a rich editor or
+**Your markdown folder, as an editor in your browser.** Point verso at any directory, edit with a rich editor or
 as source, and save straight back to your files. One binary, no account, no cloud, works offline.
 
-![Starting mdtap, browsing files, editing diagrams with a live preview, saving, resizing and folding the file panel, creating a file, exporting a page as PDF, browsing a file's git history, building a documentation website from chosen pages and switching to dark theme](docs/demo.gif)
+![Starting verso, browsing files, editing diagrams with a live preview, saving, resizing and folding the file panel, creating a file, exporting a page as PDF, browsing a file's git history, building a documentation website from chosen pages and switching to dark theme](docs/demo.gif)
 
-## Why mdtap
+## Why verso
 
 - **Your files stay files.** Plain markdown on your disk, next to your code, in your git history.
 - **Careful with your text.** Nothing is saved until you press save, and what you did not edit is not rewritten.
   A file whose text would not survive the rich editor opens as source, with the reason.
-- **No surprises on save.** If a file changed on disk since you opened it, mdtap asks before overwriting.
+- **No surprises on save.** If a file changed on disk since you opened it, verso asks before overwriting.
 - **Diagrams included.** Mermaid and PlantUML draw in your browser. No Java, no server.
 - **File history.** See what each git commit changed in the open file, in red and green.
 - **Documentation websites.** Pick pages, group them in sections, and build a site with search and your
@@ -26,13 +26,13 @@ as source, and save straight back to your files. One binary, no account, no clou
 With [Go](https://go.dev/dl/) 1.26 or newer, and nothing else:
 
 ```bash
-go install github.com/r2b1d1/mdtap@latest
+go install github.com/r2b1d1/verso@latest
 ```
 
 The program is put in `$(go env GOPATH)/bin`.
 
 Or download the archive for your system and `SHA256SUMS` from the
-[latest release](https://github.com/r2b1d1/mdtap/releases/latest). To run mdtap you need only a current web
+[latest release](https://github.com/r2b1d1/verso/releases/latest). To run verso you need only a current web
 browser.
 
 | System | Archive ends in |
@@ -49,23 +49,29 @@ sha256sum -c SHA256SUMS --ignore-missing
 ```
 
 ```bash
-tar -xzf mdtap-*-linux-amd64.tar.gz
+tar -xzf verso-*-linux-amd64.tar.gz
 ```
 
 ```bash
-./mdtap-*-linux-amd64/mdtap --open ~/notes
+./verso-*-linux-amd64/verso --open ~/notes
 ```
 
 `SHA256SUMS` only catches a damaged download: it comes from the same place as the archive. To check that
 a file was built from this repository by its release workflow, use the [GitHub CLI](https://cli.github.com):
 
 ```bash
-gh attestation verify mdtap-*-linux-amd64.tar.gz --repo r2b1d1/mdtap
+gh attestation verify verso-*-linux-amd64.tar.gz --repo r2b1d1/verso
 ```
 
-On Windows, unzip it and double-click `mdtap.exe`; see [Windows](#windows). There are no macOS builds.
+On Windows, unzip it and double-click `verso.exe`; see [Windows](#windows). There are no macOS builds.
 
 **Optional:** on Linux, the `--pick` folder dialog needs `zenity` or `qarma`.
+
+### Coming from mdtap
+
+verso was called mdtap until version 0.8.0. Run `verso` where you ran `mdtap`; the flags are the same. On its
+first run it moves your `~/.mdtap` folder (certificate, downloaded Hugo and themes) to `~/.verso`, and it still
+replaces a site folder that an earlier build made. The default port is unchanged.
 
 ## Build from source
 
@@ -78,11 +84,11 @@ You need:
 Get the source, then try it on a sample folder:
 
 ```bash
-git clone https://github.com/r2b1d1/mdtap.git
+git clone https://github.com/r2b1d1/verso.git
 ```
 
 ```bash
-cd mdtap
+cd verso
 ```
 
 ```bash
@@ -96,7 +102,7 @@ For your own notes:
 make run DIR="$HOME/notes" ARGS=--open
 ```
 
-mdtap listens on port 63827. If that is taken, for example by another mdtap, let it pick a free one:
+verso listens on port 63827. If that is taken, for example by another verso, let it pick a free one:
 
 ```bash
 make demo ARGS="--open --port 0"
@@ -110,14 +116,14 @@ Your browser warns about the certificate on the first visit; see [HTTPS](#https)
 make
 ```
 
-The result is a single file, `bin/mdtap`; copy it wherever you like.
+The result is a single file, `bin/verso`; copy it wherever you like.
 
 | Command | Does |
 |---|---|
-| `make` | build `bin/mdtap` |
+| `make` | build `bin/verso` |
 | `make run DIR=folder` | build and run on a folder |
 | `make demo` | build and run on a copy of the sample folder |
-| `make windows` | build `bin/mdtap.exe` for 64-bit Windows (works from Linux too) |
+| `make windows` | build `bin/verso.exe` for 64-bit Windows (works from Linux too) |
 | `make release` | build Linux and Windows binaries, amd64 and arm64, into `dist/` |
 | `make package` | build the release archives and checksums in `dist/` (needs `zip`) |
 | `make test` | run all tests |
@@ -131,10 +137,10 @@ Add `V=0` for a quiet build.
 ## Use
 
 ```bash
-mdtap [flags] [directory]
+verso [flags] [directory]
 ```
 
-Without a directory, mdtap serves the current one on port 63827. Open the address it prints, or add `--open`.
+Without a directory, verso serves the current one on port 63827. Open the address it prints, or add `--open`.
 Press Ctrl+C to stop.
 
 | Flag | Meaning |
@@ -143,7 +149,7 @@ Press Ctrl+C to stop.
 | `--pick` | choose the folder in a dialog |
 | `--port N` | listen on port N instead of 63827 (`0` picks any free port) |
 | `--http` | serve plain HTTP instead of HTTPS |
-| `--public-url URL` | the address a reverse proxy serves mdtap at |
+| `--public-url URL` | the address a reverse proxy serves verso at |
 | `--remote-images` | load images from the internet (blocked by default) |
 | `--version` | print the version |
 | `--install-hugo` | download [Hugo](#hugo) for building sites, after asking; `--allow-download` agrees without asking |
@@ -154,9 +160,9 @@ Press Ctrl+C to stop.
   back without losing unsaved changes.
 - The button in the corner of a code block copies its code, in the view and in the rich editor. A diagram
   shows its code, with that button, in the rich editor.
-- mdtap opens documents up to 5 MB and shows images up to 20 MB; larger files are refused with a message.
+- verso opens documents up to 5 MB and shows images up to 20 MB; larger files are refused with a message.
 - **Save** or Ctrl+S (Cmd+S) writes the file. Nothing is saved automatically.
-- If mdtap restarts while you are editing, the page asks for the new address and keeps your unsaved text. This
+- If verso restarts while you are editing, the page asks for the new address and keeps your unsaved text. This
   works when it restarts on the same port.
 - Saving replaces the file. Its permissions and, where allowed, owner are kept; hard links, access control lists
   and extended attributes are not.
@@ -167,7 +173,7 @@ Press Ctrl+C to stop.
   **permanently** after asking, refresh the list and the open file (if it changed on disk; unsaved changes are only
   discarded after asking), [file history](#file-history), [export as PDF](#pdf-export) and
   the theme switch.
-- Before offering rich editing, mdtap checks that saving would keep what the file says. HTML, comments,
+- Before offering rich editing, verso checks that saving would keep what the file says. HTML, comments,
   footnotes, link definitions and anything else it would rewrite make the file open as **source**.
 - A table row with more cells than its header always opens as source, with no way to force the rich editor:
   the extra text would be dropped.
@@ -189,7 +195,7 @@ restored or changed. Renames are not followed.
 
 ## PDF export
 
-Choose **Export as PDF** in the **⋮** menu. mdtap writes the file and your browser downloads it. Text is real,
+Choose **Export as PDF** in the **⋮** menu. verso writes the file and your browser downloads it. Text is real,
 selectable text.
 
 - The open document is exported with its unsaved changes, on A4 pages, in light colors.
@@ -225,32 +231,32 @@ image syntax; a normal link opens the file:
 Diagrams are edited as code with a live preview.
 
 A PlantUML diagram can include `.puml`, `.plantuml`, `.iuml` and `.pu` files of the folder, with `!include`,
-`!includesub` and the like (mdtap does not list or edit `.iuml` and `.pu` files). A name is relative to the file it is written in, or to the top of the folder when it
+`!includesub` and the like (verso does not list or edit `.iuml` and `.pu` files). A name is relative to the file it is written in, or to the top of the folder when it
 starts with `/`. Included files are read as saved on disk. Files outside the folder, web addresses and
 PlantUML's standard library (`!include <...>`) are not available. Mermaid has no way to include files.
 
-Of PlantUML's themes, those under the MIT or Apache 2.0 license ship with mdtap
+Of PlantUML's themes, those under the MIT or Apache 2.0 license ship with verso
 ([list](THIRD_PARTY_NOTICES.md#plantuml-themes)). Others, among them `plain`, are not available.
 
 ## Hugo
 
-mdtap can turn chosen pages of the folder into a static website with [Hugo](https://gohugo.io), for GitHub
+verso can turn chosen pages of the folder into a static website with [Hugo](https://gohugo.io), for GitHub
 Pages or any web server. In the app, choose **Static site** in the menu, which opens in place of the file:
 list the pages, in order and in sections, then **Build**. Drag a row by its handle to put it before or after
 another row or into a section, or use its buttons. The app saves the list, draws the diagrams of those pages,
 and builds the site.
 
-The list is a site map, `site/site.yml` in the folder you open with mdtap, so you can keep it in git, edit it
+The list is a site map, `site/site.yml` in the folder you open with verso, so you can keep it in git, edit it
 by hand, and build again without the app. That `site` folder holds everything of this project's site: the site
 map, the pictures of its diagrams and, by default, the built site in `site/public`. What every project can
-reuse, Hugo and its themes, is kept in `.mdtap` in your home directory.
+reuse, Hugo and its themes, is kept in `.verso` in your home directory.
 
 ### Build a site from the command line
 
-You need mdtap and nothing else: it downloads Hugo and the theme itself, after asking. To draw diagrams without
+You need verso and nothing else: it downloads Hugo and the theme itself, after asking. To draw diagrams without
 the app, an installed Chrome, Chromium or Edge helps; without one, diagrams show as their code.
 
-1. **Install mdtap**, as in [Install](#install).
+1. **Install verso**, as in [Install](#install).
 2. **Write the site map**, `site/site.yml` in the folder with your markdown files. The app's **Static site**
    view writes the same file.
 
@@ -270,14 +276,14 @@ the app, an installed Chrome, Chromium or Edge helps; without one, diagrams show
 3. **Fetch Hugo** once. This step is optional: the first build offers to do it too.
 
    ```bash
-   mdtap --install-hugo
+   verso --install-hugo
    ```
 
 4. **Build the site**. The first build also offers to download the theme, and Dart Sass for Hudocs and Lotus
    Docs; each time it says what, how large and from where, and waits for your **y**.
 
    ```bash
-   mdtap --build ~/notes
+   verso --build ~/notes
    ```
 
 5. **Look at it** with any web server on the output folder:
@@ -293,14 +299,14 @@ the app, an installed Chrome, Chromium or Edge helps; without one, diagrams show
    it first, as above, or build it twice:
 
    ```bash
-   mdtap --build --base-url https://me.github.io/notes/ ~/notes
+   verso --build --base-url https://me.github.io/notes/ ~/notes
    ```
 
 In a script or on a build server, there is no terminal to answer in, so add `--allow-download` to agree to the
 downloads, and `--strict` to fail on warnings:
 
 ```bash
-mdtap --build --allow-download --strict --base-url https://me.github.io/notes/ ~/notes
+verso --build --allow-download --strict --base-url https://me.github.io/notes/ ~/notes
 ```
 
 | Flag | What it does |
@@ -311,12 +317,12 @@ mdtap --build --allow-download --strict --base-url https://me.github.io/notes/ ~
 | `--strict` | fail on warnings, such as a link to a page that is not in the site map |
 | `--browser program` | the Chrome, Chromium or Edge that draws diagrams, or `none` to draw nothing |
 | `--allow-download` | download what is needed without asking |
-| `--quiet` | leave out the lines that say what mdtap is doing; warnings, errors and questions stay |
+| `--quiet` | leave out the lines that say what verso is doing; warnings, errors and questions stay |
 
-### What mdtap says
+### What verso says
 
-`mdtap --build` prints a line for each step: the site map, the theme, Hugo, the diagrams, the build. When the
-app is served, mdtap prints how it started (folder, address, file history, where Hugo and themes are kept) and
+`verso --build` prints a line for each step: the site map, the theme, Hugo, the diagrams, the build. When the
+app is served, verso prints how it started (folder, address, file history, where Hugo and themes are kept) and
 a line for each change the app makes and each request that is refused, with the reason: a wrong launch code, a
 request from another site, a file that is not found. These lines never hold a launch code, a cookie or the text of your files. The sign-in address, which holds
 the launch code, is always printed, even with `--quiet`.
@@ -343,7 +349,7 @@ the launch code, is always printed, even with `--quiet`.
 - Mermaid and PlantUML diagrams, in code blocks or in diagram files that pages show, are published as SVG
   pictures, drawn in the light theme on white. They are kept in `site/diagrams`, named by a checksum of their
   code, and pictures no page shows any more are removed after a build from the app. The app draws them in your
-  browser. `mdtap --build` draws those that have no picture yet, or whose code changed, with an installed
+  browser. `verso --build` draws those that have no picture yet, or whose code changed, with an installed
   Chrome, Chromium or Edge, headless, so a site builds without the app; `--browser` chooses the program, and
   `--browser none` draws nothing. Without a browser, or when a diagram cannot be drawn, it shows as its code,
   with a warning. The server only keeps plain SVG drawings, without scripts, event handlers or links to anything
@@ -351,7 +357,7 @@ the launch code, is always printed, even with `--quiet`.
 - The site uses a Hugo theme: [Book](https://github.com/alex-shpak/hugo-book) (the default),
   [Hextra](https://github.com/imfing/hextra), [Hudocs](https://github.com/zkreations/hudocs) or
   [Lotus Docs](https://github.com/colinwilson/lotusdocs). Choose it in the app, with `theme` in the site
-  map, or with `--theme`. mdtap sets the theme up for the site map's menu and search; it only adds its own
+  map, or with `--theme`. verso sets the theme up for the site map's menu and search; it only adds its own
   handling of links and pictures.
 - Hextra shows each page's title above it, so a heading that opens the page is left out. Its sections stay open
   in the side menu, since they have no page of their own, and it shows the site's title without a logo. Its
@@ -359,14 +365,14 @@ the launch code, is always printed, even with `--quiet`.
   every build, is downloaded once with the theme, pinned like it, from jsDelivr.
 - Hudocs also shows each page's title above it, and puts the pages in its documentation menu. Its icon list,
   which it would fetch from unpkg on every build, is downloaded once with the theme, pinned like it, from
-  jsDelivr, and its styles are built with Dart Sass, downloaded the same way as for Lotus Docs. mdtap adapts a
+  jsDelivr, and its styles are built with Dart Sass, downloaded the same way as for Lotus Docs. verso adapts a
   few of its files in each build: so that its menu, links and search work from any folder, so that a section's
   name opens and closes it, and to leave out the build's date and Sass's deprecation notices. It offers no
   link that sends a page's address to an AI service.
-- Code blocks have a copy button. Hextra and Hudocs have their own; for Book and Lotus Docs, which have none, mdtap adds one.
+- Code blocks have a copy button. Hextra and Hudocs have their own; for Book and Lotus Docs, which have none, verso adds one.
 - Lotus Docs also shows each page's title above it. Its styles are written in Sass and built with Bootstrap, so
   it comes with the Bootstrap modules it imports, and the first build also asks before downloading
-  [Dart Sass](https://github.com/sass/dart-sass) into `.mdtap/dart-sass/<version>`. mdtap adapts a few of its
+  [Dart Sass](https://github.com/sass/dart-sass) into `.verso/dart-sass/<version>`. verso adapts a few of its
   files in each build: for the current Hugo, to show a page's own text above the list of its section, to leave
   out the meta tags naming the theme's author and the CSS source map, and to quiet Sass's deprecation notices.
 
@@ -374,60 +380,60 @@ the launch code, is always printed, even with `--quiet`.
 
 The first build asks before downloading Hugo, and before downloading the theme; the app shows what it would
 download and waits for **Download and build**. Each is one fixed version, from
-GitHub, checked against a size and SHA-256 built into mdtap, and kept in `.mdtap` in your home directory
+GitHub, checked against a size and SHA-256 built into verso, and kept in `.verso` in your home directory
 (`hugo/<version>`, `dart-sass/<version>` and `themes/<name>/<version>`). Each is checked again before each
 build: a changed file is refused. To see what is downloaded:
 
 ```bash
-ls ~/.mdtap/hugo ~/.mdtap/dart-sass ~/.mdtap/themes
+ls ~/.verso/hugo ~/.verso/dart-sass ~/.verso/themes
 ```
 
-To remove it, name it. mdtap shows what it would delete and how much space that frees, and asks first; `--yes`
+To remove it, name it. verso shows what it would delete and how much space that frees, and asks first; `--yes`
 answers for scripts. It deletes only its own download folders, and never your sites or its key. A later build
 downloads what it needs again, after asking.
 
 ```bash
-mdtap --remove-theme hextra
+verso --remove-theme hextra
 ```
 
 ```bash
-mdtap --remove-theme all
+verso --remove-theme all
 ```
 
 ```bash
-mdtap --remove-hugo
+verso --remove-hugo
 ```
 
 `--remove-hugo` removes Hugo and the Dart Sass that came with it. The two can be given together, to remove
-everything: `mdtap --remove-hugo --remove-theme all`.
+everything: `verso --remove-hugo --remove-theme all`.
 
-- mdtap uses one fixed Hugo version (the standard edition) and only downloads it from Hugo's GitHub releases.
+- verso uses one fixed Hugo version (the standard edition) and only downloads it from Hugo's GitHub releases.
 - It says what it would download, how large it is and where it goes, and waits for your **y**, or the app's
   button. Without a terminal it refuses, unless you add `--allow-download`.
-- The archive must match the size and SHA-256 checksum built into mdtap, or nothing is installed.
-- Hugo is kept in `.mdtap/hugo/<version>` in your home directory, readable by you only, and is checked again
+- The archive must match the size and SHA-256 checksum built into verso, or nothing is installed.
+- Hugo is kept in `.verso/hugo/<version>` in your home directory, readable by you only, and is checked again
   before each use: a changed file is refused.
-- mdtap runs Hugo with a time limit, without Hugo's own `HUGO_` settings, and with a configuration that lets it
+- verso runs Hugo with a time limit, without Hugo's own `HUGO_` settings, and with a configuration that lets it
   run no other program and fetch nothing from the network.
 
 ## HTTPS
 
-mdtap serves HTTPS with a certificate it signs itself, so your browser warns on the first visit. Compare the
-SHA-256 fingerprint mdtap prints with the one in the browser's certificate details, then accept it.
+verso serves HTTPS with a certificate it signs itself, so your browser warns on the first visit. Compare the
+SHA-256 fingerprint verso prints with the one in the browser's certificate details, then accept it.
 
-The key and certificate are kept in `.mdtap/tls.pem` in your home directory (`%USERPROFILE%\.mdtap` on
-Windows). mdtap renews the certificate when it starts and finds it close to expiry (within 30 days), so a
+The key and certificate are kept in `.verso/tls.pem` in your home directory (`%USERPROFILE%\.verso` on
+Windows). verso renews the certificate when it starts and finds it close to expiry (within 30 days), so a
 long-running instance should be restarted now and then. Never share that file.
 
 ### Behind a reverse proxy
 
-Run the proxy on the same machine and tell mdtap the address people use:
+Run the proxy on the same machine and tell verso the address people use:
 
 ```bash
-mdtap --http --public-url https://notes.example.com ~/notes
+verso --http --public-url https://notes.example.com ~/notes
 ```
 
-The proxy must pass the `Host` header on, and mdtap needs a host name of its own (not a sub-path). For nginx:
+The proxy must pass the `Host` header on, and verso needs a host name of its own (not a sub-path). For nginx:
 
 ```nginx
 location / {
@@ -438,17 +444,17 @@ location / {
 ```
 
 > **Warning:** this puts a tool that changes your files on the network. Use HTTPS on the proxy and the proxy's
-> own authentication. mdtap has no passwords.
+> own authentication. verso has no passwords.
 
 ## Windows
 
-- Double-click `mdtap.exe` and choose a folder; your browser opens. Close the console window to stop mdtap.
-- You can also drag a folder onto `mdtap.exe`, or run it from a terminal as above.
+- Double-click `verso.exe` and choose a folder; your browser opens. Close the console window to stop verso.
+- You can also drag a folder onto `verso.exe`, or run it from a terminal as above.
 - The exe is not code-signed, so SmartScreen may ask you to confirm the first start.
 
 ## Security
 
-The address mdtap prints contains a single-use code that signs in one browser. Only markdown and diagram files
+The address verso prints contains a single-use code that signs in one browser. Only markdown and diagram files
 inside the chosen folder can be changed. See [SECURITY.md](SECURITY.md) for details and for reporting a problem.
 
 ## Contributing
@@ -457,8 +463,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-[MIT](LICENSE). The components mdtap contains are under their own licenses, listed with their texts in
+[MIT](LICENSE). The components verso contains are under their own licenses, listed with their texts in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-mdtap is an independent project. It is not affiliated with or endorsed by Mermaid, PlantUML or any other
+verso is an independent project. It is not affiliated with or endorsed by Mermaid, PlantUML or any other
 project it contains or names; their names belong to their owners.

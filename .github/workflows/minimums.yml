@@ -1,6 +1,6 @@
 name: Minimum versions
 
-# The README promises that mdtap builds with Go 1.26 and tests with Node.js 22.22.2. CI uses the newest
+# The README promises that verso builds with Go 1.26 and tests with Node.js 22.22.2. CI uses the newest
 # versions, so this checks the oldest ones once a week (and on demand), without costing minutes on every push.
 on:
   schedule:

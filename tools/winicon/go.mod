@@ -1,4 +1,4 @@
-module github.com/r2b1d1/mdtap/tools/winicon
+module github.com/r2b1d1/verso/tools/winicon
 
 go 1.26.0
 

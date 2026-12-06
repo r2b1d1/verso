@@ -1,4 +1,4 @@
-// Package certificate keeps the self-signed certificate that mdtap serves
+// Package certificate keeps the self-signed certificate that verso serves
 // HTTPS with.
 package certificate
 
@@ -90,7 +90,7 @@ func generate(now time.Time) ([]byte, error) {
 	}
 	template := &x509.Certificate{
 		SerialNumber:          serial,
-		Subject:               pkix.Name{CommonName: "mdtap (self-signed)"},
+		Subject:               pkix.Name{CommonName: "verso (self-signed)"},
 		NotBefore:             now.Add(-time.Hour), // tolerate a slightly wrong clock
 		NotAfter:              now.Add(lifetime),
 		KeyUsage:              x509.KeyUsageDigitalSignature,

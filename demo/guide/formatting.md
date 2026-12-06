@@ -15,7 +15,7 @@ Text can be **bold**, *italic*, ~~struck through~~ or `inline code`.
 
 ## Tasks
 
-- [x] Install mdtap
+- [x] Install verso
 - [ ] Read the demo
 - [ ] Try it on your own notes
 
@@ -36,7 +36,7 @@ func main() {
 ```
 
 ```bash
-mdtap ~/notes
+verso ~/notes
 ```
 
 ## Quote and divider
@@ -51,6 +51,6 @@ mdtap ~/notes
 - A link to a [heading on this page](#lists)
 - A link to the [web](https://commonmark.org)
 
-![mdtap logo](../images/logo.svg)
+![verso logo](../images/logo.svg)
 
 Back to the [start](../README.md).

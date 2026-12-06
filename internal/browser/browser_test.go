@@ -74,7 +74,7 @@ func TestRun(t *testing.T) {
 	defer cancel()
 	start := time.Now()
 	if err := Run(ctx, waiting, "http://127.0.0.1:1/"); err != nil {
-		t.Errorf("stopped by mdtap: %v", err)
+		t.Errorf("stopped by verso: %v", err)
 	}
 	if time.Since(start) > 10*time.Second {
 		t.Error("the browser was not stopped")

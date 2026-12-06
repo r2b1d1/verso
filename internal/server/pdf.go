@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/r2b1d1/mdtap/internal/pdf"
-	"github.com/r2b1d1/mdtap/internal/workspace"
+	"github.com/r2b1d1/verso/internal/pdf"
+	"github.com/r2b1d1/verso/internal/workspace"
 )
 
 const (
@@ -85,7 +85,7 @@ func (s *Server) exportPDF(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/pdf")
 	w.Header().Set("Content-Disposition", "attachment")
 	w.Header().Set("Content-Length", strconv.Itoa(len(result.PDF)))
-	w.Header().Set("X-Mdtap-Missing", strconv.Itoa(len(result.Missing)))
+	w.Header().Set("X-Verso-Missing", strconv.Itoa(len(result.Missing)))
 	w.Write(result.PDF) // a failure means the client went away
 }
 

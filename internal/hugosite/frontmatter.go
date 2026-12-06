@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/r2b1d1/mdtap/internal/workspace"
+	"github.com/r2b1d1/verso/internal/workspace"
 )
 
 // The same rules as the app (web/src/editor/markdown.js): a YAML (---) or TOML

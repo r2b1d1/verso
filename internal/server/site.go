@@ -8,12 +8,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/r2b1d1/mdtap/internal/hugo"
-	"github.com/r2b1d1/mdtap/internal/hugosite"
+	"github.com/r2b1d1/verso/internal/hugo"
+	"github.com/r2b1d1/verso/internal/hugosite"
 )
 
 // The static site option: the app edits the site map, draws the diagrams of
-// the site and asks for the build; mdtap keeps both in the project, downloads
+// the site and asks for the build; verso keeps both in the project, downloads
 // Hugo and the theme once the user agrees, and runs Hugo.
 
 // buildTime bounds a build from the app, a first download included.
@@ -256,11 +256,11 @@ func (s *Server) buildSite(w http.ResponseWriter, r *http.Request) {
 	reply(w, http.StatusOK, map[string]any{"out": filepath.ToSlash(out), "warnings": lines})
 }
 
-// warningLines splits what the build printed, without mdtap's prefix.
+// warningLines splits what the build printed, without verso's prefix.
 func warningLines(text string) []string {
 	lines := []string{}
 	for line := range strings.Lines(text) {
-		if line = strings.TrimSpace(strings.TrimPrefix(line, "mdtap: warning: ")); line != "" {
+		if line = strings.TrimSpace(strings.TrimPrefix(line, "verso: warning: ")); line != "" {
 			lines = append(lines, line)
 		}
 	}

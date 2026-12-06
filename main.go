@@ -1,4 +1,4 @@
-// Command mdtap edits the markdown files of a folder in the browser.
+// Command verso edits the markdown files of a folder in the browser.
 package main
 
 import (
@@ -23,14 +23,14 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/r2b1d1/mdtap/internal/certificate"
-	"github.com/r2b1d1/mdtap/internal/history"
-	"github.com/r2b1d1/mdtap/internal/hugo"
-	"github.com/r2b1d1/mdtap/internal/hugosite"
-	"github.com/r2b1d1/mdtap/internal/picker"
-	"github.com/r2b1d1/mdtap/internal/server"
-	"github.com/r2b1d1/mdtap/internal/workspace"
-	"github.com/r2b1d1/mdtap/web"
+	"github.com/r2b1d1/verso/internal/certificate"
+	"github.com/r2b1d1/verso/internal/history"
+	"github.com/r2b1d1/verso/internal/hugo"
+	"github.com/r2b1d1/verso/internal/hugosite"
+	"github.com/r2b1d1/verso/internal/picker"
+	"github.com/r2b1d1/verso/internal/server"
+	"github.com/r2b1d1/verso/internal/workspace"
+	"github.com/r2b1d1/verso/web"
 	"golang.org/x/term"
 )
 
@@ -49,12 +49,13 @@ func buildVersion() string {
 	return "dev"
 }
 
-// defaultPort spells MDTAP on a phone keypad, and no common service uses it.
+// defaultPort is not registered to any common service. It spelled the old name,
+// mdtap, on a phone keypad; it stays so that bookmarks and restarts keep working.
 const defaultPort = 63827
 
-// dataFolder, in the user's home directory, holds what mdtap keeps between runs.
+// dataFolder, in the user's home directory, holds what verso keeps between runs.
 // Being hidden, it is never listed or served.
-const dataFolder = ".mdtap"
+const dataFolder = ".verso"
 
 type options struct {
 	dir          string
@@ -65,7 +66,7 @@ type options struct {
 	openGiven    bool
 	plainHTTP    bool
 	publicURL    string // the address behind a reverse proxy, or empty
-	dataDir      string // mdtap's own folder, for its key; not a flag
+	dataDir      string // verso's own folder, for its key; not a flag
 	remoteImages bool
 	version      bool
 	installHugo  bool   // download Hugo, after asking, and exit
@@ -73,7 +74,7 @@ type options struct {
 	removeTheme  string // delete a downloaded theme, or all of them, after asking, and exit
 	yes          bool   // agree to removals without asking, for scripts
 	allowDL      bool   // agree to downloads without asking, for scripts
-	quiet        bool   // leave out the lines that say what mdtap is doing; warnings, errors and questions stay
+	quiet        bool   // leave out the lines that say what verso is doing; warnings, errors and questions stay
 	build        bool   // write a static site with Hugo instead of serving
 	out          string // where --build writes
 	baseURL      string // where the built site is served, or empty
@@ -82,17 +83,17 @@ type options struct {
 	browser      string // draws the diagrams for --build: a program, "none", or empty to find one
 }
 
-const usage = `Usage: mdtap [--quiet] [flags] [directory]
-       mdtap --build [--theme name] [--out folder] [--base-url URL] [--strict] [--browser program] [--allow-download] [--quiet] [directory]
-       mdtap --install-hugo [--allow-download]
-       mdtap [--remove-hugo] [--remove-theme name|all] [--yes]
+const usage = `Usage: verso [--quiet] [flags] [directory]
+       verso --build [--theme name] [--out folder] [--base-url URL] [--strict] [--browser program] [--allow-download] [--quiet] [directory]
+       verso --install-hugo [--allow-download]
+       verso [--remove-hugo] [--remove-theme name|all] [--yes]
 
 Edit the markdown files of a directory (default: the current one) in the browser.
-Open the printed address, or use --open. mdtap serves HTTPS with a certificate it
-signs itself, so the browser warns on the first visit. On Windows, starting mdtap by double
+Open the printed address, or use --open. verso serves HTTPS with a certificate it
+signs itself, so the browser warns on the first visit. On Windows, starting verso by double
 click opens the browser, and asks for a folder when none is given.
 
-With --build, mdtap writes a static website of the directory with Hugo instead,
+With --build, verso writes a static website of the directory with Hugo instead,
 for GitHub Pages or any web server, from the site map in site/site.yml. It
 asks before downloading Hugo the first time. Diagrams that have no picture in
 site/diagrams yet are drawn with an installed Chrome, Chromium or Edge, headless.
@@ -102,19 +103,19 @@ Flags:
 
 func parse(args []string, output io.Writer) (options, error) {
 	o := options{dir: "."}
-	fs := flag.NewFlagSet("mdtap", flag.ContinueOnError)
+	fs := flag.NewFlagSet("verso", flag.ContinueOnError)
 	fs.SetOutput(output)
 	fs.BoolVar(&o.pick, "pick", false, "choose the directory in a dialog")
 	fs.UintVar(&o.port, "port", defaultPort, "port on 127.0.0.1, or 0 for any free one")
 	fs.BoolVar(&o.open, "open", false, "open the browser (default only for a Windows double click)")
 	fs.BoolVar(&o.plainHTTP, "http", false, "serve plain HTTP, for use behind a reverse proxy")
-	fs.StringVar(&o.publicURL, "public-url", "", "the `address` a reverse proxy serves mdtap at, such as https://notes.example.com")
+	fs.StringVar(&o.publicURL, "public-url", "", "the `address` a reverse proxy serves verso at, such as https://notes.example.com")
 	fs.BoolVar(&o.remoteImages, "remote-images", false, "load images from the internet")
 	fs.BoolVar(&o.version, "version", false, "print the version")
 	fs.BoolVar(&o.installHugo, "install-hugo", false, "download Hugo "+hugo.Version+" for building sites, after asking, and exit")
-	fs.BoolVar(&o.removeHugo, "remove-hugo", false, "delete the Hugo and Dart Sass that mdtap downloaded, after asking, and exit")
+	fs.BoolVar(&o.removeHugo, "remove-hugo", false, "delete the Hugo and Dart Sass that verso downloaded, after asking, and exit")
 	fs.StringVar(&o.removeTheme, "remove-theme", "", "delete a downloaded Hugo `theme`, one of "+strings.Join(hugosite.ThemeNames(), ", ")+", or all, after asking, and exit")
-	fs.BoolVar(&o.quiet, "quiet", false, "say less: leave out the lines that tell what mdtap is doing; warnings, errors and questions stay")
+	fs.BoolVar(&o.quiet, "quiet", false, "say less: leave out the lines that tell what verso is doing; warnings, errors and questions stay")
 	fs.BoolVar(&o.yes, "yes", false, "with --remove-hugo or --remove-theme: remove without asking, for scripts")
 	fs.BoolVar(&o.allowDL, "allow-download", false, "with --build or --install-hugo: download Hugo without asking, for scripts")
 	fs.BoolVar(&o.build, "build", false, "write a static website of the directory with Hugo and exit")
@@ -185,7 +186,7 @@ func parse(args []string, output io.Writer) (options, error) {
 		o.publicURL, err = server.ParseOrigin(o.publicURL)
 	}
 	if err != nil {
-		fmt.Fprintln(output, "mdtap:", err)
+		fmt.Fprintln(output, "verso:", err)
 	}
 	return o, err
 }
@@ -244,14 +245,14 @@ var errDeclined = errors.New("Hugo was not downloaded")
 // askDownload says what would be downloaded and asks the user to agree,
 // unless allow says so already. Without a terminal it refuses.
 func askDownload(what string, plan []hugo.Download, allow, interactive bool, stdin io.Reader, stdout io.Writer) error {
-	fmt.Fprintf(stdout, "mdtap needs %s to build sites with Hugo. It would download\n", what)
+	fmt.Fprintf(stdout, "verso needs %s to build sites with Hugo. It would download\n", what)
 	for _, d := range plan {
 		fmt.Fprintf(stdout, "  %s (%s)\n  from %s\n  into %s\n", d.File, fileSize(d.Size), d.URL, d.Folder)
 	}
 	if len(plan) == 1 {
-		fmt.Fprintln(stdout, "The file is checked against the checksum built into mdtap before it is used.")
+		fmt.Fprintln(stdout, "The file is checked against the checksum built into verso before it is used.")
 	} else {
-		fmt.Fprintln(stdout, "Each file is checked against the checksum built into mdtap before it is used.")
+		fmt.Fprintln(stdout, "Each file is checked against the checksum built into verso before it is used.")
 	}
 	switch {
 	case allow:
@@ -410,7 +411,7 @@ func build(ctx context.Context, o options, in *hugo.Installer, interactive bool,
 	return nil
 }
 
-// info is where the lines that say what mdtap is doing go: w, or nowhere
+// info is where the lines that say what verso is doing go: w, or nowhere
 // with --quiet.
 func (o options) info(w io.Writer) io.Writer {
 	if o.quiet {
@@ -427,11 +428,11 @@ func run(ctx context.Context, o options, stdout, stderr io.Writer) error {
 		return fmt.Errorf("cannot open the folder %s: %w", o.dir, err)
 	}
 	defer ws.Close()
-	fmt.Fprintf(info, "mdtap %s\nFolder: %s\n", buildVersion(), ws.Dir())
+	fmt.Fprintf(info, "verso %s\nFolder: %s\n", buildVersion(), ws.Dir())
 
 	listener, err := net.Listen("tcp4", net.JoinHostPort("127.0.0.1", strconv.Itoa(int(o.port))))
 	if err != nil {
-		return fmt.Errorf("cannot use port %d (is mdtap already running? choose another with --port): %w", o.port, err)
+		return fmt.Errorf("cannot use port %d (is verso already running? choose another with --port): %w", o.port, err)
 	}
 	defer listener.Close()
 
@@ -443,7 +444,7 @@ func run(ctx context.Context, o options, stdout, stderr io.Writer) error {
 	if o.publicURL != "" {
 		origin = o.publicURL
 		if strings.HasPrefix(origin, "http://") {
-			fmt.Fprintln(stderr, "mdtap: warning: with an http:// public address, the sign-in code and your files travel unencrypted")
+			fmt.Fprintln(stderr, "verso: warning: with an http:// public address, the sign-in code and your files travel unencrypted")
 		}
 	}
 	_, port, err := net.SplitHostPort(listener.Addr().String())
@@ -492,7 +493,7 @@ func run(ctx context.Context, o options, stdout, stderr io.Writer) error {
 		WriteTimeout:      60 * time.Second,
 		IdleTimeout:       2 * time.Minute,
 		MaxHeaderBytes:    32 << 10,
-		ErrorLog:          log.New(quietHandshakes{stderr}, "mdtap: ", 0),
+		ErrorLog:          log.New(quietHandshakes{stderr}, "verso: ", 0),
 	}
 
 	url := site.LaunchURL()
@@ -516,7 +517,7 @@ func run(ctx context.Context, o options, stdout, stderr io.Writer) error {
 	if o.open {
 		fmt.Fprintln(info, "Opening your browser…")
 		if err := openBrowser(url); err != nil {
-			fmt.Fprintf(stderr, "mdtap: could not open a browser, use the address above: %v\n", err)
+			fmt.Fprintf(stderr, "verso: could not open a browser, use the address above: %v\n", err)
 		}
 	}
 
@@ -547,7 +548,7 @@ func (q quietHandshakes) Write(line []byte) (int, error) {
 	return q.to.Write(line)
 }
 
-// prepareDataDir creates mdtap's folder if it is missing, private to the user,
+// prepareDataDir creates verso's folder if it is missing, private to the user,
 // and returns its path. An existing one is made private to the user too, as it may be open to others.
 func prepareDataDir() (string, error) {
 	home, err := os.UserHomeDir()
@@ -555,6 +556,9 @@ func prepareDataDir() (string, error) {
 		return "", err
 	}
 	dir := filepath.Join(home, dataFolder)
+	if err := moveOldDataDir(home, os.Stderr); err != nil {
+		return "", err
+	}
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
 	}
@@ -592,7 +596,7 @@ func start(args []string, ownsConsole bool) error {
 	case err != nil:
 		return usageError{err}
 	case o.version:
-		fmt.Println("mdtap", buildVersion())
+		fmt.Println("verso", buildVersion())
 		return nil
 	case o.removeHugo || o.removeTheme != "":
 		dataDir, err := existingDataDir()
@@ -630,14 +634,14 @@ func start(args []string, ownsConsole bool) error {
 		o.dir = dir
 	}
 	if ownsConsole {
-		fmt.Println("Close this window to stop mdtap.")
+		fmt.Println("Close this window to stop verso.")
 	}
 	o.open = shouldOpen(o, ownsConsole)
 	if o.dataDir, err = prepareDataDir(); err != nil {
 		if !o.plainHTTP {
 			return fmt.Errorf("cannot create the %s folder in your home directory (use --http to serve without it): %w", dataFolder, err)
 		}
-		fmt.Fprintln(os.Stderr, "mdtap: warning:", err)
+		fmt.Fprintln(os.Stderr, "verso: warning:", err)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -652,7 +656,7 @@ func main() {
 	}
 	code := 2
 	if !errors.As(err, new(usageError)) {
-		fmt.Fprintln(os.Stderr, "mdtap:", err)
+		fmt.Fprintln(os.Stderr, "verso:", err)
 		code = 1
 	}
 	// The console closes with the program, so the message needs a dialog.

@@ -14,13 +14,13 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/r2b1d1/mdtap/internal/workspace"
+	"github.com/r2b1d1/verso/internal/workspace"
 	"github.com/yuin/goldmark/ast"
 )
 
 // Diagrams are drawn by the app, in the browser, and kept as SVG pictures in
 // the project, so that the site shows pictures and any build, the app's or
-// "mdtap --build", can use them.
+// "verso --build", can use them.
 
 // DrawingFolder is where the pictures are, in workspace.SiteFolder, each named
 // by its key.
@@ -163,7 +163,7 @@ func (b *builder) copyDrawings(dir string) error {
 			b.warn(workspace.SiteFolder+"/"+DrawingFolder+"/"+d.Key+".svg", "left out: %v", err)
 			continue
 		}
-		if err := writeAsset(dir, "_mdtap/diagrams/"+d.Key+".svg", svg); err != nil {
+		if err := writeAsset(dir, "_verso/diagrams/"+d.Key+".svg", svg); err != nil {
 			return err
 		}
 	}

@@ -2,9 +2,9 @@
 // element and more. Vuetify 4 has a much smaller one. This puts the old rules back, in a layer below all of
 // Vuetify's, so that they still lose against its components. The order of Vuetify's layers is declared here
 // as well, because the build otherwise puts the components below the core.
-@layer mdtap-reset, vuetify-core, vuetify-components, vuetify-overrides, vuetify-utilities, vuetify-final;
+@layer verso-reset, vuetify-core, vuetify-components, vuetify-overrides, vuetify-utilities, vuetify-final;
 
-@layer mdtap-reset {
+@layer verso-reset {
   html {
     overflow-y: scroll;
     word-break: normal;

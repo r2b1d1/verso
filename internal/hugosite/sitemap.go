@@ -9,7 +9,7 @@ import (
 	"path"
 	"strings"
 
-	"github.com/r2b1d1/mdtap/internal/workspace"
+	"github.com/r2b1d1/verso/internal/workspace"
 	"go.yaml.in/yaml/v4"
 )
 
@@ -71,7 +71,7 @@ func (e Entry) MarshalYAML() (any, error) {
 // Marshal writes the site map as the YAML of its file, after checking it.
 func (m *SiteMap) Marshal() ([]byte, error) {
 	var buf bytes.Buffer
-	buf.WriteString("# The site map of mdtap's static site: the pages, in order. See \"Hugo\" in mdtap's README.\n")
+	buf.WriteString("# The site map of verso's static site: the pages, in order. See \"Hugo\" in verso's README.\n")
 	enc := yaml.NewEncoder(&buf)
 	enc.SetIndent(2)
 	if err := enc.Encode(m); err != nil {

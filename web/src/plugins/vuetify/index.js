@@ -8,7 +8,7 @@ import '@core/scss/template/libs/vuetify/index.scss'
 import 'vuetify/styles'
 import './icons.css'
 
-const key = 'mdtap-theme'
+const key = 'verso-theme'
 
 function preferredTheme() {
   try {

@@ -124,7 +124,7 @@ func Render(ctx context.Context, o Options) (result Result, err error) {
 		return Result{}, err
 	}
 	name := strings.TrimSuffix(path.Base(o.Path), path.Ext(o.Path))
-	c.pdf.SetInfo(gopdf.PdfInfo{Title: name, Creator: "mdtap"})
+	c.pdf.SetInfo(gopdf.PdfInfo{Title: name, Creator: "verso"})
 	whole := box{x: margin, width: textWidth, color: black}
 
 	if kind := diagramFile(o.Path); kind != "" {

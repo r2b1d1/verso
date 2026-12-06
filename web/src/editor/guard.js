@@ -125,7 +125,7 @@ export function findLoss(body) {
     return shape(body) === shape(roundTrip(body)) ? null : 'changed'
   }
   catch (error) {
-    console.warn('mdtap: rich editor check failed', error)
+    console.warn('verso: rich editor check failed', error)
 
     return 'error'
   }

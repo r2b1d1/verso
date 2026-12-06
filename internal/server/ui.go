@@ -8,7 +8,7 @@ import (
 
 const notBuilt = `<!doctype html>
 <meta charset="utf-8">
-<title>mdtap</title>
+<title>verso</title>
 <h1>UI not built</h1>
 <p>This binary was built without the web interface. Run <code>make</code> and start it again.</p>
 `

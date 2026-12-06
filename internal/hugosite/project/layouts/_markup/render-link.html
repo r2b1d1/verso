@@ -3,7 +3,7 @@
 {{- $ok := true -}}
 {{- $dest := .Destination -}}
 {{- $u := urls.Parse $dest -}}
-{{- $src := .Page.Params.mdtap.source | default "" -}}
+{{- $src := .Page.Params.verso.source | default "" -}}
 {{- $frag := cond (ne $u.Fragment "") (printf "#%s" (strings.TrimPrefix "user-content-" $u.Fragment)) "" -}}
 {{- if or (eq $dest "") $u.Scheme (hasPrefix $dest "//") -}}
   {{- $href = $dest -}}
@@ -11,7 +11,7 @@
   {{- $href = $frag -}}
 {{- else -}}
   {{- $local := partial "local.html" (dict "doc" $src "path" $u.Path) -}}
-  {{- $table := hugo.Data.mdtap -}}
+  {{- $table := hugo.Data.verso -}}
   {{- $target := "" -}}
   {{- if eq $local "" -}}
     {{- warnf "%s: link to %q leaves the folder; only its text is kept" $src $dest -}}{{- $ok = false -}}

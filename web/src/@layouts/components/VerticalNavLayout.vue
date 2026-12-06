@@ -13,7 +13,7 @@ const { mdAndDown } = useDisplay()
 const size = reactive(readSize(window.innerWidth))
 const dragging = ref(false)
 const navWidth = computed(() => size.railed ? railWidth : size.width)
-const wrapperStyle = computed(() => mdAndDown.value ? undefined : { '--mdtap-nav-width': `${navWidth.value}px` })
+const wrapperStyle = computed(() => mdAndDown.value ? undefined : { '--verso-nav-width': `${navWidth.value}px` })
 
 function apply(next) {
   size.railed = next.railed
@@ -172,7 +172,7 @@ const toggleIsOverlayNavActive = value => {
     will-change: padding-inline-start;
 
     @media screen and (min-width: 1280px) {
-      padding-inline-start: var(--mdtap-nav-width, #{variables.$layout-vertical-nav-width});
+      padding-inline-start: var(--verso-nav-width, #{variables.$layout-vertical-nav-width});
     }
   }
 

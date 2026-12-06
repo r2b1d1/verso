@@ -1,6 +1,6 @@
 # Diagrams
 
-mdtap draws [Mermaid](https://mermaid.js.org) and [PlantUML](https://plantuml.com) diagrams in your browser,
+verso draws [Mermaid](https://mermaid.js.org) and [PlantUML](https://plantuml.com) diagrams in your browser,
 with no Java and no server.
 
 ## In a page
@@ -44,7 +44,7 @@ Mermaid has no way to include files.
 
 ## PlantUML themes
 
-Of PlantUML's themes, those under the MIT or Apache 2.0 license ship with mdtap; see the
+Of PlantUML's themes, those under the MIT or Apache 2.0 license ship with verso; see the
 [list](../THIRD_PARTY_NOTICES.md#plantuml-themes). Others, among them `plain`, are not available.
 
 ## In exports and sites

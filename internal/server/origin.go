@@ -23,7 +23,7 @@ func ParseOrigin(address string) (string, error) {
 	case u.User != nil:
 		problem = errors.New("must not contain a user or password")
 	case (u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.ForceQuery || u.Fragment != "":
-		problem = errors.New("must not have a path, query or fragment: mdtap needs a host name of its own")
+		problem = errors.New("must not have a path, query or fragment: verso needs a host name of its own")
 	}
 	if problem != nil {
 		return "", fmt.Errorf("address %q %w", address, problem)

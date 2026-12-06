@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/r2b1d1/mdtap/internal/hugo"
-	"github.com/r2b1d1/mdtap/internal/workspace"
+	"github.com/r2b1d1/verso/internal/hugo"
+	"github.com/r2b1d1/verso/internal/workspace"
 	"github.com/yuin/goldmark/text"
 )
 
@@ -145,7 +145,7 @@ func TestProject(t *testing.T) {
 	}
 	for _, c := range cases {
 		front, _ := frontOf(t, dir, c.file)
-		params := front["params"].(map[string]any)["mdtap"].(map[string]any)
+		params := front["params"].(map[string]any)["verso"].(map[string]any)
 		url, _ := front["url"].(string)
 		if front["title"] != c.title || url != c.url || params["source"] != c.source {
 			t.Errorf("%s: %v", c.file, front)
@@ -170,7 +170,7 @@ func TestProject(t *testing.T) {
 			t.Errorf("copied %s", name)
 		}
 	}
-	data, _ := os.ReadFile(filepath.Join(dir, "data", "mdtap.json"))
+	data, _ := os.ReadFile(filepath.Join(dir, "data", "verso.json"))
 	var table struct {
 		Pages, URLs map[string]string
 		Drafts      map[string]bool
@@ -238,7 +238,7 @@ func TestPrepareOut(t *testing.T) {
 	write(t, src, map[string]string{"notes/a.md": "# A", "site/public/old.html": "x", "theirs/keep.txt": "keep"})
 	os.WriteFile(filepath.Join(src, "site", "public", marker), nil, 0o644)
 
-	// Inside the project: new, or made by mdtap (replaced).
+	// Inside the project: new, or made by verso (replaced).
 	for _, out := range []string{filepath.Join(src, "docs"), filepath.Join(src, "site", "public")} {
 		root, err := prepareOut(src, out)
 		if err != nil {
@@ -327,7 +327,7 @@ func TestHextraSettings(t *testing.T) {
 		t.Errorf("config: %v", config)
 	}
 	params := config["params"].(map[string]any)
-	if params["search"].(map[string]any)["flexsearch"].(map[string]any)["js"] != "_mdtap/flexsearch.bundle.min.js" {
+	if params["search"].(map[string]any)["flexsearch"].(map[string]any)["js"] != "_verso/flexsearch.bundle.min.js" {
 		t.Errorf("search: %v", params["search"])
 	}
 	// Hextra shows the title, so the heading that opens a page goes; a later one stays.
@@ -407,7 +407,7 @@ func TestLotusSettings(t *testing.T) {
 	if index, _ := os.ReadFile(filepath.Join(out, "themes", "lotusdocs", "layouts", "index.html")); !strings.Contains(string(index), "hugo.Data.landing") {
 		t.Errorf("index: %q", index)
 	}
-	// mdtap's render hooks win over the theme's own for its docs pages.
+	// verso's render hooks win over the theme's own for its docs pages.
 	if _, err := os.Stat(filepath.Join(dir, "layouts", "docs", "_markup", "render-link.html")); err != nil {
 		t.Error(err)
 	}
@@ -480,7 +480,7 @@ func TestPageInSeveralSections(t *testing.T) {
 	}
 	copyPage := b.order[3]
 	front, body := frontOf(t, dir, copyPage.content+".md")
-	params := front["params"].(map[string]any)["mdtap"].(map[string]any)
+	params := front["params"].(map[string]any)["verso"].(map[string]any)
 	if front["url"] != "/getting-started/guide/setup-2/" || params["copyOf"] != hugoPath(b.bySrc["guide/setup.md"]) || body != "# Setup\n" {
 		t.Errorf("copy %v %q", front, body)
 	}
@@ -518,7 +518,7 @@ func TestDrafts(t *testing.T) {
 	}
 }
 
-// Every theme says that mdtap built the site, with a link to the project.
+// Every theme says that verso built the site, with a link to the project.
 func TestFooterCredit(t *testing.T) {
 	for _, theme := range ThemeNames() {
 		b, dir, _ := project(t, map[string]string{
@@ -526,23 +526,23 @@ func TestFooterCredit(t *testing.T) {
 			"README.md":     "# Home\n",
 		})
 		params := b.config()["params"].(map[string]any)
-		if params["mdtapURL"] != ProjectURL {
-			t.Errorf("%s: mdtapURL %v", theme, params["mdtapURL"])
+		if params["versoURL"] != ProjectURL {
+			t.Errorf("%s: versoURL %v", theme, params["versoURL"])
 		}
 		// Book and Hextra show the shared partial in a footer hook of their own.
 		hook := map[string]string{"book": "docs/inject/footer.html", "hextra": "custom/footer.html"}[theme]
 		if hook != "" {
 			data, err := os.ReadFile(filepath.Join(dir, "layouts", "_partials", filepath.FromSlash(hook)))
-			if err != nil || !strings.Contains(string(data), "mdtap-credit.html") {
+			if err != nil || !strings.Contains(string(data), "verso-credit.html") {
 				t.Errorf("%s: hook %s: %q %v", theme, hook, data, err)
 			}
 		}
-		credit, err := os.ReadFile(filepath.Join(dir, "layouts", "_partials", "mdtap-credit.html"))
-		if err != nil || !strings.Contains(string(credit), "Built by") || !strings.Contains(string(credit), "site.Params.mdtapURL") {
+		credit, err := os.ReadFile(filepath.Join(dir, "layouts", "_partials", "verso-credit.html"))
+		if err != nil || !strings.Contains(string(credit), "Built by") || !strings.Contains(string(credit), "site.Params.versoURL") {
 			t.Errorf("%s: credit %q %v", theme, credit, err)
 		}
 		// Lotus Docs and Hudocs print a setting of their own.
-		want := "Built by [mdtap](" + ProjectURL + ")"
+		want := "Built by [verso](" + ProjectURL + ")"
 		if theme == "lotusdocs" {
 			if got := params["footer"].(map[string]any)["copyright"]; got != want {
 				t.Errorf("lotusdocs: copyright %v", got)
@@ -598,7 +598,7 @@ func TestHudocsSettings(t *testing.T) {
 		}
 		return string(data)
 	}
-	if icons := read("layouts/_partials/icons-data.html"); strings.Contains(icons, "unpkg") || !strings.Contains(icons, `resources.Get "_mdtap/icons.json"`) {
+	if icons := read("layouts/_partials/icons-data.html"); strings.Contains(icons, "unpkg") || !strings.Contains(icons, `resources.Get "_verso/icons.json"`) {
 		t.Errorf("icons: %q", icons)
 	}
 	if bar := read("layouts/_partials/sidebar.html"); strings.Contains(bar, "{{ .Page.Permalink }}") || !strings.Contains(bar, "label for=") {
@@ -619,24 +619,24 @@ func TestHudocsSettings(t *testing.T) {
 	}
 }
 
-// Every theme has a copy button on code blocks: Hextra and Hudocs bring their own, and mdtap adds one for
+// Every theme has a copy button on code blocks: Hextra and Hudocs bring their own, and verso adds one for
 // Book and Lotus Docs.
 func TestCopyButton(t *testing.T) {
 	_, dir, _ := project(t, map[string]string{
 		"site/site.yml": "pages:\n  - README.md\n",
 		"README.md":     "# Home\n",
 	})
-	script, err := os.ReadFile(filepath.Join(dir, "layouts", "_partials", "mdtap-copy.html"))
+	script, err := os.ReadFile(filepath.Join(dir, "layouts", "_partials", "verso-copy.html"))
 	if err != nil || !strings.Contains(string(script), "navigator.clipboard") || !strings.Contains(string(script), "Copy code") {
 		t.Fatalf("copy partial: %v", err)
 	}
 	hook, err := os.ReadFile(filepath.Join(dir, "layouts", "_partials", "docs", "inject", "footer.html"))
-	if err != nil || !strings.Contains(string(hook), "mdtap-copy.html") {
+	if err != nil || !strings.Contains(string(hook), "verso-copy.html") {
 		t.Errorf("book hook: %q %v", hook, err)
 	}
 	found := false
 	for _, p := range siteThemes["lotusdocs"].patches {
-		found = found || strings.Contains(p.new, "mdtap-copy.html")
+		found = found || strings.Contains(p.new, "verso-copy.html")
 	}
 	if !found {
 		t.Error("no Lotus Docs patch adds the copy button")
@@ -667,17 +667,17 @@ func TestClipboardStandIn(t *testing.T) {
 		"README.md":     "# Home\n",
 	})
 	partials := filepath.Join(dir, "layouts", "_partials")
-	script, err := os.ReadFile(filepath.Join(partials, "mdtap-clipboard.html"))
+	script, err := os.ReadFile(filepath.Join(partials, "verso-clipboard.html"))
 	if err != nil || !strings.Contains(string(script), "execCommand") || !strings.Contains(string(script), "if (navigator.clipboard) return") {
 		t.Fatalf("stand-in: %v", err)
 	}
 	hook, err := os.ReadFile(filepath.Join(partials, "custom", "footer.html"))
-	if err != nil || !strings.Contains(string(hook), "mdtap-clipboard.html") {
+	if err != nil || !strings.Contains(string(hook), "verso-clipboard.html") {
 		t.Errorf("hextra hook: %q %v", hook, err)
 	}
 	found := false
 	for _, p := range siteThemes["hudocs"].patches {
-		found = found || strings.Contains(p.new, "mdtap-clipboard.html")
+		found = found || strings.Contains(p.new, "verso-clipboard.html")
 	}
 	if !found {
 		t.Error("no Hudocs patch adds the stand-in")
@@ -701,5 +701,26 @@ func TestHomePageErrorSaysWhy(t *testing.T) {
 	_, err = Drawings(ws, m)
 	if err == nil || !strings.Contains(err.Error(), "gone.md") || !strings.Contains(err.Error(), "cannot be read") || strings.Contains(err.Error(), "see above") {
 		t.Errorf("error: %v", err)
+	}
+}
+
+// A folder made by a build of the old name, mdtap, is still replaced.
+func TestOldBuildMarker(t *testing.T) {
+	dir := t.TempDir()
+	out := filepath.Join(dir, "site")
+	if err := os.MkdirAll(out, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(out, ".mdtap-site"), []byte("old"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(out, "index.html"), []byte("old"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if !madeByBuild(out) {
+		t.Error("an old build's folder is refused")
+	}
+	if madeByBuild(dir) {
+		t.Error("a folder without a marker is accepted")
 	}
 }

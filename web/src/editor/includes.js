@@ -1,5 +1,5 @@
 // PlantUML has no file system in the browser: it asks for each local file a
-// diagram includes, and gets it from the folder mdtap serves.
+// diagram includes, and gets it from the folder verso serves.
 import { errorText } from '@/messages'
 import { localPath } from './paths'
 

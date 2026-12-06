@@ -75,7 +75,7 @@ async function loadTree() {
   loading.value = true
   try {
     tree.value = await api.getTree()
-    document.title = `${tree.value.name} - mdtap`
+    document.title = `${tree.value.name} - verso`
   }
   catch (error) {
     report(error)
@@ -98,7 +98,7 @@ async function refresh() {
     if (dirty.value) {
       const choice = await ask(
         'File changed on disk',
-        `${path} was changed outside mdtap. Reload it and discard your unsaved changes?`,
+        `${path} was changed outside verso. Reload it and discard your unsaved changes?`,
         [{ key: 'reload', label: 'Discard mine and reload', color: 'warning' }],
       )
       if (choice !== 'reload' || doc.path !== path)
@@ -168,7 +168,7 @@ async function trySave() {
 
   const choice = await ask(
     'File changed on disk',
-    `${doc.path} was changed outside mdtap since you opened it.`,
+    `${doc.path} was changed outside verso since you opened it.`,
     [{ key: 'reload', label: 'Discard mine and reload', color: 'warning' }, { key: 'overwrite', label: 'Overwrite', color: 'error' }],
   )
   try {
@@ -414,7 +414,7 @@ onBeforeUnmount(() => {
           v-if="!railed"
           class="app-name"
           :title="tree?.name"
-        >{{ tree?.name ?? 'mdtap' }}</span>
+        >{{ tree?.name ?? 'verso' }}</span>
         <IconButton
           v-if="!railed"
           class="d-lg-none ms-3"
@@ -431,7 +431,7 @@ onBeforeUnmount(() => {
             type="warning"
             variant="tonal"
             class="mx-3 mb-3"
-            text="This folder is very large, so not every file is listed. Start mdtap in a smaller folder."
+            text="This folder is very large, so not every file is listed. Start verso in a smaller folder."
           />
           <p
             v-if="!tree.children.length"

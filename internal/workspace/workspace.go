@@ -417,7 +417,7 @@ func (w *Workspace) writeAtomic(name string, data []byte, old fs.FileInfo, check
 	perm := old.Mode().Perm()
 	var suffix [8]byte
 	rand.Read(suffix[:])
-	tmp := path.Join(path.Dir(name), ".mdtap-"+hex.EncodeToString(suffix[:])+".tmp")
+	tmp := path.Join(path.Dir(name), ".verso-"+hex.EncodeToString(suffix[:])+".tmp")
 
 	f, err := w.root.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, perm)
 	if err != nil {

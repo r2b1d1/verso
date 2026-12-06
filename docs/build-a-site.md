@@ -1,7 +1,7 @@
 # Build a site
 
-mdtap turns chosen pages of a folder into a static website with [Hugo](https://gohugo.io), for GitHub Pages or
-any web server. You need mdtap and nothing else: it downloads Hugo and the theme itself, after asking.
+verso turns chosen pages of a folder into a static website with [Hugo](https://gohugo.io), for GitHub Pages or
+any web server. You need verso and nothing else: it downloads Hugo and the theme itself, after asking.
 
 ## In the app
 
@@ -11,7 +11,7 @@ buttons. The app saves the list, draws the diagrams of those pages, and builds t
 
 ## The site map
 
-The list is a site map, `site/site.yml` in the folder you open with mdtap, so you can keep it in git, edit it by
+The list is a site map, `site/site.yml` in the folder you open with verso, so you can keep it in git, edit it by
 hand, and build again without the app. The `site` folder holds everything of this project's site: the map, the
 pictures of its diagrams and, by default, the built site in `site/public`.
 
@@ -30,18 +30,18 @@ pages:
 
 ## From the command line
 
-1. **Install mdtap** and write the site map above.
+1. **Install verso** and write the site map above.
 2. **Fetch Hugo** once; optional, since the first build offers to do it too:
 
    ```bash
-   mdtap --install-hugo
+   verso --install-hugo
    ```
 
 3. **Build the site.** The first build also offers to download the theme, and Dart Sass for Hudocs and Lotus
    Docs; each time it says what, how large and from where, and waits for your **y**:
 
    ```bash
-   mdtap --build ~/notes
+   verso --build ~/notes
    ```
 
 4. **Look at it** with any web server on the output folder:
@@ -55,7 +55,7 @@ pages:
    first, as above, or build it twice:
 
    ```bash
-   mdtap --build --base-url https://me.github.io/notes/ ~/notes
+   verso --build --base-url https://me.github.io/notes/ ~/notes
    ```
 
 In a script or on a build server there is no terminal to answer in: add `--allow-download` to agree to the
@@ -69,7 +69,7 @@ downloads, and `--strict` to fail on warnings.
 | `--strict` | fail on warnings, such as a link to a page that is not in the site map |
 | `--browser program` | the Chrome, Chromium or Edge that draws diagrams, or `none` to draw nothing |
 | `--allow-download` | download what is needed without asking |
-| `--quiet` | leave out the lines that say what mdtap is doing |
+| `--quiet` | leave out the lines that say what verso is doing |
 
 ## What the build does
 
@@ -94,7 +94,7 @@ downloads, and `--strict` to fail on warnings.
 as SVG pictures, drawn in the light theme on white. They are kept in `site/diagrams`, named by a checksum of
 their code; pictures no page shows any more are removed after a build from the app.
 
-The app draws them in your browser. `mdtap --build` draws those that have no picture yet, or whose code changed,
+The app draws them in your browser. `verso --build` draws those that have no picture yet, or whose code changed,
 with an installed Chrome, Chromium or Edge, headless, so a site builds without the app. Without a browser, or
 when a diagram cannot be drawn, it shows as its code, with a warning.
 

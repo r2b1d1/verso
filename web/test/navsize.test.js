@@ -36,13 +36,13 @@ describe('file panel size', () => {
     writeSize({ railed: true, width: 420 })
     expect(readSize(1600)).toEqual({ railed: true, width: 420 })
 
-    localStorage.setItem('mdtap-nav', '{"railed":"yes","width":"wide"}')
+    localStorage.setItem('verso-nav', '{"railed":"yes","width":"wide"}')
     expect(readSize(1600)).toEqual({ railed: false, width: defaultWidth })
 
-    localStorage.setItem('mdtap-nav', 'not json')
+    localStorage.setItem('verso-nav', 'not json')
     expect(readSize(1600)).toEqual({ railed: false, width: defaultWidth })
 
-    localStorage.setItem('mdtap-nav', '{"width":99999}')
+    localStorage.setItem('verso-nav', '{"width":99999}')
     expect(readSize(1000).width).toBe(maxWidth(1000))
   })
 })
