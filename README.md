@@ -3,7 +3,7 @@
 **Your markdown folder, as an editor in your browser.** Point verso at any directory, edit with a rich editor or
 as source, and save straight back to your files. One binary, no account, no cloud, works offline.
 
-![Starting verso, browsing files, editing diagrams with a live preview, saving, resizing and folding the file panel, creating a file, exporting a page as PDF, browsing a file's git history, building a documentation website from chosen pages and switching to dark theme](docs/demo.gif)
+![Starting verso in a terminal, browsing files, editing a page, redrawing a diagram as its code changes, resizing and folding the file panel, creating a file, exporting a page as PDF, browsing a file's git history, choosing the pages of a documentation website in sections and switching to the dark theme](docs/demo.gif)
 
 ## Why verso
 
