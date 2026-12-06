@@ -245,23 +245,74 @@ by hand, and build again without the app. That `site` folder holds everything of
 map, the pictures of its diagrams and, by default, the built site in `site/public`. What every project can
 reuse, Hugo and its themes, is kept in `.mdtap` in your home directory.
 
+### Build a site from the command line
+
+You need mdtap and nothing else: it downloads Hugo and the theme itself, after asking. To draw diagrams without
+the app, an installed Chrome, Chromium or Edge helps; without one, diagrams show as their code.
+
+1. **Install mdtap**, as in [Install](#install).
+2. **Write the site map**, `site/site.yml` in the folder with your markdown files. The app's **Static site**
+   view writes the same file.
+
+   ```yaml
+   title: My notes                          # optional, default the folder name
+   out: site/public                         # optional, a folder of the project, default site/public
+   theme: book                              # optional: book (default), hextra, hudocs or lotusdocs
+   pages:
+     - README.md                            # the first page is the home page
+     - guide/setup.md
+     - section: Reference                   # a named group in the menu
+       pages:
+         - reference/commands.md
+         - reference/settings.md
+   ```
+
+3. **Fetch Hugo** once. This step is optional: the first build offers to do it too.
+
+   ```bash
+   mdtap --install-hugo
+   ```
+
+4. **Build the site**. The first build also offers to download the theme, and Dart Sass for Hudocs and Lotus
+   Docs; each time it says what, how large and from where, and waits for your **y**.
+
+   ```bash
+   mdtap --build ~/notes
+   ```
+
+5. **Look at it** with any web server on the output folder:
+
+   ```bash
+   python3 -m http.server 8000 --directory ~/notes/site/public
+   ```
+
+   Then open `http://127.0.0.1:8000/`. Without a `base_url`, the links are relative, so the folder also works
+   from any other place on a server.
+6. **Publish it**. For GitHub Pages, or any server that serves the site below an address, build with that
+   address and publish the output folder. A site built with an address works only at that address, so look at
+   it first, as above, or build it twice:
+
+   ```bash
+   mdtap --build --base-url https://me.github.io/notes/ ~/notes
+   ```
+
+In a script or on a build server, there is no terminal to answer in, so add `--allow-download` to agree to the
+downloads, and `--strict` to fail on warnings:
+
 ```bash
-mdtap --build ~/notes
+mdtap --build --allow-download --strict --base-url https://me.github.io/notes/ ~/notes
 ```
 
-```yaml
-title: My notes                          # optional, default the folder name
-base_url: https://me.github.io/notes/    # optional
-out: site/public                         # optional, a folder of the project, default site/public
-theme: book                              # optional, the Hugo theme: book (default), hextra, hudocs or lotusdocs
-pages:
-  - README.md                            # the first page is the home page
-  - guide/setup.md
-  - section: Reference                   # a named group in the menu
-    pages:
-      - reference/commands.md
-      - reference/settings.md
-```
+| Flag | What it does |
+|---|---|
+| `--theme name` | the theme, one of `book`, `hextra`, `hudocs`, `lotusdocs`; overrides `theme` in the site map |
+| `--out folder` | where the site goes; overrides `out` |
+| `--base-url address` | the address the site is served at; overrides `base_url`, and adds a sitemap and canonical links |
+| `--strict` | fail on warnings, such as a link to a page that is not in the site map |
+| `--browser program` | the Chrome, Chromium or Edge that draws diagrams, or `none` to draw nothing |
+| `--allow-download` | download what is needed without asking |
+
+### What the build does
 
 - Pages are listed in the menu in that order, titled by their first heading. A section only groups pages; it
   has no page of its own. Sections can hold sections, 7 deep.
@@ -309,15 +360,36 @@ pages:
   files in each build: for the current Hugo, to show a page's own text above the list of its section, to leave
   out the meta tags naming the theme's author and the CSS source map, and to quiet Sass's deprecation notices.
 
+### Downloads and removal
+
 The first build asks before downloading Hugo, and before downloading the theme; the app shows what it would
 download and waits for **Download and build**. Each is one fixed version, from
 GitHub, checked against a size and SHA-256 built into mdtap, and kept in `.mdtap` in your home directory
-(`hugo/<version>` and `themes/<name>/<version>`). Both are checked again before each build: a changed file is
-refused. You can also fetch Hugo ahead of time:
+(`hugo/<version>`, `dart-sass/<version>` and `themes/<name>/<version>`). Each is checked again before each
+build: a changed file is refused. To see what is downloaded:
 
 ```bash
-mdtap --install-hugo
+ls ~/.mdtap/hugo ~/.mdtap/dart-sass ~/.mdtap/themes
 ```
+
+To remove it, name it. mdtap shows what it would delete and how much space that frees, and asks first; `--yes`
+answers for scripts. It deletes only its own download folders, and never your sites or its key. A later build
+downloads what it needs again, after asking.
+
+```bash
+mdtap --remove-theme hextra
+```
+
+```bash
+mdtap --remove-theme all
+```
+
+```bash
+mdtap --remove-hugo
+```
+
+`--remove-hugo` removes Hugo and the Dart Sass that came with it. The two can be given together, to remove
+everything: `mdtap --remove-hugo --remove-theme all`.
 
 - mdtap uses one fixed Hugo version (the standard edition) and only downloads it from Hugo's GitHub releases.
 - It says what it would download, how large it is and where it goes, and waits for your **y**, or the app's
