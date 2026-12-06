@@ -12,6 +12,9 @@ import (
 	"github.com/r2b1d1/mdtap/internal/hugo"
 )
 
+// ProjectURL is where mdtap lives; the footer of every site links to it.
+const ProjectURL = "https://github.com/r2b1d1/mdtap"
+
 // DefaultTheme is used when neither the site map nor the command names one.
 const DefaultTheme = "book"
 
@@ -92,7 +95,9 @@ var siteThemes = map[string]siteTheme{
 				"prism": false,
 			},
 			"flexsearch": map[string]any{"enabled": true},
-			"feedback":   map[string]any{"enabled": false},
+			// Lotus Docs prints this, as markdown, in the footer of each page.
+			"footer":   map[string]any{"copyright": "Built by [mdtap](" + ProjectURL + ")"},
+			"feedback": map[string]any{"enabled": false},
 			// None: the theme warns about each of them when there is no list.
 			"social": map[string]any{},
 		},

@@ -22,6 +22,7 @@ All changes that users notice are listed here. Versions follow [semantic version
   too, and asks before downloading Hugo or the theme.
 - `--build` draws the diagrams that have no picture yet with an installed Chrome, Chromium or Edge, headless,
   so a site builds without the app. `--browser` chooses the program; `--browser none` leaves them as code.
+- Every built site ends with "Built by mdtap" in its footer, linking to the project, in all three themes.
 - `--install-hugo` downloads a fixed version of Hugo, after asking, and checks it against a built-in checksum.
 
 ## 0.7.0 - 2026-12-05

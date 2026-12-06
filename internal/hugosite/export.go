@@ -512,11 +512,14 @@ func (b *builder) config() map[string]any {
 	if b.opts.BaseURL == "" {
 		kinds = append(kinds, "sitemap")
 	}
+	// The theme's params, and where the footer's credit line points.
+	params := maps.Clone(siteThemes[b.theme].params)
+	params["mdtapURL"] = ProjectURL
 	config := map[string]any{
 		"baseURL":    cmp.Or(b.opts.BaseURL, "/"),
 		"title":      b.siteTitle,
 		"theme":      b.theme,
-		"params":     siteThemes[b.theme].params,
+		"params":     params,
 		"locale":     "en",
 		"ignoreLogs": []string{"warning-goldmark-raw-html"}, // left out as in the app
 		// Without a base URL, relative links work from any folder; with one,

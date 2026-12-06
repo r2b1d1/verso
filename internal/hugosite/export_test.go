@@ -517,3 +517,35 @@ func TestDrafts(t *testing.T) {
 		t.Errorf("drafts %q, want %q", got, want)
 	}
 }
+
+// Every theme says that mdtap built the site, with a link to the project.
+func TestFooterCredit(t *testing.T) {
+	for _, theme := range ThemeNames() {
+		b, dir, _ := project(t, map[string]string{
+			"site/site.yml": "theme: " + theme + "\npages:\n  - README.md\n",
+			"README.md":     "# Home\n",
+		})
+		params := b.config()["params"].(map[string]any)
+		if params["mdtapURL"] != ProjectURL {
+			t.Errorf("%s: mdtapURL %v", theme, params["mdtapURL"])
+		}
+		// Book and Hextra show the shared partial in a footer hook of their own.
+		hook := map[string]string{"book": "docs/inject/footer.html", "hextra": "custom/footer.html"}[theme]
+		if hook != "" {
+			data, err := os.ReadFile(filepath.Join(dir, "layouts", "_partials", filepath.FromSlash(hook)))
+			if err != nil || !strings.Contains(string(data), "mdtap-credit.html") {
+				t.Errorf("%s: hook %s: %q %v", theme, hook, data, err)
+			}
+		}
+		credit, err := os.ReadFile(filepath.Join(dir, "layouts", "_partials", "mdtap-credit.html"))
+		if err != nil || !strings.Contains(string(credit), "Built by") || !strings.Contains(string(credit), "site.Params.mdtapURL") {
+			t.Errorf("%s: credit %q %v", theme, credit, err)
+		}
+		// Lotus Docs prints a setting of its own.
+		if theme == "lotusdocs" {
+			if got := params["footer"].(map[string]any)["copyright"]; got != "Built by [mdtap]("+ProjectURL+")" {
+				t.Errorf("lotusdocs: copyright %v", got)
+			}
+		}
+	}
+}
