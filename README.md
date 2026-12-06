@@ -302,6 +302,7 @@ pages:
   few of its files in each build: so that its menu, links and search work from any folder, so that a section's
   name opens and closes it, and to leave out the build's date and Sass's deprecation notices. It offers no
   link that sends a page's address to an AI service.
+- Code blocks have a copy button. Hextra and Hudocs have their own; for Book and Lotus Docs, which have none, mdtap adds one.
 - Lotus Docs also shows each page's title above it. Its styles are written in Sass and built with Bootstrap, so
   it comes with the Bootstrap modules it imports, and the first build also asks before downloading
   [Dart Sass](https://github.com/sass/dart-sass) into `.mdtap/dart-sass/<version>`. mdtap adapts a few of its

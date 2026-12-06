@@ -1,0 +1,55 @@
+{{- /* A copy button on each code block, for the themes that have none of their own (Book, Lotus Docs). */ -}}
+<style>
+  .mdtap-code { position: relative; }
+  .mdtap-copy { position: absolute; top: 0.5rem; right: 0.5rem; display: flex; align-items: center; justify-content: center;
+    width: 2rem; height: 2rem; padding: 0; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 0.375rem; cursor: pointer;
+    color: #f8f8f2; background: rgba(0, 0, 0, 0.45); opacity: 0; transition: opacity 0.15s; }
+  .mdtap-code:hover .mdtap-copy, .mdtap-copy:focus-visible { opacity: 1; }
+  .mdtap-copy:hover { background: rgba(0, 0, 0, 0.7); }
+  .mdtap-copy svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  @media print { .mdtap-copy { display: none; } }
+</style>
+<script>
+  (function () {
+    var copyIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+    var doneIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+    // The clipboard API needs a secure page; a site opened from a plain http address falls back to a selection.
+    function copy(text) {
+      if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+      return new Promise(function (resolve, reject) {
+        var area = document.createElement('textarea');
+        area.value = text;
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        area.remove();
+        if (ok) resolve(); else reject(new Error('copy failed'));
+      });
+    }
+    function add() {
+      document.querySelectorAll('.highlight').forEach(function (block) {
+        var code = block.querySelector('pre code');
+        if (!code || block.classList.contains('mdtap-code')) return;
+        block.classList.add('mdtap-code');
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'mdtap-copy';
+        button.setAttribute('aria-label', 'Copy code');
+        button.title = 'Copy code';
+        button.innerHTML = copyIcon;
+        button.addEventListener('click', function () {
+          copy(code.textContent).then(function () {
+            button.innerHTML = doneIcon;
+            button.title = 'Copied';
+            setTimeout(function () { button.innerHTML = copyIcon; button.title = 'Copy code'; }, 1500);
+          }, function () { button.title = 'Could not copy'; });
+        });
+        block.appendChild(button);
+      });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
+  })();
+</script>

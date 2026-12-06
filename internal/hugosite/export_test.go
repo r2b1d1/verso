@@ -618,3 +618,27 @@ func TestHudocsSettings(t *testing.T) {
 		t.Errorf("stale patch: %v", err)
 	}
 }
+
+// Every theme has a copy button on code blocks: Hextra and Hudocs bring their own, and mdtap adds one for
+// Book and Lotus Docs.
+func TestCopyButton(t *testing.T) {
+	_, dir, _ := project(t, map[string]string{
+		"site/site.yml": "pages:\n  - README.md\n",
+		"README.md":     "# Home\n",
+	})
+	script, err := os.ReadFile(filepath.Join(dir, "layouts", "_partials", "mdtap-copy.html"))
+	if err != nil || !strings.Contains(string(script), "navigator.clipboard") || !strings.Contains(string(script), "Copy code") {
+		t.Fatalf("copy partial: %v", err)
+	}
+	hook, err := os.ReadFile(filepath.Join(dir, "layouts", "_partials", "docs", "inject", "footer.html"))
+	if err != nil || !strings.Contains(string(hook), "mdtap-copy.html") {
+		t.Errorf("book hook: %q %v", hook, err)
+	}
+	found := false
+	for _, p := range siteThemes["lotusdocs"].patches {
+		found = found || strings.Contains(p.new, "mdtap-copy.html")
+	}
+	if !found {
+		t.Error("no Lotus Docs patch adds the copy button")
+	}
+}

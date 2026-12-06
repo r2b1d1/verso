@@ -169,6 +169,9 @@ func lotusPatches() []patch {
 		{[]string{"layouts/docs/baseof.html"}, ".IsNode", "(not .IsPage)"},
 		// A section's page lists the pages in it, but leaves out its own text:
 		// the home page's, for one.
+		// Lotus Docs has a copy button only with Prism, which mdtap leaves off: Hugo
+		// highlights code, as for the other themes. mdtap adds its own.
+		{[]string{"layouts/docs/baseof.html"}, "</body>", `{{ partial "mdtap-copy.html" . }}</body>`},
 		{[]string{"layouts/docs/list.html"}, `{{ define "main" }}`, `{{ define "main" }}<div class="content">{{ .Content }}</div>`},
 		{[]string{"layouts/docs/baseof.html", "layouts/_default/baseof.html"}, "site.LanguageCode", "site.Language.Locale"},
 		// Bootstrap 5 and the theme use Sass features that Dart Sass now
