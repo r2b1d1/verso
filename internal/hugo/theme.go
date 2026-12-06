@@ -183,6 +183,13 @@ func (in *Installer) FindTheme(name string) (string, string, error) {
 	if got != strings.TrimSpace(string(want)) {
 		return "", "", ErrChanged
 	}
+	// A theme installed by an older version may lack a file that this one
+	// expects, such as one under another name: download it again, after asking.
+	for _, e := range in.themes[name].extras {
+		if _, err := os.Stat(filepath.Join(in.ThemeFolder(name), filepath.FromSlash(e.file))); err != nil {
+			return "", "", ErrNotInstalled
+		}
+	}
 	return in.ThemeFolder(name), got, nil
 }
 

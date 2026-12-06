@@ -81,6 +81,19 @@ func TestInstallThemeExtras(t *testing.T) {
 	if _, _, err := in.FindTheme("book"); err != nil {
 		t.Errorf("FindTheme: %v", err)
 	}
+	// A theme installed with the file under another name, as an older version
+	// did, counts as not installed: it is downloaded again.
+	book.extras = []extra{{in.base + "extra.js", int64(len(extraBody)), hex.EncodeToString(sum[:]), "assets/_other/extra.js"}}
+	in.themes["book"] = book
+	if _, _, err := in.FindTheme("book"); !errors.Is(err, ErrNotInstalled) {
+		t.Errorf("FindTheme with a file missing: %v", err)
+	}
+	if dir, err = in.InstallTheme(context.Background(), "book"); err != nil {
+		t.Fatalf("installing again: %v", err)
+	}
+	if _, _, err := in.FindTheme("book"); err != nil {
+		t.Errorf("FindTheme after installing again: %v", err)
+	}
 	// An extra that differs from its pin installs nothing.
 	in2 := themeInstaller(t, sourceArchive(t, []entry{{name: "top/theme.toml", body: "x"}}))
 	book = in2.themes["book"]
