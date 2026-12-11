@@ -11,7 +11,8 @@
     "dev": "npm run icons && vite",
     "build": "npm run icons && vite build",
     "test": "npm run icons && vitest run",
-    "notices": "npm run icons && node build-notices.mjs"
+    "notices": "npm run icons && node build-notices.mjs",
+    "lint": "eslint --max-warnings 0 ."
   },
   "dependencies": {
     "@fontsource/public-sans": "5.3.0",
@@ -37,10 +38,14 @@
     "vuetify": "4.3.6"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@iconify-json/bx": "1.2.3",
     "@iconify-json/mdi": "1.2.3",
     "@iconify/utils": "3.1.7",
     "@vitejs/plugin-vue": "6.0.11",
+    "eslint": "10.16.0",
+    "eslint-plugin-vue": "10.13.0",
+    "globals": "17.15.0",
     "jsdom": "31.0.1",
     "sass": "1.108.2",
     "vite": "8.4.1",

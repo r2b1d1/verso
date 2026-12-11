@@ -330,7 +330,7 @@ describe('random punctuation', () => {
       const out = []
       doc.descendants((node) => {
         if (node.isTextblock)
-          out.push(node.textContent.replace(/[ \t ]+/g, ' ').replace(/ ?\n[ \n]*/g, '\n').trim())
+          out.push(node.textContent.replace(/[ \t\u00a0]+/g, ' ').replace(/ ?\n[ \n]*/g, '\n').trim())
         if (!node.isText)
           out.push(node.type.name)
       })

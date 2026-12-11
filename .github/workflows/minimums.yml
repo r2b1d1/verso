@@ -28,5 +28,6 @@ jobs:
           node-version: 22.22.2 # "engines" in web/package.json
           cache: npm
           cache-dependency-path: web/package-lock.json
+      # Only the tests: the linters need no promise about old versions.
       - name: Test
-        run: make test V=0
+        run: make unit V=0

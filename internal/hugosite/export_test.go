@@ -222,7 +222,7 @@ func TestEscapeShortcodes(t *testing.T) {
 	cases := map[string]string{
 		"a {{< x >}} b":         "a {{</* x */>}} b",
 		"{{% p \"y\" %}}":       "{{%/* p \"y\" */%}}",
-		"lone {{< here. {{% x":  "lone {{​< here. {{​% x",
+		"lone {{< here. {{% x":  "lone {{\u200b< here. {{\u200b% x",
 		"{{<\nmulti\n>}}":       "{{</*\nmulti\n*/>}}",
 		"plain {{ x }} and >}}": "plain {{ x }} and >}}",
 	}

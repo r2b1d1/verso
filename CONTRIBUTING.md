@@ -67,7 +67,7 @@ make demo ARGS=--open
 ## Sending a change
 
 1. Keep each pull request to one subject and explain why it is needed.
-2. Run `make test V=0` and `make build V=0`.
+2. Run `make check V=0` (linters, tests and the vulnerability check) and `make build V=0`.
 3. Format Go code with `gofmt`.
 4. Sign off your commits (`git commit -s`) to certify the
    [Developer Certificate of Origin](https://developercertificate.org/). CI checks it on pull requests.

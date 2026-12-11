@@ -126,10 +126,14 @@ The result is a single file, `bin/verso`; copy it wherever you like.
 | `make windows` | build `bin/verso.exe` for 64-bit Windows (works from Linux too) |
 | `make release` | build Linux and Windows binaries, amd64 and arm64, into `dist/` |
 | `make package` | build the release archives and checksums in `dist/` (needs `zip`) |
-| `make test` | run all tests |
+| `make test` | run the linters (go vet, staticcheck, ESLint) and all tests |
+| `make lint` | run only the linters |
+| `make unit` | run only the tests |
+| `make vuln` | look for known vulnerabilities in the Go code and its Go release (needs the network) |
+| `make check` | everything a change should pass: `test` and `vuln` |
 | `make icon` | regenerate the Windows icon resources (maintainers) |
 | `make notices` | regenerate `THIRD_PARTY_NOTICES.md` after a dependency changes (maintainers) |
-| `make tag VERSION=v1.2.3` | create a release tag (maintainers) |
+| `make tag VERSION=v1.2.3` | create a release tag; refuses when `make vuln` finds something (maintainers) |
 | `make clean` | remove build output |
 
 Add `V=0` for a quiet build.

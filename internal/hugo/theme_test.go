@@ -88,7 +88,7 @@ func TestInstallThemeExtras(t *testing.T) {
 	if _, _, err := in.FindTheme("book"); !errors.Is(err, ErrNotInstalled) {
 		t.Errorf("FindTheme with a file missing: %v", err)
 	}
-	if dir, err = in.InstallTheme(context.Background(), "book"); err != nil {
+	if _, err = in.InstallTheme(context.Background(), "book"); err != nil {
 		t.Fatalf("installing again: %v", err)
 	}
 	if _, _, err := in.FindTheme("book"); err != nil {

@@ -33,8 +33,12 @@ jobs:
             echo "Run gofmt on: $unformatted"
             exit 1
           fi
-      - name: Test
+      # The linters (go vet, staticcheck, ESLint) run first, then the tests.
+      - name: Lint and test
         run: make test V=0
+      # Known vulnerabilities in the Go standard library and in the modules the code calls.
+      - name: Check for known vulnerabilities
+        run: make vuln
       # The tests run on Linux, so check that the Windows-only code compiles and passes vet.
       - name: Vet the Windows code
         env:
