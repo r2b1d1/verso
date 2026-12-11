@@ -30,6 +30,8 @@ share what they wrote: diagrams are drawn, your own edits never reformat the res
 
 > **Status:** young project, tested on Linux and Windows. Reports are welcome.
 
+The documentation is also a website: <https://r2b1d1.github.io/verso/>.
+
 ## Install
 
 With [Go](https://go.dev/dl/) 1.26 or newer, and nothing else:

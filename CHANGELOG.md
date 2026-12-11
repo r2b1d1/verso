@@ -2,6 +2,10 @@
 
 All changes that users notice are listed here. Versions follow [semantic versioning](https://semver.org).
 
+## 1.3.1 - 2026-12-11
+
+- The documentation is published as a website, and the README links to it.
+
 ## 1.3.0 - 2026-12-11
 
 - Updates the markdown renderer (marked 18.4.0) and the Vue build plugin (6.1.1).
