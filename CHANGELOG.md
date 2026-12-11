@@ -4,6 +4,11 @@ All changes that users notice are listed here. Versions follow [semantic version
 
 ## Unreleased
 
+## 1.0.1 - 2026-12-11
+
+- Fixes the release checks, which failed on the license link of `THIRD_PARTY_NOTICES.md`. Version 1.0.0 was
+  tagged but never published; 1.0.1 is the first release, and it behaves as 1.0.0 was meant to.
+
 ## 1.0.0 - 2026-12-06
 
 The first release. This lists everything verso does, from the first commit on. The project began under the
