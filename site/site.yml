@@ -22,6 +22,7 @@ pages:
     pages:
       - docs/command-line.md
       - docs/https-and-proxies.md
+      - docs/coming-from-mdtap.md
   - section: Project
     pages:
       - CHANGELOG.md
