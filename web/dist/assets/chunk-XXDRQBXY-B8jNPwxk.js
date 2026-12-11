@@ -1,0 +1,1 @@
+import{Ht as e,kn as t}from"./mermaid.core-Dk8a6OAd.js";var n=t((t,n)=>{let r;return n===`sandbox`&&(r=e(`#i`+t)),e(n===`sandbox`?r.nodes()[0].contentDocument.body:`body`).select(`[id="${t}"]`)},`getDiagramElement`);export{n as t};
