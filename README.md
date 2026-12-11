@@ -3,6 +3,9 @@
 **Your markdown folder, as an editor in your browser.** Point verso at any directory, edit with a rich editor or
 as source, and save straight back to your files. One binary, no account, no cloud, works offline.
 
+AI agents write plans, specs and docs as markdown files. verso is a comfortable place to read, correct and
+share what they wrote: diagrams are drawn, your own edits never reformat the rest, and git shows what changed.
+
 ![Starting verso in a terminal, browsing files, editing a page, redrawing a diagram as its code changes, resizing and folding the file panel, creating a file, exporting a page as PDF, browsing a file's git history, choosing the pages of a documentation website in sections and switching to the dark theme](docs/demo.gif)
 
 ## Why verso
@@ -17,6 +20,9 @@ as source, and save straight back to your files. One binary, no account, no clou
   diagrams, for GitHub Pages or any web server. See [Hugo](#hugo).
 - **PDF export.** One click gives a PDF with selectable text and your diagrams, in Latin or Arabic script and
   more, with no extra software.
+- **Made for what agents write.** Point it at the folder an AI agent is working in. Mermaid and PlantUML
+  diagrams are drawn, text you did not touch is saved exactly as it was, file history shows what each commit
+  changed, and a page exports to PDF to share. Nothing leaves your machine.
 - **Local and locked down.** Listens on your machine only, over HTTPS, with a single-use sign-in address.
 
 > **Status:** young project, tested on Linux and Windows. Reports are welcome.
