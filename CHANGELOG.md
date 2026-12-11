@@ -2,7 +2,7 @@
 
 All changes that users notice are listed here. Versions follow [semantic versioning](https://semver.org).
 
-## Unreleased
+## 1.2.0 - 2026-12-11
 
 - **Files changed by other programs show up by themselves.** When an editor or an agent writes to a file of the
   folder, the open file updates at once, without **Refresh files**, and the list of files follows. A card shows
