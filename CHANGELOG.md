@@ -2,6 +2,11 @@
 
 All changes that users notice are listed here. Versions follow [semantic versioning](https://semver.org).
 
+## 1.3.0 - 2026-12-11
+
+- Updates the markdown renderer (marked 18.4.0) and the Vue build plugin (6.1.1).
+- The website has a page for coming from mdtap.
+
 ## 1.2.1 - 2026-12-11
 
 - The license notice of fsnotify, which 1.2.0 uses to watch the folder, was missing from the third-party notices.
