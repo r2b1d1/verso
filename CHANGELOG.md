@@ -2,6 +2,11 @@
 
 All changes that users notice are listed here. Versions follow [semantic versioning](https://semver.org).
 
+## 1.2.1 - 2026-12-11
+
+- The license notice of fsnotify, which 1.2.0 uses to watch the folder, was missing from the third-party notices.
+  The checks of 1.2.0 caught it, so that version was tagged but never published: use 1.2.1.
+
 ## 1.2.0 - 2026-12-11
 
 - **Files changed by other programs show up by themselves.** When an editor or an agent writes to a file of the
