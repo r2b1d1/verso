@@ -4,6 +4,15 @@ All changes that users notice are listed here. Versions follow [semantic version
 
 ## Unreleased
 
+## 1.0.1 - 2026-12-11
+
+- Built with Go 1.27.5. The 1.0.0 files were built with Go 1.27.4, whose standard library has four known
+  vulnerabilities (excessive CPU or memory use in `net/http` and `encoding/json`) that verso's code calls.
+  Use 1.0.1 and not 1.0.0.
+- `make test` now also runs go vet, staticcheck and ESLint, `make vuln` checks for known vulnerabilities
+  (`govulncheck`), and `make tag` refuses to tag a release when it finds one. CI runs the same checks.
+- The license names its copyright holder.
+
 ## 1.0.0 - 2026-12-11
 
 The first release. This lists everything verso does, from the first commit on. The project began under the
