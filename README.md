@@ -6,7 +6,7 @@ as source, and save straight back to your files. One binary, no account, no clou
 AI agents write plans, specs and docs as markdown files. verso is a comfortable place to read, correct and
 share what they wrote: diagrams are drawn, your own edits never reformat the rest, and git shows what changed.
 
-![Starting verso in a terminal, browsing files, editing a page, redrawing a diagram as its code changes, resizing and folding the file panel, creating a file, exporting a page as PDF, browsing a file's git history, choosing the pages of a documentation website in sections and switching to the dark theme](docs/demo.gif)
+![Starting verso in a terminal, browsing files, editing a page, redrawing a diagram as its code changes, resizing and folding the file panel, creating a file, exporting a page as PDF, browsing a file's git history, choosing the pages of a documentation website in sections, switching to the dark theme and following the changes an agent makes to files, in the file list and in red and green](docs/demo.gif)
 
 ## Why verso
 
@@ -15,7 +15,10 @@ share what they wrote: diagrams are drawn, your own edits never reformat the res
   A file whose text would not survive the rich editor opens as source, with the reason.
 - **No surprises on save.** If a file changed on disk since you opened it, verso asks before overwriting.
 - **Diagrams included.** Mermaid and PlantUML draw in your browser. No Java, no server.
-- **File history.** See what each git commit changed in the open file, in red and green.
+- **Live review.** Files that other programs change update in front of you, with what was added and removed
+  since you last looked in green and red, and the tab title blinks when you are elsewhere.
+- **File history.** See what each git commit changed in the open file, in red and green, and what is not
+  committed yet.
 - **Documentation websites.** Pick pages, group them in sections, and build a site with search and your
   diagrams, for GitHub Pages or any web server. See [Hugo](#hugo).
 - **PDF export.** One click gives a PDF with selectable text and your diagrams, in Latin or Arabic script and
@@ -209,8 +212,9 @@ again after an upgrade.
   left and right arrow keys). The round button on the edge, or dragging the edge far enough, folds it into a narrow
   rail; the button opens it again. Width and fold state are remembered. On narrow windows it is an overlay instead.
 - The **⋮** menu has, in this order: new file (with any folders in its name), delete the open file
-  **permanently** after asking, refresh the list and the open file (if it changed on disk; unsaved changes are only
-  discarded after asking), [file history](#file-history), [export as PDF](#pdf-export) and
+  **permanently** after asking, refresh the list and the open file (this also happens by itself, see
+  [changes made by other programs](#changes-made-by-other-programs); unsaved changes are never replaced without
+  asking), [file history](#file-history), [export as PDF](#pdf-export) and
   the theme switch.
 - Before offering rich editing, verso checks that saving would keep what the file says. HTML, comments,
   footnotes, link definitions and anything else it would rewrite make the file open as **source**.
@@ -223,13 +227,36 @@ again after an upgrade.
   formatting, only the character that causes this is escaped. Pasted plain text keeps its line wraps. Typing a
   shortcut such as `- ` at the start of a line still makes a list, which you can undo.
 
+## Changes made by other programs
+
+verso follows the folder while a browser has it open, so what an editor or an AI agent writes shows up without
+**Refresh**:
+
+- The open file updates at once. A card shows the file with what changed since you last looked, added text in
+  green and removed text in red, in place of the plain document, and scrolls to the first change. **Mark as seen**
+  clears it. Your own saves count as seen. A change committed while you were away is still shown, against the
+  version you last saw, which verso reads from git.
+- With unsaved changes, the newer file is kept aside: the card offers **Load it, discard mine** or **Keep mine**,
+  and saving still asks. Your text is never replaced without asking.
+- In the file list, a file or folder that was just changed shows a dot and a pulsing icon for a few seconds
+  (only the dot with reduced motion set). A letter at the end of a row (**M** modified, **A** added, **?** not in
+  git yet, **U** in conflict) stays until you mark the file as seen, also after a commit.
+- The tab title blinks, naming the file, when something changes while you are in another tab.
+
+The browser is told only the names of the files that changed and then asks for them as usual, after the same
+sign-in. verso watches the folder only while a page is open and uses the system's file notifications, or checks
+every two seconds where it cannot. Earlier versions are read from git and verso stores no copy of your
+documents; it remembers only file names and version hashes, in `~/.verso`. Details:
+[docs/live-changes.md](docs/live-changes.md).
+
 ## File history
 
 If `git` is installed and the folder is inside a git repository, **File history** in the menu shows, in place of
 the document, the commits that changed the open file (the newest 200) and the file as it was in the selected
 one, with what that commit changed marked in red (removed) and green (added). **View** shows the rendered
 document; **Plain** shows the source, line by line. Drag the line between the list and the text to widen the
-list. Other files show their own history while it stays open; the cross closes it. It is read-only: nothing is
+list. In the list, **Uncommitted changes** comes first when the file on disk differs from the last commit.
+Other files show their own history while it stays open; the cross closes it. It is read-only: nothing is
 restored or changed. Renames are not followed.
 
 ## PDF export

@@ -615,3 +615,15 @@ func TestWriteSiteFiles(t *testing.T) {
 		}
 	}
 }
+
+func TestListedMatchesTheTree(t *testing.T) {
+	for rel, want := range map[string]bool{
+		"a.md": true, "d/a.MD": true, "d/e/x.mmd": true, "x.puml": true,
+		"a.txt": false, "d/.hidden/a.md": false, ".git/a.md": false, "node_modules/a.md": false,
+		"Node_Modules/a.md": false, "a\\b.md": false, "../a.md": false, "/a.md": false, "": false, "d//a.md": false,
+	} {
+		if got := Listed(rel); got != want {
+			t.Errorf("Listed(%q) = %v, want %v", rel, got, want)
+		}
+	}
+}

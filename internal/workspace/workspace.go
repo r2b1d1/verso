@@ -145,6 +145,19 @@ func (w *Workspace) Read(name string) (File, error) {
 	return toFile(name, raw), nil
 }
 
+// Version returns the version of a document, the one Read gives, without a limit
+// of its own beyond max bytes: a larger file answers ErrTooLarge.
+func (w *Workspace) Version(name string, max int64) (string, error) {
+	if !isDocument(name) {
+		return "", ErrUnsupported
+	}
+	raw, _, err := w.readText(name, min(max, MaxFileSize))
+	if err != nil {
+		return "", err
+	}
+	return version(raw), nil
+}
+
 // Head returns the start of a document, up to limit bytes, as text: enough
 // to read its frontmatter. The checks are those of Read.
 func (w *Workspace) Head(name string, limit int64) (string, error) {
@@ -330,6 +343,24 @@ func isDocument(name string) bool {
 
 func skippedDir(name string) bool {
 	return strings.HasPrefix(name, ".") || strings.EqualFold(name, "node_modules")
+}
+
+// SkipsDir reports whether the tree leaves out a folder, with all it holds.
+func SkipsDir(name string) bool { return skippedDir(name) }
+
+// Listed reports whether the tree can list the slash-separated path rel: a
+// document that is not inside a skipped folder.
+func Listed(rel string) bool {
+	if !fs.ValidPath(rel) || strings.Contains(rel, `\`) || !isDocument(rel) {
+		return false
+	}
+	parts := strings.Split(rel, "/")
+	for _, dir := range parts[:len(parts)-1] {
+		if skippedDir(dir) {
+			return false
+		}
+	}
+	return true
 }
 
 // check rejects names that leave the folder, pass through a skipped folder or

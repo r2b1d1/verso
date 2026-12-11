@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch 
 import { useDisplay, useTheme } from 'vuetify'
 import VerticalNavLayout from '@layouts/components/VerticalNavLayout.vue'
 import { api } from '@/api'
+import ChangesView from '@/components/ChangesView.vue'
 import ChoiceDialog from '@/components/ChoiceDialog.vue'
 import DiagramView from '@/components/DiagramView.vue'
 import FileTree from '@/components/FileTree.vue'
@@ -13,6 +14,11 @@ import NewFileDialog from '@/components/NewFileDialog.vue'
 import SignInForm from '@/components/SignInForm.vue'
 import RichEditor from '@/components/RichEditor.vue'
 import SiteView from '@/components/SiteView.vue'
+import { useActivity } from '@/composables/useActivity'
+import { useChanges } from '@/composables/useChanges'
+import { useGitMarks } from '@/composables/useGitMarks'
+import { seenStore } from '@/composables/seenStore'
+import { useTitleAlert } from '@/composables/useTitleAlert'
 import { useDocument } from '@/composables/useDocument'
 import { diagramTemplates, setDiagramTheme } from '@/editor/diagrams'
 import { drawAll, download, pdfName } from '@/editor/export'
@@ -25,9 +31,22 @@ import { rememberTheme } from '@/plugins/vuetify'
 const theme = useTheme()
 // On a phone the top bar is short of room.
 const { xs } = useDisplay()
-const { doc, dirty, richEditor, text, open, close, edit, view, save, remove, overwrite, toSource, toRich } = useDocument(api)
+const headText = async (path) => {
+  if (!tree.value?.history)
+    return null
+  try {
+    return (await api.getVersion(path, 'HEAD')).content
+  }
+  catch {
+    return null // not committed, or git cannot say
+  }
+}
+
+const { doc, dirty, onDisk, richEditor, text, open, close, edit, view, save, remove, overwrite, toSource, toRich, sync, acceptDisk, keepMine, markSeen: markDocumentSeen } = useDocument(api, { seen: seenStore, head: headText })
 
 const tree = shallowRef(null)
+// Blinks the tab title when something changes while another tab is in front.
+const titleAlert = useTitleAlert()
 const signedOut = ref(false)
 const loading = ref(false)
 const message = ref('')
@@ -75,7 +94,11 @@ async function loadTree() {
   loading.value = true
   try {
     tree.value = await api.getTree()
-    document.title = `${tree.value.name} - verso`
+    titleAlert.setBase(`${tree.value.name} - verso`)
+    if (tree.value.history)
+      gitMarks.request()
+    else
+      gitMarks.clear()
   }
   catch (error) {
     report(error)
@@ -85,46 +108,141 @@ async function loadTree() {
   }
 }
 
-// Reloads the list and the open file when it changed on disk. Unsaved changes are never dropped unasked.
+// Reloads the list and the open file when it changed on disk. Unsaved changes are never dropped
+// unasked: a newer file is kept aside and offered next to the document.
 async function refresh() {
   await loadTree()
-  const { path } = doc
-  if (!path)
+  await syncOpen()
+}
+
+let syncing = false
+let again = false
+
+async function syncOpen() {
+  if (syncing) {
+    again = true
+
     return
+  }
+  syncing = true
   try {
-    const file = await api.getFile(path)
-    if (doc.path !== path || file.version === doc.version)
-      return
-    if (dirty.value) {
-      const choice = await ask(
-        'File changed on disk',
-        `${path} was changed outside verso. Reload it and discard your unsaved changes?`,
-        [{ key: 'reload', label: 'Discard mine and reload', color: 'warning' }],
-      )
-      if (choice !== 'reload' || doc.path !== path)
+    do {
+      again = false
+      const { path } = doc
+      if (!path)
         return
-    }
-    const wasEditing = doc.editing
-    await open(path)
-    if (wasEditing)
-      edit()
+      if (await sync() === 'gone' && doc.path === path) {
+        message.value = `${path} no longer exists on disk.`
+        close()
+        await loadTree()
+      }
+    } while (again)
   }
   catch (error) {
-    if (error.key === 'not_found') {
-      message.value = `${path} no longer exists on disk.`
-      close()
-    }
-    else {
-      report(error)
-    }
+    report(error)
+  }
+  finally {
+    syncing = false
   }
 }
+
+// Something changed on disk: look at the open file at once, and at the list soon, at most every so often.
+let treeTimer = null
+
+function onChange({ paths, all }) {
+  noteChanged(paths)
+  titleAlert.alert(alertText(paths, all))
+  activity.note(paths, doc.path)
+  reveal.value = paths.slice(0, 20)
+  if (!treeTimer) {
+    treeTimer = setTimeout(() => {
+      treeTimer = null
+      loadTree()
+    }, 1500)
+  }
+  if (all || paths.includes(doc.path))
+    syncOpen().then(() => {
+      // Nothing to look at in the open file: nothing to confirm.
+      if (doc.path && !unseen.value)
+        confirm(doc.path)
+    })
+}
+
+// Files changed while this page was hidden, to name them in the tab title.
+const hiddenChanges = new Set()
+const maxNamed = 1000
+
+function alertText(paths, all) {
+  if (document.visibilityState !== 'hidden')
+    return undefined
+  for (const path of paths) {
+    if (hiddenChanges.size < maxNamed)
+      hiddenChanges.add(path)
+  }
+  if (all || hiddenChanges.size !== 1)
+    return all || hiddenChanges.size === 0 ? 'Files changed' : `${hiddenChanges.size} files changed`
+
+  return `${[...hiddenChanges][0].split('/').pop()} changed`
+}
+
+// Files changed during this visit and not confirmed yet show M, even without git or after a commit.
+// A path in confirmed was marked as seen and shows no letter until it changes again.
+const touched = reactive(new Set())
+const confirmed = reactive(new Set())
+const reveal = ref([])
+// The changes card shows the whole text with the changes marked, so the plain document is not shown too.
+const changesReplace = ref(false)
+
+function noteChanged(paths) {
+  for (const path of paths) {
+    confirmed.delete(path)
+    if (touched.size < 5000)
+      touched.add(path)
+  }
+}
+
+function confirm(path) {
+  touched.delete(path)
+  confirmed.add(path)
+}
+
+function markSeen() {
+  const path = doc.path
+  const done = markDocumentSeen()
+  if (!path)
+    return
+  confirm(path)
+  Promise.resolve(done).then(() => gitMarks.request())
+}
+
+const shownMarks = computed(() => {
+  const shown = {}
+  const { marks, reviewed } = gitMarks
+  for (const [path, letter] of Object.entries(marks.value)) {
+    if (!reviewed.value.has(path) && !confirmed.has(path))
+      shown[path] = letter
+  }
+  for (const path of touched) {
+    if (!shown[path] && !confirmed.has(path))
+      shown[path] = 'M'
+  }
+
+  return shown
+})
+
+const activity = useActivity()
+const gitMarks = useGitMarks(api.getStatus)
+const changes = useChanges({ onReady: refresh, onChange })
+
+// What changed on disk since the user last looked at the open file.
+const unseen = computed(() => !!doc.path && onDisk.value !== doc.seen)
 
 // The editor stays as it was: nothing typed is lost by signing in again.
 async function signedIn() {
   signedOut.value = false
   message.value = ''
   await loadTree()
+  changes.restart()
   if (dirty.value)
     notice.value = 'Signed in. Your changes are not saved yet.'
 }
@@ -156,7 +274,11 @@ async function onHashChange() {
 // Saves, handling a file that changed on disk. Returns true once saved.
 async function trySave() {
   try {
-    return await save()
+    const saved = await save()
+    if (saved && doc.path)
+      confirm(doc.path)
+
+    return saved
   }
   catch (error) {
     if (error.key !== 'conflict') {
@@ -203,8 +325,11 @@ async function openFile(path, closeNav) {
       return
   }
   try {
+    window.scrollTo(0, 0) // before, so that the changes can scroll to their first change
     await open(path)
-    window.scrollTo(0, 0)
+    activity.forget(path)
+    if (!unseen.value)
+      touched.delete(path) // looked at, and there is nothing to compare
   }
   catch (error) {
     report(error)
@@ -364,6 +489,14 @@ function onKeydown(event) {
   }
 }
 
+// A commit changes nothing the stream reports, so coming back to the page looks again.
+function onVisible() {
+  if (document.visibilityState === 'visible')
+    hiddenChanges.clear()
+  if (document.visibilityState === 'visible' && tree.value?.history)
+    gitMarks.request()
+}
+
 function onBeforeUnload(event) {
   if (dirty.value) {
     event.preventDefault()
@@ -374,15 +507,25 @@ function onBeforeUnload(event) {
 onMounted(async () => {
   window.addEventListener('keydown', onKeydown)
   window.addEventListener('beforeunload', onBeforeUnload)
+  document.addEventListener('visibilitychange', onVisible)
+  window.addEventListener('focus', onVisible)
 
   await useAddress()
   window.addEventListener('hashchange', onHashChange)
   await loadTree()
+  changes.start()
 })
 
 onBeforeUnmount(() => {
+  changes.stop()
+  titleAlert.stop()
+  activity.stop()
+  gitMarks.clear()
+  clearTimeout(treeTimer)
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('beforeunload', onBeforeUnload)
+  document.removeEventListener('visibilitychange', onVisible)
+  window.removeEventListener('focus', onVisible)
   window.removeEventListener('hashchange', onHashChange)
 })
 </script>
@@ -443,6 +586,9 @@ onBeforeUnmount(() => {
             v-else
             :nodes="tree.children"
             :active="doc.path"
+            :busy="activity.busy.value"
+            :marks="shownMarks"
+            :reveal="reveal"
             @open="openFile($event, toggleIsOverlayNavActive)"
           />
         </li>
@@ -577,6 +723,20 @@ onBeforeUnmount(() => {
         @built="loadTree"
       />
       <div v-show="!siteOpen">
+        <ChangesView
+          v-if="unseen && !historyOpen"
+          :path="doc.path"
+          :before="doc.seen"
+          :after="onDisk"
+          :held="!!doc.disk"
+          :declined="!!doc.disk && doc.disk.version === doc.declined"
+          :editing="doc.editing"
+          :since="doc.seenFrom"
+          @replaces="changesReplace = $event"
+          @seen="markSeen"
+          @load="acceptDisk"
+          @keep="keepMine"
+        />
         <p
           v-if="!doc.path"
           class="text-center text-medium-emphasis mt-16"
@@ -586,9 +746,13 @@ onBeforeUnmount(() => {
         <HistoryView
           v-else-if="historyOpen"
           :path="doc.path"
+          :disk-version="doc.version"
           @close="historyOpen = false"
         />
-        <VCard v-else-if="!doc.editing">
+        <VCard
+          v-else-if="!doc.editing"
+          v-show="!changesReplace"
+        >
           <DiagramView
             v-if="diagramKind"
             :key="doc.path"

@@ -406,6 +406,11 @@ func TestPicturesAreBounded(t *testing.T) {
 
 // historyFixture is a folder in a git repository with two versions of a.md.
 func historyFixture(t *testing.T) (*fixture, string) {
+	return historyFixtureWith(t, nil)
+}
+
+// historyFixtureWith lets a test add to the configuration.
+func historyFixtureWith(t *testing.T, more func(*Config, string)) (*fixture, string) {
 	t.Helper()
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git is not installed")
@@ -427,6 +432,9 @@ func historyFixture(t *testing.T) (*fixture, string) {
 		}
 		git("commit", "-q", "-a", "-m", "Second")
 		c.History = history.New(dir)
+		if more != nil {
+			more(c, dir)
+		}
 	})
 	f.signIn()
 	w := f.do("GET", "/api/history?path=a.md", "")
@@ -451,6 +459,13 @@ func TestHistory(t *testing.T) {
 	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"content":"hello\n"`) {
 		t.Fatalf("version: %d %s", w.Code, w.Body)
 	}
+
+	// HEAD is the last commit, which the page compares the file on disk with.
+	w = f.do("GET", "/api/history/version?path=a.md&rev=HEAD", "")
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"content":"changed\n"`) {
+		t.Fatalf("head: %d %s", w.Code, w.Body)
+	}
+	expect(t, "not committed", f.do("GET", "/api/history/version?path=i.svg&rev=HEAD", ""), http.StatusUnsupportedMediaType, "unsupported_type")
 }
 
 func TestHistoryRefusals(t *testing.T) {
@@ -458,7 +473,8 @@ func TestHistoryRefusals(t *testing.T) {
 	expect(t, "outside the folder", f.do("GET", "/api/history?path=../a.md", ""), http.StatusForbidden, "forbidden")
 	expect(t, "not a document", f.do("GET", "/api/history?path=s.txt", ""), http.StatusUnsupportedMediaType, "unsupported_type")
 	expect(t, "missing file", f.do("GET", "/api/history?path=none.md", ""), http.StatusNotFound, "not_found")
-	expect(t, "branch name", f.do("GET", "/api/history/version?path=a.md&rev=HEAD", ""), http.StatusBadRequest, "bad_request")
+	expect(t, "branch name", f.do("GET", "/api/history/version?path=a.md&rev=master", ""), http.StatusBadRequest, "bad_request")
+	expect(t, "expression", f.do("GET", "/api/history/version?path=a.md&rev=HEAD~1", ""), http.StatusBadRequest, "bad_request")
 	expect(t, "option as id", f.do("GET", "/api/history/version?path=a.md&rev=--help", ""), http.StatusBadRequest, "bad_request")
 	expect(t, "path of another place", f.do("GET", "/api/history/version?path=../a.md&rev="+first, ""), http.StatusForbidden, "forbidden")
 	expect(t, "write method", f.do("POST", "/api/history?path=a.md", ""), http.StatusNotFound, "not_found")

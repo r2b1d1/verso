@@ -7,6 +7,10 @@ place of the document:
 - the file as it was in the selected commit, with what that commit changed marked in **red** (removed) and
   **green** (added).
 
+The first entry, **Uncommitted changes**, is the file on disk against the last commit, marked the same way.
+It is there only when the file differs, follows the file while the history is open, and for a file git does not
+know yet it shows the whole text as added. Changes you have typed but not saved are not part of it.
+
 **View** shows the rendered document; **Plain** shows the source, line by line. Drag the line between the list
 and the text to widen the list.
 

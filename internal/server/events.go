@@ -26,6 +26,17 @@ func (e *events) logf(format string, args ...any) {
 	fmt.Fprintf(e.out, "%s %s\n", time.Now().Format("15:04:05"), fmt.Sprintf(format, args...))
 }
 
+// Logf returns a function that writes lines like the server's own to out, one
+// each, for parts of verso that report what they do. With a nil out it says nothing.
+func Logf(out io.Writer) func(format string, args ...any) {
+	if out == nil {
+		return func(string, ...any) {}
+	}
+	e := &events{out: out}
+
+	return e.logf
+}
+
 // recorder notes the status of a response, and the error code of a failed one,
 // without changing what is sent.
 type recorder struct {
@@ -65,7 +76,7 @@ func because(r *http.Request, why string) {
 }
 
 // quietPaths are asked for all the time and say nothing a person needs.
-var quietPaths = map[string]bool{"/api/tree": true, "/api/asset": true}
+var quietPaths = map[string]bool{"/api/tree": true, "/api/asset": true, "/api/changes": true, "/api/status": true, "/api/seen": true}
 
 // logging says what the app asks of the server: changes, and anything refused or failed.
 func (s *Server) logging(next http.Handler) http.Handler {

@@ -8,6 +8,7 @@ pages:
     pages:
       - docs/getting-started.md
       - docs/editing.md
+      - docs/live-changes.md
       - docs/diagrams.md
       - docs/frontmatter.md
       - docs/file-history.md

@@ -29,7 +29,9 @@ import (
 	"github.com/r2b1d1/verso/internal/hugo"
 	"github.com/r2b1d1/verso/internal/hugosite"
 	"github.com/r2b1d1/verso/internal/picker"
+	"github.com/r2b1d1/verso/internal/seen"
 	"github.com/r2b1d1/verso/internal/server"
+	"github.com/r2b1d1/verso/internal/watch"
 	"github.com/r2b1d1/verso/internal/workspace"
 	"github.com/r2b1d1/verso/web"
 	"golang.org/x/term"
@@ -538,7 +540,12 @@ func run(ctx context.Context, o options, stdout, stderr io.Writer) error {
 	if !o.quiet {
 		events = stdout
 	}
+	// Starts nothing until a browser listens, and stops when the last one leaves.
+	changes := watch.New(watch.Config{Dir: ws.Dir(), Document: workspace.Listed, SkipDir: workspace.SkipsDir, Log: server.Logf(events)})
+	defer changes.Close()
 	site, err := server.New(server.Config{
+		Changes:      changes,
+		Seen:         seen.New(o.dataDir, ws.Dir()),
 		Log:          events,
 		Workspace:    ws,
 		History:      repo,
@@ -592,6 +599,7 @@ func run(ctx context.Context, o options, stdout, stderr io.Writer) error {
 	case <-ctx.Done():
 		fmt.Fprintln(info, "Stopping: finishing any save in progress…")
 	}
+	changes.Close() // ends the streams, which would keep Shutdown waiting
 	// Let a save in progress finish.
 	shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()

@@ -1,11 +1,13 @@
 // Package history reads the git history of single files by running git. It
-// only reads: log and cat-file, with the options that make a repository's own
+// only reads: log, cat-file and status, with the options that make a repository's own
 // configuration unable to run programs.
 package history
 
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"io"
 	"os"
@@ -24,6 +26,11 @@ const (
 	timeout = 10 * time.Second
 	// maxLog bounds the listing; a commit takes a few hundred bytes.
 	maxLog = 1 << 20
+	// statusTimeout bounds a status, which can be slow in a big repository.
+	statusTimeout = 3 * time.Second
+	// maxStatus bounds the output of a status, and maxMarked the files it reports.
+	maxStatus = 1 << 20
+	maxMarked = 5000
 	// maxSubject bounds the characters of a subject or an author shown.
 	maxSubject = 200
 )
@@ -35,9 +42,10 @@ var (
 	ErrNotUTF8     = errors.New("file is not valid UTF-8")
 )
 
-// A commit id is the full hexadecimal name, never a branch or an expression,
+// A commit id is the full hexadecimal name, or exactly HEAD (the last commit,
+// to compare the file on disk with); never another branch or an expression,
 // so nothing the browser sends can be read as an option or a revision range.
-var revision = regexp.MustCompile(`^([0-9a-f]{40}|[0-9a-f]{64})$`)
+var revision = regexp.MustCompile(`^(HEAD|[0-9a-f]{40}|[0-9a-f]{64})$`)
 
 // Commit is one change of a file.
 type Commit struct {
@@ -102,22 +110,121 @@ func (r *Repo) Log(name string) ([]Commit, error) {
 // Show returns a file as it was in a commit, with LF line endings and no BOM.
 // The name must have been checked by the caller.
 func (r *Repo) Show(name, hash string, limit int64) (string, error) {
-	if !revision.MatchString(hash) {
-		return "", ErrBadRevision
-	}
-	if !r.Available() {
-		return "", ErrNotFound
-	}
-	// "./" makes the path relative to the folder, not to the repository.
-	out, err := r.run(limit, "cat-file", "blob", hash+":./"+name)
+	out, err := r.raw(name, hash, limit)
 	if err != nil {
 		return "", err
 	}
+	return normalize(out)
+}
+
+// raw returns the bytes of a file as they were in a commit.
+func (r *Repo) raw(name, hash string, limit int64) ([]byte, error) {
+	if !revision.MatchString(hash) {
+		return nil, ErrBadRevision
+	}
+	if !r.Available() {
+		return nil, ErrNotFound
+	}
+	// "./" makes the path relative to the folder, not to the repository.
+	return r.run(limit, "cat-file", "blob", hash+":./"+name)
+}
+
+func normalize(out []byte) (string, error) {
 	if !utf8.Valid(out) {
 		return "", ErrNotUTF8
 	}
 	out = bytes.TrimPrefix(out, []byte{0xEF, 0xBB, 0xBF})
 	return strings.ReplaceAll(string(out), "\r\n", "\n"), nil
+}
+
+// maxScanned is how many of the newest commits of a file FindVersion looks at.
+const maxScanned = 30
+
+// FindVersion looks for the version of a file (the SHA-256 of its bytes, as the
+// editor reports it) among the newest commits that changed it, and returns the
+// text and the commit. ErrNotFound when no scanned commit has it.
+func (r *Repo) FindVersion(name, version string, limit int64) (string, string, error) {
+	commits, err := r.Log(name)
+	if err != nil {
+		return "", "", err
+	}
+	for _, c := range commits[:min(len(commits), maxScanned)] {
+		out, err := r.raw(name, c.Hash, limit)
+		if err != nil {
+			continue // deleted in that commit, too large, ...
+		}
+		sum := sha256.Sum256(out)
+		if hex.EncodeToString(sum[:]) != version {
+			continue
+		}
+		text, err := normalize(out)
+		if err != nil {
+			return "", "", err
+		}
+		return text, c.Hash, nil
+	}
+	return "", "", ErrNotFound
+}
+
+// Status says which files below the folder differ from the last commit, by
+// path relative to the folder: "M" modified, "A" added (staged), "?" not
+// tracked, "U" in conflict. Files deleted from the work tree are left out, and
+// so are ignored files. It gives up with an error when git is slow or the
+// answer is too long: a partial answer would show stale marks.
+func (r *Repo) Status() (map[string]string, error) {
+	if r == nil {
+		return nil, ErrNotFound
+	}
+	prefix, err := r.run(1024, "rev-parse", "--show-prefix")
+	if err != nil {
+		return nil, err
+	}
+	// "--" and "." keep the answer to the folder; paths come relative to the repository root.
+	out, err := r.runWithin(statusTimeout, maxStatus, "status", "--porcelain=v1", "-z", "--no-renames",
+		"--untracked-files=all", "--", ".")
+	if err != nil {
+		return nil, err
+	}
+	return parseStatus(string(out), strings.TrimSpace(string(prefix)))
+}
+
+// parseStatus reads "XY path" records separated by NUL.
+func parseStatus(out, prefix string) (map[string]string, error) {
+	files := map[string]string{}
+	for _, record := range strings.Split(out, "\x00") {
+		if len(record) < 4 || record[2] != ' ' {
+			continue
+		}
+		mark := statusMark(record[:2])
+		path, ok := strings.CutPrefix(record[3:], prefix)
+		if mark == "" || !ok || !utf8.ValidString(path) {
+			continue
+		}
+		if len(files) >= maxMarked {
+			return nil, ErrTooLarge
+		}
+		files[path] = mark
+	}
+	return files, nil
+}
+
+// statusMark is the one letter shown for the two-letter state of a file.
+func statusMark(xy string) string {
+	switch {
+	case xy == "??":
+		return "?"
+	case xy == "!!":
+		return ""
+	case strings.ContainsRune(xy, 'U') || xy == "AA" || xy == "DD":
+		return "U"
+	case strings.ContainsRune(xy, 'D'):
+		return "" // deleted: nothing in the work tree to show
+	case strings.ContainsRune(xy, 'A'):
+		return "A"
+	case strings.ContainsAny(xy, "MTRC"):
+		return "M"
+	}
+	return ""
 }
 
 func clean(s string) string {
@@ -132,7 +239,11 @@ func clean(s string) string {
 // error. Options come first: repository settings cannot start a file system
 // monitor or a pager, and nothing writes to the repository.
 func (r *Repo) run(limit int64, args ...string) ([]byte, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	return r.runWithin(timeout, limit, args...)
+}
+
+func (r *Repo) runWithin(within time.Duration, limit int64, args ...string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), within)
 	defer cancel()
 
 	full := append([]string{

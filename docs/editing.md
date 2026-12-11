@@ -31,8 +31,8 @@ would be dropped.
 
 - **New file** in the **⋮** menu creates a file, with any folders in its name.
 - **Delete** removes the open file **permanently**, after asking.
-- **Refresh** reloads the list and the open file when it changed on disk; unsaved changes are only discarded
-  after asking.
+- **Refresh** reloads the list and the open file when it changed on disk. This also happens by itself, see
+  [changes made by other programs](live-changes.md); unsaved changes are never replaced without asking.
 - Documents up to 5 MB open, and images up to 20 MB are shown; larger files are refused with a message.
 - Saving replaces the file. Its permissions and, where allowed, owner are kept; hard links, access control
   lists and extended attributes are not.

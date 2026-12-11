@@ -3,6 +3,7 @@ module github.com/r2b1d1/verso
 go 1.26.0
 
 require (
+	github.com/fsnotify/fsnotify v1.9.0
 	github.com/ncruces/zenity v0.10.15
 	github.com/signintech/gopdf v0.38.7
 	github.com/yuin/goldmark v1.8.7

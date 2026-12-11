@@ -4,6 +4,35 @@ All changes that users notice are listed here. Versions follow [semantic version
 
 ## Unreleased
 
+- **Files changed by other programs show up by themselves.** When an editor or an agent writes to a file of the
+  folder, the open file updates at once, without **Refresh files**, and the list of files follows. A card shows
+  the file with what changed since you last looked, added text in green and removed text in red, in place of the
+  plain document. The page scrolls to the first change, and **Mark as seen** clears the card; **Hide changes**
+  brings the plain document back. Your own saves count as seen. Several changes in a row add up against the same
+  text.
+- **What happened while you were away is still shown.** verso remembers the version you last looked at, also for
+  files you only opened. A file that changed since, even through a commit, opens compared with that version, read
+  from the file's git history; otherwise it is compared with the last commit. verso stores no copy of your
+  documents: it keeps file names and version hashes in `~/.verso/seen`, readable only by you, and nothing in the
+  browser.
+- **Unsaved changes are never replaced.** When the open file changes on disk while you have unsaved changes, the
+  newer file is kept aside and the card offers **Load it, discard mine** or **Keep mine**. Saving still asks
+  what to do about the newer file. This replaces the question **Refresh files** used to ask.
+- **The file list shows where something happened.** A file or folder that was just modified shows a dot and a
+  pulsing icon for a few seconds, folded folders included (only the dot with reduced motion set). In a git
+  repository, a letter at the end of a row says it is modified (M), added (A), not tracked (?) or in conflict
+  (U); it stays until you mark the file as seen, also after a commit. Files that changed while the page is open
+  show M even without git, and the folders of changed files open by themselves. Letters update as files change
+  and when you return to the tab; nothing is shown when git is slow.
+- **File history starts with the changes not committed yet.** The first entry, **Uncommitted changes**, shows the
+  file on disk against the last commit in red and green, and follows the file while the history is open.
+- **The tab title blinks, naming the file, when a file changes while you are in another tab.** For example
+  "plan.md changed", or "3 files changed". It stays marked after half a minute and goes back to normal when you
+  return. A tab left in the background keeps listening for 30 minutes.
+- Nothing runs for this until a page is open: verso watches the folder only while a browser listens, uses the
+  system's file notifications, and falls back to checking every two seconds where those are not available. It
+  prints when a page starts and stops listening, how it watches, and which files changed, never their content.
+
 ## 1.1.0 - 2026-12-11
 
 - **A second verso takes the next free port.** When the default port, 63827, is taken, verso tries 63828, 63829

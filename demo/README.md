@@ -19,7 +19,7 @@ press **Ctrl+S** (Cmd+S on a Mac).
 - [ ] Open [a diagram file](diagrams/flow.mmd), edit it, then look at the page that links it
 - [ ] Create a new file with **New file**, and delete it again
 - [ ] Leave a change unsaved and open another file
-- [ ] Edit a file in another program while it is open here, then save
+- [ ] Edit a file in another program while it is open here: the changes show in green and red until you press **Mark as seen**
 - [ ] Type in the filter box above the file list
 - [ ] Export a page with **Export as PDF** in the **⋮** menu
 - [ ] Switch between the light and dark theme

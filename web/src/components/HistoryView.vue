@@ -4,24 +4,26 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { api } from '@/api'
 import IconButton from '@/components/IconButton.vue'
-import { diffBlocks, diffLines, splitLines } from '@/editor/diff'
+import { markedLines, renderDelta } from '@/editor/delta'
+import { diffLines, splitLines } from '@/editor/diff'
 import { diagramFileKind } from '@/editor/files'
-import { splitDocument } from '@/editor/markdown'
-import { renderMarkdown } from '@/editor/render'
 import { errorText } from '@/messages'
 
 const props = defineProps({
   path: { type: String, required: true },
+  diskVersion: { type: String, default: '' }, // of the file on disk; a new one refreshes the uncommitted changes
 })
 
 defineEmits(['close'])
 
 // The listing stops here; the oldest commit shown may have older ones.
 const listed = 200
-// Beyond this many lines the changes are not marked in the source.
-const markedLines = 20000
+
+// The first entry is not a commit: the file on disk against the last commit.
+const uncommitted = 'uncommitted'
 
 const commits = ref([])
+const pending = ref(null) // { before, after } while the file on disk differs from HEAD; before is null when never committed
 const loading = ref(false)
 const reading = ref(false)
 const problem = ref('')
@@ -35,6 +37,16 @@ const listWidth = ref(340)
 // Diagram files have no rendered view of their text.
 const diagram = computed(() => !!diagramFileKind(props.path))
 const shown = computed(() => diagram.value ? 'plain' : mode.value)
+
+// What is listed: the uncommitted changes, if any, then the commits.
+const entries = computed(() => [
+  ...pending.value ? [{ hash: uncommitted, title: 'Uncommitted changes', subtitle: 'The file on disk now' }] : [],
+  ...commits.value.map(commit => ({
+    hash: commit.hash,
+    title: commit.subject || '(no message)',
+    subtitle: `${when(commit.date)} · ${commit.author} · ${commit.hash.slice(0, 7)}`,
+  })),
+])
 
 let turn = 0
 let versions = new Map()
@@ -57,19 +69,40 @@ async function version(hash) {
   return versions.get(hash)
 }
 
+// The file on disk against the last commit; null when they are the same or there is no git.
+async function readPending(path) {
+  try {
+    const [file, head] = await Promise.all([
+      api.getFile(path),
+      api.getVersion(path, 'HEAD').then(found => found.content, (error) => {
+        if (error?.key === 'not_found')
+          return null
+        throw error
+      }),
+    ])
+
+    return file.content === head ? null : { before: head, after: file.content }
+  }
+  catch {
+    return null
+  }
+}
+
 async function load(path) {
   const mine = ++turn
   versions = new Map()
   commits.value = []
   selected.value = null
   current.value = null
+  pending.value = null
   problem.value = ''
   loading.value = true
   try {
-    const found = await api.getHistory(path)
+    const [found, changed] = await Promise.all([api.getHistory(path), readPending(path)])
     if (mine !== turn)
       return
     commits.value = found.commits
+    pending.value = changed
   }
   catch (error) {
     if (mine === turn)
@@ -79,15 +112,22 @@ async function load(path) {
     if (mine === turn)
       loading.value = false
   }
-  if (mine === turn && commits.value.length)
-    await choose(commits.value[0].hash)
+  if (mine === turn && entries.value.length)
+    await choose(entries.value[0].hash)
 }
 
-async function choose(hash) {
-  if (!hash || hash === selected.value)
+async function choose(hash, { again = false } = {}) {
+  if (!hash || (hash === selected.value && !again))
     return
 
   const mine = ++turn
+  if (hash === uncommitted) {
+    selected.value = hash
+    problem.value = ''
+    current.value = pending.value ? { ...pending.value, known: true, uncommitted: true } : null
+
+    return
+  }
   const index = commits.value.findIndex(commit => commit.hash === hash)
   const older = commits.value[index + 1]
   selected.value = hash
@@ -114,13 +154,24 @@ async function choose(hash) {
 
 watch(() => props.path, load, { immediate: true })
 
-const bodyOf = text => splitDocument(text ?? '').body
+// The file changed on disk, or was saved: what is not committed yet may have changed.
+watch(() => props.diskVersion, async () => {
+  const mine = turn
+  const changed = await readPending(props.path)
+  if (mine !== turn)
+    return
+  pending.value = changed
+  if (selected.value === uncommitted)
+    await choose(changed ? uncommitted : commits.value[0]?.hash, { again: true })
+})
 
 // What the commit did to the file, in words.
 const summary = computed(() => {
   const now = current.value
   if (!now)
     return ''
+  if (now.uncommitted)
+    return now.before === null ? 'This file is not committed yet.' : 'Changes not committed yet.'
   if (now.after === null)
     return 'This commit deleted the file.'
   if (!now.known)
@@ -146,33 +197,12 @@ const lineOps = computed(() => {
   return diffLines(base.value, after)
 })
 
-function renderDelta() {
-  if (!body.value || shown.value !== 'view' || !current.value)
-    return
-
-  const ops = diffBlocks(bodyOf(base.value), bodyOf(current.value.after))
-  const label = { add: 'Added', del: 'Removed' }
-  const holders = ops.map((op) => {
-    const holder = document.createElement('div')
-    holder.className = `diff-block diff-${op.type}`
-    if (label[op.type])
-      holder.title = label[op.type]
-    holder.append(renderMarkdown(op.value, props.path))
-    // Diagrams are not drawn here; their source is shown as code.
-    for (const drawing of holder.querySelectorAll('.diagram')) {
-      const code = drawing.querySelector('pre')
-      if (code)
-        drawing.replaceWith(code)
-      else
-        drawing.remove()
-    }
-
-    return holder
-  })
-  body.value.replaceChildren(...holders)
+function renderChanges() {
+  if (body.value && shown.value === 'view' && current.value)
+    renderDelta(body.value, base.value, current.value.after, props.path)
 }
 
-watch([current, shown], () => nextTick(renderDelta), { flush: 'post' })
+watch([current, shown], () => nextTick(renderChanges), { flush: 'post' })
 
 // Links in an old version must not take the page anywhere.
 function onClick(event) {
@@ -271,13 +301,13 @@ onBeforeUnmount(() => {
       :text="problem"
     />
     <p
-      v-else-if="!loading && !commits.length"
+      v-else-if="!loading && !entries.length"
       class="pa-4 text-medium-emphasis"
     >
       This file has no commits yet. Commit it with git to see its history here.
     </p>
     <div
-      v-if="commits.length"
+      v-if="entries.length"
       ref="columns"
       class="history-columns d-flex"
     >
@@ -291,11 +321,11 @@ onBeforeUnmount(() => {
         @update:selected="choose($event[0])"
       >
         <VListItem
-          v-for="commit in commits"
-          :key="commit.hash"
-          :value="commit.hash"
-          :title="commit.subject || '(no message)'"
-          :subtitle="`${when(commit.date)} · ${commit.author} · ${commit.hash.slice(0, 7)}`"
+          v-for="entry in entries"
+          :key="entry.hash"
+          :value="entry.hash"
+          :title="entry.title"
+          :subtitle="entry.subtitle"
         />
       </VList>
       <div

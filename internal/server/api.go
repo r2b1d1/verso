@@ -14,6 +14,8 @@ import (
 
 	"github.com/r2b1d1/verso/internal/history"
 	"github.com/r2b1d1/verso/internal/hugo"
+	"github.com/r2b1d1/verso/internal/seen"
+	"github.com/r2b1d1/verso/internal/watch"
 	"github.com/r2b1d1/verso/internal/workspace"
 )
 
@@ -28,7 +30,9 @@ type Config struct {
 	Origin       string        // the address browsers use, as ParseOrigin returns it
 	Port         string        // the port listened on, which keeps cookie names apart
 	RemoteImages bool
-	DataDir      string // verso's own folder, where Hugo and themes are kept; "" turns the static site option off
+	Seen         *seen.Store    // nil remembers nothing
+	Changes      *watch.Watcher // nil turns off the stream of changes made outside verso
+	DataDir      string         // verso's own folder, where Hugo and themes are kept; "" turns the static site option off
 	// Drawn makes a drawing server: what "verso --build" opens in a headless
 	// browser to draw the site's diagrams. It can only read the diagrams of
 	// the saved site map and what they include, and save their pictures; it
@@ -66,6 +70,9 @@ type Server struct {
 	drawn        func(DrawReport)
 	reported     sync.Once
 	events       *events // nil when nothing is to be said
+	changes      *watch.Watcher
+	status       statusCache
+	seen         *seen.Store
 }
 
 // New returns a server with a fresh launch code and session.
@@ -85,6 +92,8 @@ func New(c Config) (*Server, error) {
 	}
 	return &Server{
 		events:       ev,
+		changes:      c.Changes,
+		seen:         c.Seen,
 		installer:    installer,
 		building:     make(chan struct{}, 1),
 		ws:           c.Workspace,
@@ -133,7 +142,14 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/file", s.authed(s.createFile))
 	mux.HandleFunc("DELETE /api/file", s.authed(s.deleteFile))
 	mux.HandleFunc("GET /api/asset", s.authed(s.asset))
+	if s.changes != nil {
+		mux.HandleFunc("GET /api/changes", s.authed(s.streamChanges))
+	}
 	mux.HandleFunc("GET /api/include", s.authed(s.include))
+	mux.HandleFunc("GET /api/status", s.authed(s.gitStatus))
+	mux.HandleFunc("GET /api/seen", s.authed(s.getSeen))
+	mux.HandleFunc("GET /api/seen/base", s.authed(s.seenBase))
+	mux.HandleFunc("PUT /api/seen", s.authed(s.putSeen))
 	mux.HandleFunc("GET /api/history", s.authed(s.history))
 	mux.HandleFunc("GET /api/history/version", s.authed(s.historyVersion))
 	mux.HandleFunc("POST /api/pdf", s.authed(s.exportPDF))
