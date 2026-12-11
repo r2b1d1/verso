@@ -235,7 +235,7 @@ for (const [label, body] of themeTexts) {
 const lines = [
   '# Third-party notices',
   '',
-  'verso is released under the [MIT License](LICENSE). Its binaries and web app also contain the software below,',
+  'verso is released under the [MIT License](https://github.com/r2b1d1/verso/blob/main/LICENSE). Its binaries and web app also contain the software below,',
   'each under its own license. The text of every license follows the tables, as the licenses require.',
   '',
   'Graphviz and ELK (elkjs) are used under the Eclipse Public License 2.0; their source code is at the links below',
