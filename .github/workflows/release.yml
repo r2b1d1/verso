@@ -93,6 +93,23 @@ jobs:
             dist/*.tar.gz
             dist/*.zip
             dist/SHA256SUMS
+      # The notes of a release are its section of CHANGELOG.md, not the list of dependency
+      # updates that GitHub would generate. A pre-release without a section of its own uses
+      # the one of its version number.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Write the release notes
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          section() { awk -v h="## $1 " 'index($0, h) == 1 { found = 1; next } /^## / { found = 0 } found' CHANGELOG.md; }
+          section "$version" > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then section "${version%%-*}" > notes.md; fi
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "CHANGELOG.md has no section for $version: move the entries under Unreleased to it first"
+            exit 1
+          fi
+          printf '\n**Commits**: %s/%s/commits/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" >> notes.md
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -100,4 +117,4 @@ jobs:
           prerelease=()
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then prerelease=(--prerelease); fi
           gh release create "$GITHUB_REF_NAME" dist/*.tar.gz dist/*.zip dist/SHA256SUMS \
-            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes "${prerelease[@]}"
+            --repo "$GITHUB_REPOSITORY" --verify-tag --notes-file notes.md "${prerelease[@]}"

@@ -87,7 +87,8 @@ to check before you push:
 
 Maintainers publish a release by pushing a version tag, such as `v1.2.3` (or `v1.2.3-rc.1` for a pre-release):
 
-First move the entries under "Unreleased" in [CHANGELOG.md](CHANGELOG.md) to the new version.
+First move the entries under "Unreleased" in [CHANGELOG.md](CHANGELOG.md) to the new version. The release notes on GitHub are
+that section of the changelog, so the workflow stops when the version has none.
 
 ```bash
 make tag VERSION=v1.2.3 SIGN=1
