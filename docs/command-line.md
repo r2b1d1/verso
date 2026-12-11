@@ -4,7 +4,9 @@
 verso [flags] [directory]
 ```
 
-Without a directory, verso serves the current one on port 63827. Open the address it prints, or add `--open`.
+Without a directory, verso serves the current one on port 63827, or on the next free port when that one is taken (a
+second verso gets 63828, a third 63829, up to 100 ports). It says which one it uses. Open the address it prints, or
+add `--open`.
 
 ## Serving
 
@@ -12,7 +14,7 @@ Without a directory, verso serves the current one on port 63827. Open the addres
 |---|---|
 | `--open` | open the browser (off by default, except for a Windows double click) |
 | `--pick` | choose the folder in a dialog |
-| `--port N` | listen on port N instead of 63827 (`0` picks any free port) |
+| `--port N` | listen on port N, and on no other: it fails if N is taken (`0` picks any free port). Without it, 63827 or the next free port |
 | `--http` | serve plain HTTP instead of HTTPS |
 | `--public-url URL` | the address a reverse proxy serves verso at |
 | `--remote-images` | load images from the internet (blocked by default) |

@@ -16,6 +16,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"runtime/debug"
 	"slices"
 	"strconv"
@@ -53,6 +54,9 @@ func buildVersion() string {
 // mdtap, on a phone keypad; it stays so that bookmarks and restarts keep working.
 const defaultPort = 63827
 
+// maxPortTries is how many ports in a row verso tries, from the default one, when that one is taken.
+const maxPortTries = 100
+
 // dataFolder, in the user's home directory, holds what verso keeps between runs.
 // Being hidden, it is never listed or served.
 const dataFolder = ".verso"
@@ -62,6 +66,7 @@ type options struct {
 	dirGiven     bool
 	pick         bool
 	port         uint
+	portGiven    bool // --port was passed, so that port is used as given
 	open         bool
 	openGiven    bool
 	plainHTTP    bool
@@ -160,6 +165,7 @@ func parse(args []string, output io.Writer) (options, error) {
 	var given []string
 	fs.Visit(func(f *flag.Flag) {
 		o.openGiven = o.openGiven || f.Name == "open"
+		o.portGiven = o.portGiven || f.Name == "port"
 		given = append(given, f.Name)
 	})
 
@@ -437,6 +443,48 @@ func (o options) info(w io.Writer) io.Writer {
 	return w
 }
 
+// listen opens the port on 127.0.0.1. A port that was asked for (--port), 0 (any free one) and a
+// public address behind a reverse proxy are used as given, or reported when they are taken: a
+// script, a bookmark or a proxy depends on that port. The default port gives way instead, so that
+// a second verso starts on the next free port.
+func listen(o options, info io.Writer) (net.Listener, error) {
+	address := func(port uint) string { return net.JoinHostPort("127.0.0.1", strconv.Itoa(int(port))) }
+	if o.portGiven || o.port == 0 || o.publicURL != "" {
+		listener, err := net.Listen("tcp4", address(o.port))
+		if err != nil {
+			return nil, fmt.Errorf("cannot use port %d (is verso already running? choose another with --port): %w", o.port, err)
+		}
+		return listener, nil
+	}
+	last := min(o.port+maxPortTries-1, 65535)
+	for port := o.port; port <= last; port++ {
+		listener, err := net.Listen("tcp4", address(port))
+		if err == nil {
+			if port != o.port {
+				fmt.Fprintf(info, "Port %d is in use; using %d\n", o.port, port)
+			}
+			return listener, nil
+		}
+		if !portTaken(err) {
+			return nil, fmt.Errorf("cannot use port %d: %w", port, err)
+		}
+	}
+	return nil, fmt.Errorf("ports %d to %d are all in use (is verso already running? choose one with --port)", o.port, last)
+}
+
+// portTaken reports whether err says that another program holds the port.
+func portTaken(err error) bool {
+	var errno syscall.Errno
+	if !errors.As(err, &errno) {
+		return false
+	}
+	if errno == syscall.EADDRINUSE {
+		return true
+	}
+	// Windows says WSAEADDRINUSE, or WSAEACCES for a port that it keeps in reserve.
+	return runtime.GOOS == "windows" && (errno == 10048 || errno == 10013)
+}
+
 // run serves until ctx is cancelled.
 func run(ctx context.Context, o options, stdout, stderr io.Writer) error {
 	info := o.info(stdout)
@@ -447,9 +495,9 @@ func run(ctx context.Context, o options, stdout, stderr io.Writer) error {
 	defer ws.Close()
 	fmt.Fprintf(info, "verso %s\nFolder: %s\n", buildVersion(), ws.Dir())
 
-	listener, err := net.Listen("tcp4", net.JoinHostPort("127.0.0.1", strconv.Itoa(int(o.port))))
+	listener, err := listen(o, info)
 	if err != nil {
-		return fmt.Errorf("cannot use port %d (is verso already running? choose another with --port): %w", o.port, err)
+		return err
 	}
 	defer listener.Close()
 

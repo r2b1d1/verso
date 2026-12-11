@@ -102,7 +102,8 @@ For your own notes:
 make run DIR="$HOME/notes" ARGS=--open
 ```
 
-verso listens on port 63827. If that is taken, for example by another verso, let it pick a free one:
+verso listens on port 63827, or on the next free one when another verso or program holds it. To choose the port
+yourself, or to let it pick any free one:
 
 ```bash
 make demo ARGS="--open --port 0"
@@ -144,14 +145,16 @@ Add `V=0` for a quiet build.
 verso [flags] [directory]
 ```
 
-Without a directory, verso serves the current one on port 63827. Open the address it prints, or add `--open`.
+Without a directory, verso serves the current one on port 63827, or on the next free port when that one is taken (a
+second verso gets 63828, a third 63829, up to 100 ports). It says which one it uses. Open the address it prints, or
+add `--open`.
 Press Ctrl+C to stop.
 
 | Flag | Meaning |
 |---|---|
 | `--open` | open the browser (off by default, except for a Windows double click) |
 | `--pick` | choose the folder in a dialog |
-| `--port N` | listen on port N instead of 63827 (`0` picks any free port) |
+| `--port N` | listen on port N, and on no other: it fails if N is taken (`0` picks any free port). Without it, 63827 or the next free port |
 | `--http` | serve plain HTTP instead of HTTPS |
 | `--public-url URL` | the address a reverse proxy serves verso at |
 | `--remote-images` | load images from the internet (blocked by default) |

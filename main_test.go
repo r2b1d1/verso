@@ -6,14 +6,17 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -27,8 +30,8 @@ func TestParse(t *testing.T) {
 	}{
 		{nil, options{dir: ".", port: 63827}},
 		{[]string{"docs"}, options{dir: "docs", dirGiven: true, port: 63827}},
-		{[]string{"--port", "8080", "docs"}, options{dir: "docs", dirGiven: true, port: 8080}},
-		{[]string{"docs", "--port=0"}, options{dir: "docs", dirGiven: true}},
+		{[]string{"--port", "8080", "docs"}, options{dir: "docs", dirGiven: true, port: 8080, portGiven: true}},
+		{[]string{"docs", "--port=0"}, options{dir: "docs", dirGiven: true, portGiven: true}},
 		{[]string{"docs", "--open", "--remote-images"}, options{dir: "docs", dirGiven: true, port: 63827, open: true, openGiven: true, remoteImages: true}},
 		{[]string{"--open=false"}, options{dir: ".", port: 63827, openGiven: true}},
 		{[]string{"--", "-odd"}, options{dir: "-odd", dirGiven: true, port: 63827}},
@@ -93,11 +96,103 @@ func TestRunExplainsABusyPort(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer busy.Close()
-	o := options{dir: t.TempDir(), port: uint(busy.Addr().(*net.TCPAddr).Port)}
+	o := options{dir: t.TempDir(), port: uint(busy.Addr().(*net.TCPAddr).Port), portGiven: true}
 
 	err = run(context.Background(), o, io.Discard, io.Discard)
 	if err == nil || !strings.Contains(err.Error(), "--port") {
 		t.Errorf("err = %v", err)
+	}
+}
+
+// freePort returns a port that nothing listens on right now.
+func freePort(t *testing.T) uint {
+	t.Helper()
+	l, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	return uint(l.Addr().(*net.TCPAddr).Port)
+}
+
+func TestDefaultPortGivesWayToTheNextFreeOne(t *testing.T) {
+	start := freePort(t)
+	busy, err := net.Listen("tcp4", net.JoinHostPort("127.0.0.1", strconv.Itoa(int(start))))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer busy.Close()
+
+	var info bytes.Buffer
+	listener, err := listen(options{port: start}, &info)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	got := uint(listener.Addr().(*net.TCPAddr).Port)
+	if got <= start || got >= start+maxPortTries {
+		t.Errorf("port %d, want one just above %d", got, start)
+	}
+	if want := fmt.Sprintf("Port %d is in use; using %d\n", start, got); info.String() != want {
+		t.Errorf("said %q, want %q", info.String(), want)
+	}
+
+	// With the start free, nothing is said.
+	busy.Close()
+	listener2, err := listen(options{port: start}, &info)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener2.Close()
+	if info.String() != fmt.Sprintf("Port %d is in use; using %d\n", start, got) {
+		t.Errorf("said more: %q", info.String())
+	}
+}
+
+func TestChosenPortIsNotMoved(t *testing.T) {
+	start := freePort(t)
+	busy, err := net.Listen("tcp4", net.JoinHostPort("127.0.0.1", strconv.Itoa(int(start))))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer busy.Close()
+	for name, o := range map[string]options{
+		"--port":       {port: start, portGiven: true},
+		"--public-url": {port: start, publicURL: "https://notes.example.com"},
+	} {
+		if l, err := listen(o, io.Discard); err == nil {
+			l.Close()
+			t.Errorf("%s: used a port that is taken", name)
+		} else if !strings.Contains(err.Error(), "--port") {
+			t.Errorf("%s: err = %v", name, err)
+		}
+	}
+	// Port 0 is any free port.
+	l, err := listen(options{}, io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	l.Close()
+}
+
+func TestPortsRunOut(t *testing.T) {
+	last, err := net.Listen("tcp4", "127.0.0.1:65535")
+	if err != nil {
+		t.Skip("port 65535 is not free here")
+	}
+	defer last.Close()
+	_, err = listen(options{port: 65535}, io.Discard)
+	if err == nil || !strings.Contains(err.Error(), "ports 65535 to 65535 are all in use") {
+		t.Errorf("err = %v", err)
+	}
+}
+
+func TestPortTaken(t *testing.T) {
+	if !portTaken(&net.OpError{Err: &os.SyscallError{Syscall: "bind", Err: syscall.EADDRINUSE}}) {
+		t.Error("EADDRINUSE is not taken")
+	}
+	if portTaken(errors.New("other")) || portTaken(&os.SyscallError{Syscall: "bind", Err: syscall.EINVAL}) {
+		t.Error("another error counts as taken")
 	}
 }
 

@@ -4,6 +4,12 @@ All changes that users notice are listed here. Versions follow [semantic version
 
 ## Unreleased
 
+## 1.1.0 - 2026-12-11
+
+- **A second verso takes the next free port.** When the default port, 63827, is taken, verso tries 63828, 63829
+  and so on, up to 100 ports, and says which one it uses. A port you ask for with `--port N`, or any port with
+  `--public-url`, is used as given: verso refuses to start when it is taken, as before.
+
 ## 1.0.1 - 2026-12-11
 
 - Built with Go 1.27.5. The 1.0.0 files were built with Go 1.27.4, whose standard library has four known
