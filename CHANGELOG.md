@@ -2,7 +2,7 @@
 
 All changes that users notice are listed here. Versions follow [semantic versioning](https://semver.org).
 
-## Unreleased
+## 1.3.2 - 2026-12-12
 
 - Fixes in following changes on disk (fsnotify 1.10.1): a folder whose name starts like another one's is no
   longer affected when that one is removed or renamed, and a crash on Windows is gone.
