@@ -104,7 +104,7 @@ function onClick(event) {
       <span class="text-title-small">{{ since === 'commit' ? 'Changed since the last commit' : 'Changed on disk since you last looked' }}</span>
       <span
         v-if="counts"
-        class="text-body-2"
+        class="text-body-medium"
       >
         <span class="text-success font-weight-medium">+{{ counts.added }}</span>
         <span class="text-error font-weight-medium ms-1">&minus;{{ counts.removed }}</span>
@@ -147,7 +147,7 @@ function onClick(event) {
     </div>
     <div
       v-if="held"
-      class="px-3 pb-3 text-body-2"
+      class="px-3 pb-3 text-body-medium"
     >
       {{ declined
         ? 'Your unsaved changes are kept. Saving will ask what to do about the newer file.'
@@ -155,7 +155,7 @@ function onClick(event) {
     </div>
     <div
       v-if="expanded && !counts"
-      class="px-3 pb-3 text-body-2"
+      class="px-3 pb-3 text-body-medium"
     >
       The file is too long to show what changed.
     </div>

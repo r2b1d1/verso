@@ -141,13 +141,13 @@ const icon = (item, isOpen) => {
     </VTreeview>
     <p
       v-if="matches && !matches.length"
-      class="text-body-2 text-medium-emphasis px-2"
+      class="text-body-medium text-medium-emphasis px-2"
     >
       No file matches.
     </p>
     <p
       v-else-if="matches && matches.length > maxMatches"
-      class="text-body-2 text-medium-emphasis px-2 mt-2"
+      class="text-body-medium text-medium-emphasis px-2 mt-2"
     >
       Showing {{ maxMatches }} of {{ matches.length }} matches.
     </p>

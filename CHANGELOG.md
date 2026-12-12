@@ -6,6 +6,8 @@ All changes that users notice are listed here. Versions follow [semantic version
 
 - Fixes in following changes on disk (fsnotify 1.10.1): a folder whose name starts like another one's is no
   longer affected when that one is removed or renamed, and a crash on Windows is gone.
+- The line counts of changes made on disk and the messages of the file filter are in the same font as the rest, not
+  in a serif one.
 
 ## 1.3.1 - 2026-12-11
 
