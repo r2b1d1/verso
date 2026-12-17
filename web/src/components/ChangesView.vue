@@ -232,14 +232,6 @@ function onClick(event) {
   user-select: none;
 }
 
-.visually-hidden {
-  position: absolute;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  block-size: 1px;
-  inline-size: 1px;
-}
-
 .diff-line.diff-add,
 .changes-body :deep(.diff-add) {
   background: rgba(46, 160, 67, 0.18);

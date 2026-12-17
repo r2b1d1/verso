@@ -195,7 +195,20 @@
     // Only the task items: a list nested inside one keeps its markers.
     > li {
       display: flex;
+      min-block-size: 24px; // keeps the small boxes far enough apart to aim at
       column-gap: 0.6rem;
+
+      // The editor's box sits in a label: clicking anywhere on its 24px toggles it.
+      > label {
+        display: flex;
+        flex: none;
+        align-items: center;
+        align-self: flex-start;
+        justify-content: center;
+        block-size: 24px;
+        inline-size: 24px;
+        margin-inline: -5px;
+      }
 
       > div {
         flex: 1;
@@ -370,5 +383,34 @@ span.diagram {
 
   .diagram {
     margin-block-end: 0;
+  }
+}
+
+// Read by screen readers, not shown.
+.visually-hidden {
+  position: absolute;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  block-size: 1px;
+  inline-size: 1px;
+  white-space: nowrap;
+}
+
+// Added and removed blocks of a rendered document carry a sign, not only a colour.
+.markdown-body .diff-block {
+  position: relative;
+
+  &.diff-add::before,
+  &.diff-del::before {
+    position: absolute;
+    content: "+" / "";
+    font-family: ui-monospace, Consolas, monospace;
+    inset-block-start: 2px;
+    inset-inline-start: 4px;
+    line-height: 1.3;
+  }
+
+  &.diff-del::before {
+    content: "\2212" / "";
   }
 }

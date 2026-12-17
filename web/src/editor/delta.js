@@ -38,6 +38,14 @@ export function renderDelta(element, before, after, path) {
     if (label[op.type])
       holder.title = label[op.type]
     holder.append(renderMarkdown(op.value, path))
+    if (label[op.type]) {
+      // Said aloud before the block; the styles add a + or - beside it, so colour is not the only sign.
+      const note = document.createElement('span')
+
+      note.className = 'visually-hidden'
+      note.textContent = `${label[op.type]}: `
+      holder.prepend(note)
+    }
     // Diagrams are not drawn here; their source is shown as code.
     for (const drawing of holder.querySelectorAll('.diagram')) {
       const code = drawing.querySelector('pre')

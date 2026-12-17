@@ -13,6 +13,17 @@
 
   .markdown-body {
     @include meta.load-css("highlight.js/styles/github");
+
+    // The theme's red is just short of 4.5:1 on the code background.
+    .hljs-doctag,
+    .hljs-keyword,
+    .hljs-meta .hljs-keyword,
+    .hljs-template-tag,
+    .hljs-template-variable,
+    .hljs-type,
+    .hljs-variable.language_ {
+      color: #cf222e;
+    }
   }
 }
 
@@ -57,5 +68,6 @@
 
   a {
     color: var(--md-link);
+    text-decoration: underline; // not told from the text by colour alone
   }
 }

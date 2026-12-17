@@ -29,6 +29,7 @@ defineProps({
     />
     <VTooltip
       activator="parent"
+      :aria-label="disabled && disabledReason ? disabledReason : label"
       location="bottom"
       open-delay="400"
     >

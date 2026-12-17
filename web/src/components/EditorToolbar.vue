@@ -104,7 +104,7 @@ function applyUrl({ url, text }) {
       color="default"
       size="small"
       append-icon="bx-chevron-down"
-      aria-label="Text style"
+      :aria-label="heading ? `Heading ${heading}, text style` : 'Text style'"
     >
       {{ heading ? `Heading ${heading}` : 'Text' }}
       <VMenu activator="parent">

@@ -316,6 +316,7 @@ onBeforeUnmount(() => {
         :style="{ inlineSize: `${listWidth}px` }"
         density="compact"
         aria-label="Commits"
+        role="listbox"
         :selected="selected ? [selected] : []"
         select-strategy="single-independent"
         @update:selected="choose($event[0])"
@@ -428,14 +429,6 @@ onBeforeUnmount(() => {
   display: inline-block;
   inline-size: 1.5ch;
   user-select: none;
-}
-
-.visually-hidden {
-  position: absolute;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  block-size: 1px;
-  inline-size: 1px;
 }
 
 // The colours of a diff on GitHub: red for what was removed, green for what was added.

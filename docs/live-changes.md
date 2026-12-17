@@ -59,7 +59,7 @@ In a git repository, [file history](file-history.md) also starts with the change
 ## When you are in another tab
 
 The tab title blinks between the normal title and a message such as `● plan.md changed - …` (or `● 3 files
-changed - …`) when a file changes while the page is hidden. After half a minute it stays marked, and it goes back
+changed - …`) when a file changes while the page is hidden. After five seconds it stays marked, and it goes back
 to normal when you return. A tab in the background keeps listening for 30 minutes.
 
 ## Where earlier versions come from

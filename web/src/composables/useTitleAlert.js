@@ -5,7 +5,7 @@
 // otherwise.
 export function useTitleAlert({
   every = 1000,
-  blinkFor = 30_000,
+  blinkFor = 5_000,
   label = '●',
   hidden = () => document.visibilityState === 'hidden',
   setTitle = (title) => { document.title = title },

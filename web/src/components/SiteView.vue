@@ -320,9 +320,9 @@ const size = bytes => bytes < 1e6 ? `${Math.ceil(bytes / 1000)} kB` : `${(bytes 
       >
         The saved site map cannot be used: {{ problem }}. Saving replaces it with the list here.
       </VAlert>
-      <h3 class="mb-1">
+      <h2 class="site-pages-title mb-1">
         Pages
-      </h3>
+      </h2>
       <p class="mb-2 text-medium-emphasis">
         The first page is the home page. Drag a row by its handle, or use its buttons, to move it
         before or after another row, or into a section. A file may be in several sections.
@@ -559,6 +559,10 @@ const size = bytes => bytes < 1e6 ? `${Math.ceil(bytes / 1000)} kB` : `${(bytes 
 </template>
 
 <style lang="scss" scoped>
+.site-pages-title {
+  font-size: 1.17em;
+}
+
 .site-row {
   border-block: 2px solid transparent;
   border-radius: 4px;

@@ -34,6 +34,7 @@ function apply() {
   <VDialog
     :model-value="!!kind"
     max-width="480"
+    :aria-label="kind === 'image' ? 'Insert image' : 'Link'"
     @update:model-value="$emit('close')"
   >
     <VCard :title="kind === 'image' ? 'Insert image' : 'Link'">

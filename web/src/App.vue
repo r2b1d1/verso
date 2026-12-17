@@ -534,6 +534,9 @@ onBeforeUnmount(() => {
   <VApp>
     <!-- Before anything is loaded there is nothing to keep on screen. -->
     <VMain v-if="signedOut && !tree">
+      <h1 class="visually-hidden">
+        verso
+      </h1>
       <VCard
         class="mx-auto mt-16"
         max-width="520"
@@ -714,6 +717,10 @@ onBeforeUnmount(() => {
         </div>
       </template>
 
+      <h1 class="visually-hidden">
+        {{ siteOpen ? 'Static site' : doc.path || 'verso' }}
+      </h1>
+
       <SiteView
         v-if="siteUsed"
         v-show="siteOpen"
@@ -821,6 +828,7 @@ onBeforeUnmount(() => {
     <VDialog
       :model-value="signedOut && !!tree"
       max-width="520"
+      aria-label="Sign in again"
       persistent
     >
       <VCard title="Sign in again">

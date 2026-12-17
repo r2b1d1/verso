@@ -11,6 +11,7 @@ defineEmits(['answer'])
   <VDialog
     :model-value="!!question"
     max-width="520"
+    :aria-label="question?.title"
     @update:model-value="$emit('answer', 'cancel')"
   >
     <VCard

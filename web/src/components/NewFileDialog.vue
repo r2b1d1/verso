@@ -30,6 +30,7 @@ function submit() {
   <VDialog
     :model-value="open"
     max-width="520"
+    aria-label="New file"
     @update:model-value="$emit('close')"
   >
     <VCard title="New file">

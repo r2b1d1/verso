@@ -42,10 +42,18 @@ export function renderMarkdown(body, docPath) {
 
   for (const input of root.querySelectorAll('input')) {
     // Task list boxes are the only inputs that belong in a document.
-    if (input.type === 'checkbox')
+    if (input.type === 'checkbox') {
       input.disabled = true
-    else
+
+      // Screen readers name the box after its task, without the tasks nested in it.
+      const task = input.closest('li')?.cloneNode(true)
+
+      task?.querySelectorAll('ul, ol').forEach(list => list.remove())
+      input.setAttribute('aria-label', task?.textContent.trim().slice(0, 200) || 'Task')
+    }
+    else {
       input.remove()
+    }
   }
 
   // Classes from a file could borrow the app's own styles.
