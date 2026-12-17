@@ -2,6 +2,19 @@
 
 All changes that users notice are listed here. Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+- Exported PDFs are tagged: screen readers get headings, lists, tables, links and code, in reading order, and
+  a description of each picture. The language is English unless the frontmatter names another, such as `lang: fr`. The pages
+  look as before; the files are larger.
+- On a built website, a page title no longer starts with a space when its heading begins with a picture, such as a
+  logo.
+
+- Accessibility: task checkboxes and dialogs have names for screen readers, the commit list is a proper list box,
+  each screen has a heading, and tooltips have names. Added and removed blocks carry a + or - sign as
+  well as their colour, links in documents are underlined, one code colour of the light theme is darker, and the
+  tab title stops blinking after five seconds instead of thirty.
+
 ## 1.3.2 - 2026-12-12
 
 - Fixes in following changes on disk (fsnotify 1.10.1): a folder whose name starts like another one's is no
