@@ -2,7 +2,7 @@
 
 All changes that users notice are listed here. Versions follow [semantic versioning](https://semver.org).
 
-## Unreleased
+## 1.4.0 - 2026-12-17
 
 - Exported PDFs are tagged: screen readers get headings, lists, tables, links and code, in reading order, and
   a description of each picture. The language is English unless the frontmatter names another, such as `lang: fr`. The pages
