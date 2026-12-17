@@ -43,6 +43,7 @@ type writer struct {
 	options Options
 	anchors map[ast.Node]string // of headings
 	linked  map[string]bool     // the anchors that exist
+	levels  []int               // of the headings that the next one is under
 }
 
 func (w *writer) blocks(parent ast.Node, b box) {
@@ -63,9 +64,9 @@ func (w *writer) block(node ast.Node, b box) {
 	case *ast.Heading:
 		w.heading(n, b)
 	case *ast.Paragraph, *ast.TextBlock:
-		w.flow(w.inline(n, b.style()), b, alignAuto)
+		w.in("P", func() { w.flow(w.inline(n, b.style()), b, alignAuto) })
 	case *ast.List:
-		w.list(n, b)
+		w.in("L", func() { w.list(n, b) })
 	case *ast.Blockquote:
 		if b.depth >= maxDepth {
 			return
@@ -73,7 +74,7 @@ func (w *writer) block(node ast.Node, b box) {
 		w.bars = append(w.bars, b.x)
 		inner := b.inside(14)
 		inner.color = muted
-		w.blocks(n, inner)
+		w.in("BlockQuote", func() { w.blocks(n, inner) })
 		w.bars = w.bars[:len(w.bars)-1]
 	case *ast.FencedCodeBlock:
 		w.fence(string(n.Language(w.source)), w.lines(n), b)
@@ -89,10 +90,10 @@ func (w *writer) block(node ast.Node, b box) {
 			text += string(n.ClosureLine.Value(w.source))
 		}
 		if plain := stripHTML(text); plain != "" {
-			w.paragraph([]span{{plain, b.style()}}, b.x, b.width, bodySize, alignAuto)
+			w.in("P", func() { w.paragraph([]span{{plain, b.style()}}, b.x, b.width, bodySize, alignAuto) })
 		}
 	case *extension.Table:
-		w.table(n, b)
+		w.in("Table", func() { w.table(n, b) })
 	default:
 		w.blocks(n, b)
 	}
@@ -124,7 +125,17 @@ func (w *writer) heading(n *ast.Heading, b box) {
 	w.pdf.SetAnchor(w.anchors[n])
 	w.pdf.SetXY(b.x, w.y)
 	w.pdf.AddOutline(w.plain(n))
-	w.flow(w.inline(n, s), b, alignAuto)
+	w.in("H"+strconv.Itoa(w.headingDepth(n.Level)), func() { w.flow(w.inline(n, s), b, alignAuto) })
+}
+
+// headingDepth is the level a heading is tagged with: how deep it is among the
+// headings above it, as tags may not start below the first level or skip one.
+func (w *writer) headingDepth(level int) int {
+	for len(w.levels) > 0 && w.levels[len(w.levels)-1] >= level {
+		w.levels = w.levels[:len(w.levels)-1]
+	}
+	w.levels = append(w.levels, level)
+	return len(w.levels)
 }
 
 func (w *writer) list(n *ast.List, b box) {
@@ -164,22 +175,27 @@ func (w *writer) list(n *ast.List, b box) {
 			x = b.x + b.width - size
 		}
 		top := textTop(w.y, bodySize*leading, bodySize)
-		if box := checkbox(item); box != nil {
-			w.checkbox(x+2, top-0.3, box.IsChecked)
-		} else {
-			if rtl {
-				width := 0.0
-				for _, r := range marker {
-					width += w.width(regular, bodySize, r)
+		entry := w.add("LI")
+		w.within(entry, func() {
+			w.in("Lbl", func() {
+				if box := checkbox(item); box != nil {
+					w.checkbox(x+2, top-0.3, box.IsChecked)
+					return
 				}
-				x = b.x + b.width - width
+				if rtl {
+					width := 0.0
+					for _, r := range marker {
+						width += w.width(regular, bodySize, r)
+					}
+					x = b.x + b.width - width
+				}
+				w.content("", func() { w.text(x, top, marker, regular, bodySize, b.color) })
+			})
+			if item.FirstChild() == nil {
+				w.advance(bodySize * leading)
 			}
-			w.text(x, top, marker, regular, bodySize, b.color)
-		}
-		if item.FirstChild() == nil {
-			w.advance(bodySize * leading)
-		}
-		w.blocks(item, inner)
+			w.in("LBody", func() { w.blocks(item, inner) })
+		})
 	}
 }
 
@@ -193,13 +209,19 @@ func checkbox(item ast.Node) *extension.TaskCheckBox {
 
 func (w *writer) checkbox(x, y float64, checked bool) {
 	const side = 8.0
-	for _, edge := range [][4]float64{{0, 0, 1, 0}, {1, 0, 1, 1}, {1, 1, 0, 1}, {0, 1, 0, 0}} {
-		w.line(x+edge[0]*side, y+edge[1]*side, x+edge[2]*side, y+edge[3]*side, 0.7, muted)
-	}
+	state := "Not done: "
 	if checked {
-		w.line(x+1.5, y+4.2, x+3.3, y+6.2, 1.2, black)
-		w.line(x+3.3, y+6.2, x+6.7, y+1.8, 1.2, black)
+		state = "Done: "
 	}
+	w.content(state, func() {
+		for _, edge := range [][4]float64{{0, 0, 1, 0}, {1, 0, 1, 1}, {1, 1, 0, 1}, {0, 1, 0, 0}} {
+			w.stroke(x+edge[0]*side, y+edge[1]*side, x+edge[2]*side, y+edge[3]*side, 0.7, muted)
+		}
+		if checked {
+			w.stroke(x+1.5, y+4.2, x+3.3, y+6.2, 1.2, black)
+			w.stroke(x+3.3, y+6.2, x+6.7, y+1.8, 1.2, black)
+		}
+	})
 }
 
 // drawingHeight is the height node takes if it is a diagram with a drawing,
@@ -228,13 +250,21 @@ func (w *writer) drawingHeight(node ast.Node, width float64) float64 {
 }
 
 // drawing draws the browser's picture of key, if there is a usable one.
-func (w *writer) drawing(key string, b box) bool {
+func (w *writer) drawing(key string, b box, alt string) bool {
 	d, ok := w.options.Diagrams[key]
 	if !ok {
 		return false
 	}
 	p := w.load("drawing "+key, func() ([]byte, error) { return d.PNG, nil })
-	return w.picture(p, d.Width, b.x, b.width) == nil
+	return w.picture(p, d.Width, b.x, b.width, alt) == nil
+}
+
+// diagramText stands for a drawing that cannot be seen: its code, which names
+// what it shows.
+func diagramText(kind, code string) string {
+	name := map[string]string{"mermaid": "Mermaid", "plantuml": "PlantUML"}[kind]
+	runes := []rune(strings.TrimSpace(code))
+	return name + " diagram. Its code: " + string(runes[:min(len(runes), 2000)])
 }
 
 // fence draws a diagram, or else shows the code.
@@ -244,7 +274,7 @@ func (w *writer) fence(language, text string, b box) {
 		w.code(text, b)
 		return
 	}
-	if w.drawing(DiagramKey(kind, text), b) {
+	if w.drawing(DiagramKey(kind, text), b, diagramText(kind, text)) {
 		return
 	}
 	w.note("This diagram could not be drawn.", b)
@@ -254,11 +284,15 @@ func (w *writer) fence(language, text string, b box) {
 func (w *writer) note(text string, b box) {
 	s := b.style()
 	s.italic, s.color = true, muted
-	w.paragraph([]span{{text, s}}, b.x, b.width, bodySize, alignAuto)
+	w.in("P", func() { w.paragraph([]span{{text, s}}, b.x, b.width, bodySize, alignAuto) })
 }
 
 // code shows text as it is, on a grey ground; long lines wrap.
 func (w *writer) code(text string, b box) {
+	w.in("P", func() { w.in("Code", func() { w.codeLines(text, b) }) })
+}
+
+func (w *writer) codeLines(text string, b box) {
 	const pad = 8.0
 	s := style{code: true, size: codeSize, color: b.color}
 	height := codeSize * leading
@@ -327,16 +361,20 @@ func (w *writer) flow(pieces []piece, b box, a align) {
 func (w *writer) image(n *ast.Image, b box) {
 	target := string(n.Destination)
 	local := localPath(w.options.Path, target)
+	alt := w.plain(n)
+	if alt == "" {
+		alt = "Picture: " + target
+	}
 	// Pictures from elsewhere are not fetched.
 	if local != "" {
 		// The browser draws what cannot be drawn here: diagram files and SVG.
 		if _, ok := w.options.Diagrams[FileKey(local)]; ok {
-			if w.drawing(FileKey(local), b) {
+			if w.drawing(FileKey(local), b, alt) {
 				return
 			}
 		} else if diagramFile(local) == "" && w.options.Image != nil {
 			p := w.load("file "+local, func() ([]byte, error) { return w.options.Image(local) })
-			if w.picture(p, 0, b.x, b.width) == nil {
+			if w.picture(p, 0, b.x, b.width, alt) == nil {
 				return
 			}
 		}

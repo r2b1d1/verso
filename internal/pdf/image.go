@@ -3,6 +3,7 @@ package pdf
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"image"
 	"image/draw"
 	_ "image/gif" // formats a document may show
@@ -89,7 +90,7 @@ func (p *loaded) size(shown, width float64) (w, h float64) {
 }
 
 // picture draws a picture between x and x+width, sized as size says.
-func (c *canvas) picture(p *loaded, shown, x, width float64) error {
+func (c *canvas) picture(p *loaded, shown, x, width float64, alt string) error {
 	if p.err != nil {
 		return p.err
 	}
@@ -98,7 +99,15 @@ func (c *canvas) picture(p *loaded, shown, x, width float64) error {
 	if c.stopped() {
 		return c.err
 	}
-	if err := c.pdf.ImageByHolder(p.holder, x+(width-w)/2, c.y, &gopdf.Rect{W: w, H: h}); err != nil {
+	left := x + (width-w)/2
+	var err error
+	figure := c.add("Figure")
+	figure.alt = alt
+	figure.attrs = fmt.Sprintf("<</O /Layout /BBox [%.2f %.2f %.2f %.2f]>>", left, pageHeight-c.y-h, left+w, pageHeight-c.y)
+	c.within(figure, func() {
+		c.content("", func() { err = c.pdf.ImageByHolder(p.holder, left, c.y, &gopdf.Rect{W: w, H: h}) })
+	})
+	if err != nil {
 		return err
 	}
 	c.advance(h)

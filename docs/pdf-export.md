@@ -11,6 +11,8 @@ real, selectable text.
 - Latin, Greek, Cyrillic and Arabic text. Other characters, such as Chinese or most emoji, show as a replacement
   mark, and the app tells you.
 - Web links, links to headings and a heading outline. Links to other files become plain text.
+- Tags for screen readers: headings, lists, tables, links and code, in reading order, with a description of each
+  picture. The text is marked as English: for another language, add it to the frontmatter, such as `lang: fr`.
 
 ## What is left out
 

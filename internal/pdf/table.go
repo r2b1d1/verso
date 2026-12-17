@@ -60,16 +60,18 @@ func (w *writer) table(n *extension.Table, b box) {
 	}
 	const height = cellSize * leading
 	// draw writes the lines from first to end of a row.
-	draw := func(cells []cell, first, end int, shade bool) {
+	draw := func(cells []cell, entries []*elem, first, end int, shade bool) {
 		h := float64(end-first)*height + 2*cellPad
 		x := b.x
 		for i, c := range cells {
 			if shade {
 				w.fill(x, w.y, widths[i], h, background)
 			}
-			for j := first; j < min(end, len(c.lines)); j++ {
-				w.drawLine(c.lines[j], x+cellPad, w.y+cellPad+float64(j-first)*height, widths[i]-2*cellPad, c.align)
-			}
+			w.within(entries[i], func() {
+				for j := first; j < min(end, len(c.lines)); j++ {
+					w.drawLine(c.lines[j], x+cellPad, w.y+cellPad+float64(j-first)*height, widths[i]-2*cellPad, c.align)
+				}
+			})
 			w.line(x, w.y, x, w.y+h, 0.6, border)
 			x += widths[i]
 		}
@@ -79,7 +81,21 @@ func (w *writer) table(n *extension.Table, b box) {
 		w.advance(h)
 	}
 
+	// entry adds a row to the structure, and returns its cells.
+	entry := func(kind string) []*elem {
+		entries := make([]*elem, len(widths))
+		w.in("TR", func() {
+			for i := range entries {
+				entries[i] = w.add(kind)
+				if kind == "TH" {
+					entries[i].attrs = "<</O /Table /Scope /Column>>"
+				}
+			}
+		})
+		return entries
+	}
 	header, headerLines := layout(rows[0])
+	var headerEntries []*elem
 	headerHeight := float64(headerLines)*height + 2*cellPad
 	repeat := headerHeight < textHeight/3
 	w.room(headerHeight + height + 2*cellPad)
@@ -88,8 +104,13 @@ func (w *writer) table(n *extension.Table, b box) {
 			return
 		}
 		cells, lines := header, headerLines
+		var entries []*elem
 		if r > 0 {
 			cells, lines = layout(row)
+			entries = entry("TD")
+		} else {
+			headerEntries = entry("TH")
+			entries = headerEntries
 		}
 		for first := 0; first < lines && w.err == nil; {
 			free := int((margin + textHeight - w.y - 2*cellPad) / height)
@@ -98,12 +119,15 @@ func (w *writer) table(n *extension.Table, b box) {
 			if free < 1 || first == 0 && lines > free && lines <= fresh {
 				w.newPage()
 				if r > 0 && repeat {
-					draw(header, 0, headerLines, true)
+					// Read once, where the table starts.
+					w.tags.hidden = true
+					draw(header, headerEntries, 0, headerLines, true)
+					w.tags.hidden = false
 				}
 				free = max(int((margin+textHeight-w.y-2*cellPad)/height), 1)
 			}
 			end := min(first+free, lines)
-			draw(cells, first, end, r == 0 || r%2 == 0)
+			draw(cells, entries, first, end, r == 0 || r%2 == 0)
 			first = end
 		}
 	}

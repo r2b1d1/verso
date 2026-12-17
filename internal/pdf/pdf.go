@@ -35,6 +35,8 @@ type Options struct {
 	Diagrams map[string]Diagram
 	// Image reads a picture of the folder that the document shows.
 	Image func(path string) ([]byte, error)
+	// Lang is the language of the text, such as "fr"; English when empty.
+	Lang string
 }
 
 // Result is a finished PDF.
@@ -129,7 +131,7 @@ func Render(ctx context.Context, o Options) (result Result, err error) {
 
 	if kind := diagramFile(o.Path); kind != "" {
 		w := &writer{canvas: c, options: o}
-		if !w.drawing(FileKey(o.Path), whole) {
+		if !w.drawing(FileKey(o.Path), whole, diagramText(kind, o.Content)) {
 			w.note("This diagram could not be drawn.", whole)
 			w.code(o.Content, whole)
 		}
@@ -165,6 +167,8 @@ func Render(ctx context.Context, o Options) (result Result, err error) {
 	for r := range c.missing {
 		result.Missing = append(result.Missing, r)
 	}
-	result.PDF = out.Bytes()
+	if result.PDF, err = addTags(out.Bytes(), &c.tags, name, o.Lang); err != nil {
+		return Result{}, err
+	}
 	return result, nil
 }

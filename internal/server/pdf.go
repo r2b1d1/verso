@@ -5,7 +5,9 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"regexp"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/r2b1d1/verso/internal/pdf"
@@ -23,6 +25,24 @@ const (
 // exportTime bounds the wait for a PDF. It stays below the server's write
 // timeout, so that the browser gets an answer.
 const exportTime = 30 * time.Second
+
+var langLine = regexp.MustCompile(`(?m)^lang:[ \t]*["']?([A-Za-z0-9-]+)`)
+
+// documentLang is the language that the frontmatter of a document names, or "".
+func documentLang(content string) string {
+	rest, found := strings.CutPrefix(content, "---\n")
+	if !found {
+		return ""
+	}
+	front, _, closed := strings.Cut(rest, "\n---")
+	if !closed {
+		return ""
+	}
+	if m := langLine.FindStringSubmatch(front); m != nil {
+		return m[1]
+	}
+	return ""
+}
 
 // exportPDF answers with the document of path as a PDF. The content is sent
 // along, so that unsaved changes are exported too.
@@ -49,7 +69,8 @@ func (s *Server) exportPDF(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Only a document of the folder can be exported.
-	if _, err := s.ws.Read(in.Path); err != nil {
+	file, err := s.ws.Read(in.Path)
+	if err != nil {
 		failWith(w, err)
 		return
 	}
@@ -62,7 +83,7 @@ func (s *Server) exportPDF(w http.ResponseWriter, r *http.Request) {
 		diagrams[key] = pdf.Diagram{PNG: d.PNG, Width: d.Width}
 	}
 
-	result, err := s.render(r.Context(), pdf.Options{Path: in.Path, Content: *in.Content, Diagrams: diagrams, Image: s.pictures()})
+	result, err := s.render(r.Context(), pdf.Options{Path: in.Path, Content: *in.Content, Diagrams: diagrams, Image: s.pictures(), Lang: documentLang(file.Content)})
 	switch {
 	case r.Context().Err() != nil:
 		return // the browser went away

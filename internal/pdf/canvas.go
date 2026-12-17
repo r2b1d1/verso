@@ -61,12 +61,13 @@ type canvas struct {
 	known   map[glyph]bool
 	missing map[rune]bool // characters no font holds
 	err     error         // the first failure; drawing stops there
+	tags    tags
 }
 
 var errTooLong = errors.New("the document is too long to export")
 
 func newCanvas(ctx context.Context) (*canvas, error) {
-	c := &canvas{ctx: ctx, loaded: map[string]*loaded{}, widths: map[glyph]float64{}, known: map[glyph]bool{}, missing: map[rune]bool{}}
+	c := &canvas{ctx: ctx, loaded: map[string]*loaded{}, widths: map[glyph]float64{}, known: map[glyph]bool{}, missing: map[rune]bool{}, tags: newTags()}
 	c.pdf.Start(gopdf.Config{PageSize: gopdf.Rect{W: pageWidth, H: pageHeight}})
 	for _, face := range []string{regular, bold, italic, boldItalic, mono, monoBold} {
 		data, err := fontFiles.ReadFile("fonts/" + face + ".ttf")
@@ -131,11 +132,18 @@ func (c *canvas) gap(height float64) {
 }
 
 func (c *canvas) fill(x, y, w, h float64, color rgb) {
-	c.pdf.SetFillColor(color.r, color.g, color.b)
-	c.pdf.RectFromUpperLeftWithStyle(x, y, w, h, "F")
+	c.artifact(func() {
+		c.pdf.SetFillColor(color.r, color.g, color.b)
+		c.pdf.RectFromUpperLeftWithStyle(x, y, w, h, "F")
+	})
 }
 
 func (c *canvas) line(x1, y1, x2, y2, width float64, color rgb) {
+	c.artifact(func() { c.stroke(x1, y1, x2, y2, width, color) })
+}
+
+// stroke draws a line that the caller has marked.
+func (c *canvas) stroke(x1, y1, x2, y2, width float64, color rgb) {
 	c.pdf.SetStrokeColor(color.r, color.g, color.b)
 	c.pdf.SetLineWidth(width)
 	c.pdf.Line(x1, y1, x2, y2)
