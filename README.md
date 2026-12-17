@@ -1,4 +1,4 @@
-# <img src="web/public/logo.svg" alt="" width="40" height="40" align="top"> verso
+# <img src="web/public/logo.svg" alt="" width="40" height="40" align="top"> verso: a markdown editor for your folder
 
 **Your markdown folder, as an editor in your browser.** Point verso at any directory, edit with a rich editor or
 as source, and save straight back to your files. One binary, no account, no cloud, works offline.

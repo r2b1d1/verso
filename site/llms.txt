@@ -1,0 +1,36 @@
+# verso
+
+> verso is a markdown editor for a folder on your own machine, used in your browser. It is one binary with no
+> account and no cloud, and it works offline. It is made for reading, correcting and sharing the markdown that AI
+> agents write: it shows what changed on disk and in git, draws Mermaid and PlantUML diagrams, exports PDF and
+> builds documentation websites. It is open source under the MIT License.
+
+Install with `go install github.com/r2b1d1/verso@latest`, or download a binary from the releases page.
+
+## Guide
+
+- [Getting started](https://r2b1d1.github.io/verso/docs/getting-started/): install verso and open a folder
+- [Editing](https://r2b1d1.github.io/verso/docs/editing/): the rich editor, the source view and saving
+- [Live changes](https://r2b1d1.github.io/verso/docs/live-changes/): follow what other programs and agents write
+- [Diagrams](https://r2b1d1.github.io/verso/docs/diagrams/): Mermaid and PlantUML
+- [Frontmatter](https://r2b1d1.github.io/verso/docs/frontmatter/): metadata at the top of a file
+- [File history](https://r2b1d1.github.io/verso/docs/file-history/): what each git commit changed
+- [PDF export](https://r2b1d1.github.io/verso/docs/pdf-export/): export a page as PDF
+
+## Static sites
+
+- [Build a site](https://r2b1d1.github.io/verso/docs/build-a-site/): make a documentation website from a folder
+- [Themes](https://r2b1d1.github.io/verso/docs/themes/): the themes a site can use
+- [Downloads](https://r2b1d1.github.io/verso/docs/downloads/): what verso fetches to build a site
+
+## Reference
+
+- [Command line](https://r2b1d1.github.io/verso/docs/command-line/): commands and flags
+- [HTTPS and proxies](https://r2b1d1.github.io/verso/docs/https-and-proxies/): certificates and remote access
+- [Coming from mdtap](https://r2b1d1.github.io/verso/docs/coming-from-mdtap/): differences for mdtap users
+
+## Project
+
+- [Source code](https://github.com/r2b1d1/verso): the repository
+- [Releases](https://github.com/r2b1d1/verso/releases): binaries and checksums
+- [Changelog](https://r2b1d1.github.io/verso/CHANGELOG/): what changed in each version

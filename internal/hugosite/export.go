@@ -362,7 +362,7 @@ var markdown = goldmark.New(goldmark.WithExtensions(extension.GFM))
 func firstTitle(doc ast.Node, source []byte) string {
 	for n := doc.FirstChild(); n != nil; n = n.NextSibling() {
 		if h, ok := n.(*ast.Heading); ok && h.Level == 1 {
-			return plainText(h, source)
+			return strings.TrimSpace(plainText(h, source))
 		}
 	}
 	return ""

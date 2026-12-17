@@ -724,3 +724,13 @@ func TestOldBuildMarker(t *testing.T) {
 		t.Error("a folder without a marker is accepted")
 	}
 }
+
+func TestTitleBesidePicture(t *testing.T) {
+	b, _, _ := project(t, map[string]string{
+		"site/site.yml": "pages:\n  - README.md\n",
+		"README.md":     "# <img src=\"logo.svg\" alt=\"\"> Home\n",
+	})
+	if got := b.bySrc["README.md"].title; got != "Home" {
+		t.Errorf("title %q", got)
+	}
+}
