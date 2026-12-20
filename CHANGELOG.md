@@ -2,7 +2,7 @@
 
 All changes that users notice are listed here. Versions follow [semantic versioning](https://semver.org).
 
-## Unreleased
+## 1.4.1 - 2026-12-20
 
 - Changes to a list are shown item by item, not as the whole list removed and added again, and in an edited
   paragraph or item the words that differ are marked.

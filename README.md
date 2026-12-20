@@ -257,7 +257,8 @@ documents; it remembers only file names and version hashes, in `~/.verso`. Detai
 If `git` is installed and the folder is inside a git repository, **File history** in the menu shows, in place of
 the document, the commits that changed the open file (the newest 200) and the file as it was in the selected
 one, with what that commit changed marked in red (removed) and green (added). **View** shows the rendered
-document; **Plain** shows the source, line by line. Drag the line between the list and the text to widen the
+document, with a changed list shown item by item and the words that differ highlighted; **Plain** shows the
+source, line by line. Drag the line between the list and the text to widen the
 list. In the list, **Uncommitted changes** comes first when the file on disk differs from the last commit.
 Other files show their own history while it stays open; the cross closes it. It is read-only: nothing is
 restored or changed. Renames are not followed.

@@ -20,6 +20,9 @@ you open the file and when you come back to the tab; the buttons of the card sta
 Several changes in a row add up against the same text, so you can read what an agent did over a few minutes in one
 place.
 
+As in [file history](file-history.md), a changed list is shown item by item, with the words that differ
+highlighted in an edited paragraph or item.
+
 ### What it is compared with
 
 The text you last saw: the one you opened, the one you marked as seen, or the one you saved yourself. verso
