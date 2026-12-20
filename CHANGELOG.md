@@ -2,6 +2,11 @@
 
 All changes that users notice are listed here. Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+- Changes to a list are shown item by item, not as the whole list removed and added again, and in an edited
+  paragraph or item the words that differ are marked.
+
 ## 1.4.0 - 2026-12-17
 
 - Exported PDFs are tagged: screen readers get headings, lists, tables, links and code, in reading order, and

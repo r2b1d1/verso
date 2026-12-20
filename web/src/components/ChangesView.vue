@@ -256,11 +256,11 @@ function onClick(event) {
   box-shadow: inset 3px 0 0 #cf222e;
 }
 
-.changes-body :deep(.diff-block > :first-child) {
+.changes-body :deep(.diff-block > div > :first-child) {
   margin-block-start: 0;
 }
 
-.changes-body :deep(.diff-block > :last-child) {
+.changes-body :deep(.diff-block > div > :last-child) {
   margin-block-end: 0;
 }
 </style>

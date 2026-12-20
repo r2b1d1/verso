@@ -104,13 +104,26 @@ export function diffSequences(a, b, { pairs = false } = {}) {
 
 export const splitLines = text => text === '' ? [] : text.replace(/\n$/, '').split('\n')
 
-// markdownBlocks cuts markdown into its top-level blocks, as written.
+// The items of a list, each as written. An ordered item gets the number it shows
+// in the whole list, so that alone it shows the same.
+function listItems(list) {
+  return list.items.map((item, i) => list.ordered
+    ? item.raw.replace(/^(\s*)\d+/, `$1${list.start + i}`)
+    : item.raw)
+}
+
+// markdownBlocks cuts markdown into its top-level blocks, as written; a list is
+// cut into its items, so that one changed item does not mark them all.
 export function markdownBlocks(text) {
   return lexer.lexer(text)
     .filter(token => token.type !== 'space')
-    .map(token => token.raw.trim())
+    .flatMap(token => token.type === 'list' ? listItems(token) : [token.raw])
+    .map(raw => raw.trim())
     .filter(Boolean)
 }
+
+// Words and the spaces between them.
+export const splitWords = text => text.match(/\s+|[\p{L}\p{N}_]+|[^\s\p{L}\p{N}_]/gu) ?? []
 
 export const diffLines = (before, after) => diffSequences(splitLines(before), splitLines(after))
 // Blocks that changed are shown in pairs, so a rewritten paragraph is read next to its old text.

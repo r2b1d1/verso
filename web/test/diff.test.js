@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { diffBlocks, diffLines, diffSequences, markdownBlocks, splitLines } from '../src/editor/diff'
+import { markChangedWords } from '../src/editor/delta'
 
 const show = ops => ops.map(op => ({ same: ' ', add: '+', del: '-' })[op.type] + op.value).join('|')
 
@@ -42,13 +43,14 @@ describe('lines and blocks', () => {
     expect(show(diffLines('a\nb\n', 'a\nc\n'))).toBe(' a|-b|+c')
   })
 
-  it('cuts markdown into blocks that keep code, lists and tables whole', () => {
+  it('cuts markdown into blocks that keep code and tables whole', () => {
     const text = '# Title\n\nSome text\nmore\n\n```js\nlet a\n\nlet b\n```\n\n- one\n- two\n\n| a | b |\n|---|---|\n| 1 | 2 |\n'
     expect(markdownBlocks(text)).toEqual([
       '# Title',
       'Some text\nmore',
       '```js\nlet a\n\nlet b\n```',
-      '- one\n- two',
+      '- one',
+      '- two',
       '| a | b |\n|---|---|\n| 1 | 2 |',
     ])
   })
@@ -67,5 +69,36 @@ describe('lines and blocks', () => {
   it('treats everything as added for a first version and as removed for a deleted file', () => {
     expect(show(diffBlocks('', 'a\n\nb\n'))).toBe('+a|+b')
     expect(show(diffBlocks('a\n\nb\n', ''))).toBe('-a|-b')
+  })
+})
+
+describe('changes within a list', () => {
+  const before = '- keep this one\n- plan start and target dates for it\n- last one\n'
+  const after = '- keep this one\n- plan start and target dates by the roadmap for it\n- last one\n'
+
+  it('marks the item that changed, not the whole list', () => {
+    expect(diffBlocks(before, after).map(op => op.type)).toEqual(['same', 'del', 'add', 'same'])
+  })
+
+  it('keeps the numbers of an ordered list', () => {
+    expect(markdownBlocks('1. a\n1. b\n1. c\n')).toEqual(['1. a', '2. b', '3. c'])
+  })
+
+  it('marks the words that differ in an edited block, and none in another one', () => {
+    const block = (text) => {
+      const element = document.createElement('div')
+      element.innerHTML = text
+      return element
+    }
+    const words = element => [...element.querySelectorAll('.diff-word')].map(span => span.textContent)
+    const old = block('<p>plan <b>target</b> dates for it</p>')
+    const now = block('<p>plan <b>target</b> dates by the roadmap for it</p>')
+    markChangedWords(old, now)
+    expect(words(old)).toEqual([])
+    expect(words(now)).toEqual(['by the roadmap'])
+
+    const other = block('<p>something else entirely</p>')
+    markChangedWords(block('<p>plan the dates</p>'), other)
+    expect(words(other)).toEqual([])
   })
 })

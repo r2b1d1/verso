@@ -456,11 +456,11 @@ onBeforeUnmount(() => {
   box-shadow: inset 3px 0 0 #cf222e;
 }
 
-.diff-view :deep(.diff-block > :first-child) {
+.diff-view :deep(.diff-block > div > :first-child) {
   margin-block-start: 0;
 }
 
-.diff-view :deep(.diff-block > :last-child) {
+.diff-view :deep(.diff-block > div > :last-child) {
   margin-block-end: 0;
 }
 </style>
