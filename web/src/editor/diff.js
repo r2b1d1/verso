@@ -122,6 +122,28 @@ export function markdownBlocks(text) {
     .filter(Boolean)
 }
 
+// markdownBlockSpans is markdownBlocks with where each block stands in text:
+// { text, start, end }, start and end null when the place cannot be told.
+export function markdownBlockSpans(text) {
+  let from = 0
+  const locate = (raw, shown) => {
+    const written = raw.trim()
+    const start = text.indexOf(written, from)
+    if (start < 0)
+      return { text: shown.trim(), start: null, end: null }
+    from = start + written.length
+
+    return { text: shown.trim(), start, end: from }
+  }
+
+  return lexer.lexer(text)
+    .filter(token => token.type !== 'space')
+    .flatMap(token => token.type === 'list'
+      ? listItems(token).map((shown, i) => locate(token.items[i].raw, shown))
+      : [locate(token.raw, token.raw)])
+    .filter(span => span.text)
+}
+
 // Words and the spaces between them.
 export const splitWords = text => text.match(/\s+|[\p{L}\p{N}_]+|[^\s\p{L}\p{N}_]/gu) ?? []
 

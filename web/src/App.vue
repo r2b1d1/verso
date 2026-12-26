@@ -44,7 +44,7 @@ const headText = async (path) => {
   }
 }
 
-const { doc, dirty, onDisk, richEditor, text, open, close, edit, view, save, remove, overwrite, toSource, toRich, sync, acceptDisk, keepMine, markSeen: markDocumentSeen } = useDocument(api, { seen: seenStore, head: headText })
+const { doc, dirty, onDisk, richEditor, text, open, close, edit, view, save, remove, overwrite, toSource, toRich, sync, acceptDisk, keepMine, markSeen: markDocumentSeen, writeBack } = useDocument(api, { seen: seenStore, head: headText })
 
 const tree = shallowRef(null)
 // Blinks the tab title when something changes while another tab is in front.
@@ -215,6 +215,22 @@ function markSeen() {
     return
   confirm(path)
   Promise.resolve(done).then(() => gitMarks.request())
+}
+
+async function undoChange(text) {
+  try {
+    if (await writeBack(text))
+      notice.value = 'Change undone.'
+  }
+  catch (error) {
+    if (error.key !== 'conflict') {
+      report(error)
+
+      return
+    }
+    message.value = 'The file changed on disk, so nothing was undone. This is its current content.'
+    await syncOpen()
+  }
 }
 
 const shownMarks = computed(() => {
@@ -766,6 +782,8 @@ onBeforeUnmount(() => {
           :declined="!!doc.disk && doc.disk.version === doc.declined"
           :editing="doc.editing"
           :since="doc.seenFrom"
+          :undoable="!dirty && !doc.disk && !doc.saving"
+          @undo="undoChange"
           @replaces="changesReplace = $event"
           @seen="markSeen"
           @load="acceptDisk"

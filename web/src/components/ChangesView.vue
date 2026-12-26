@@ -13,10 +13,11 @@ const props = defineProps({
   held: { type: Boolean, default: false }, // unsaved changes keep the newer file from being loaded
   declined: { type: Boolean, default: false }, // and the user chose to keep them
   editing: { type: Boolean, default: false },
+  undoable: { type: Boolean, default: false }, // a change can be written back to the file
   since: { type: String, default: 'seen' }, // 'commit' when before is the last commit, else what the user saw
 })
 
-const emit = defineEmits(['seen', 'load', 'keep', 'replaces'])
+const emit = defineEmits(['seen', 'load', 'keep', 'replaces', 'undo'])
 
 // While watching, the changes are shown; while editing they are one click away.
 const expanded = ref(!props.editing)
@@ -56,11 +57,11 @@ function toFirstChange() {
 }
 
 watch(
-  () => [expanded.value, diagram.value, props.before, props.after, body.value],
+  () => [expanded.value, diagram.value, props.before, props.after, body.value, props.undoable],
   () => nextTick(() => {
     const kept = diagram.value ? listing.value?.scrollTop ?? 0 : 0
     if (body.value && expanded.value && !diagram.value && counts.value)
-      renderDelta(body.value, props.before, props.after, props.path)
+      renderDelta(body.value, props.before, props.after, props.path, props.undoable ? text => emit('undo', text) : null)
     if (kept > 0)
       listing.value.scrollTop = kept
     else if (!diagram.value && scrolledFor === `${props.path}\n${props.before}`)
@@ -254,6 +255,22 @@ function onClick(event) {
 
 .changes-body :deep(.diff-del) {
   box-shadow: inset 3px 0 0 #cf222e;
+}
+
+.changes-body :deep(.undo-change) {
+  display: block;
+  margin-block: 0 8px;
+  margin-inline: auto 0;
+  padding: 2px 10px;
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-radius: 4px;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.changes-body :deep(.undo-change:hover),
+.changes-body :deep(.undo-change:focus-visible) {
+  background: rgba(var(--v-theme-on-surface), 0.06);
 }
 
 .changes-body :deep(.diff-block > div > :first-child) {

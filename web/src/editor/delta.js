@@ -1,8 +1,8 @@
 // Showing what changed between two texts of a file: the rendered blocks of a
 // markdown document with the changes marked, or counts of lines.
-import { diffBlocks, diffLines, diffSequences, splitLines, splitWords } from '@/editor/diff'
-import { splitDocument } from '@/editor/markdown'
+import { diffLines, diffSequences, splitLines, splitWords } from '@/editor/diff'
 import { renderMarkdown } from '@/editor/render'
+import { changesOf } from '@/editor/undo'
 
 // Beyond this many lines the changes are not marked.
 export const markedLines = 20000
@@ -25,8 +25,6 @@ export function countChanges(before, after) {
     removed: ops.filter(op => op.type === 'del').length,
   }
 }
-
-const bodyOf = text => splitDocument(text ?? '').body
 
 // Two blocks sharing less than this part of their words are different blocks, not
 // one that was edited: marking words would mark nearly all of them.
@@ -108,9 +106,22 @@ export function markChangedWords(before, after) {
   markWords(after, changed.add)
 }
 
+// The button that undoes one change, below its last block.
+function undoButton(onUndo) {
+  const button = document.createElement('button')
+
+  button.type = 'button'
+  button.className = 'undo-change'
+  button.textContent = 'Undo this change'
+  button.addEventListener('click', onUndo)
+
+  return button
+}
+
 // Fills element with the blocks of the document as it is now, those that were added or removed marked.
-export function renderDelta(element, before, after, path) {
-  const ops = diffBlocks(bodyOf(before), bodyOf(after))
+// With onUndo, each change has a button that hands it the text with that change undone.
+export function renderDelta(element, before, after, path, onUndo = null) {
+  const { ops, undo } = changesOf(before ?? '', after ?? '')
   const label = { add: 'Added', del: 'Removed' }
   const bodies = []
   const holders = ops.map((op) => {
@@ -148,4 +159,11 @@ export function renderDelta(element, before, after, path) {
       markChangedWords(bodies[i], bodies[i + 1])
   })
   element.replaceChildren(...holders)
+  if (!onUndo)
+    return
+  ops.forEach((op, i) => {
+    const text = op.type !== 'same' && ops[i + 1]?.change !== op.change ? undo(op.change) : null
+    if (text !== null)
+      holders[i].after(undoButton(() => onUndo(text)))
+  })
 }

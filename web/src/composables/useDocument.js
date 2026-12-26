@@ -169,6 +169,27 @@ export function useDocument(api, { seen = null, head = null } = {}) {
       doc.declined = doc.disk.version
   }
 
+  // Writes text, the file with one change undone, over what is on disk. What
+  // the user last saw stays, so the other changes are still shown.
+  async function writeBack(text) {
+    if (!doc.path || doc.saving || dirty.value || doc.disk)
+      return false
+
+    const { path, version } = doc
+
+    doc.saving = true
+    try {
+      const file = await api.saveFile(path, text, version)
+      if (doc.path === path)
+        apply(file)
+
+      return true
+    }
+    finally {
+      doc.saving = false
+    }
+  }
+
   // What is on disk, as far as is known: the text changes are shown against.
   const onDisk = computed(() => doc.disk ? doc.disk.content : doc.saved)
 
@@ -304,5 +325,5 @@ export function useDocument(api, { seen = null, head = null } = {}) {
     return save({ version: latest.version })
   }
 
-  return { doc, dirty, onDisk, richEditor, text, open, close, edit, view, save, remove, overwrite, toSource, toRich, sync, acceptDisk, keepMine, markSeen }
+  return { doc, dirty, onDisk, richEditor, text, open, close, edit, view, save, remove, overwrite, toSource, toRich, sync, acceptDisk, keepMine, markSeen, writeBack }
 }
