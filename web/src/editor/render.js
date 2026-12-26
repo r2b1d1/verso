@@ -22,13 +22,19 @@ const sanitizer = {
 const slug = text => text.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-')
 
 function addHeadingIds(root) {
-  const used = new Map()
+  const used = new Set()
+  const counts = new Map()
   for (const heading of root.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
     const name = slug(heading.textContent)
-    const count = used.get(name) ?? 0
+    let count = counts.get(name) ?? 0
+    let id = count ? `${name}-${count}` : name
 
-    used.set(name, count + 1)
-    heading.id = idPrefix + (count ? `${name}-${count}` : name)
+    // A heading may read like the number of a repeat: A, A, A-1.
+    while (used.has(id))
+      id = `${name}-${++count}`
+    used.add(id)
+    counts.set(name, count + 1)
+    heading.id = idPrefix + id
   }
 }
 

@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"log"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -117,6 +118,19 @@ func (s *Server) LaunchURL() string {
 // LaunchURLAt is the one-time address that signs a browser in on the page at path.
 func (s *Server) LaunchURLAt(path string) string {
 	return s.origin + path + "#code=" + s.auth.launchCode()
+}
+
+// LaunchURLFor is LaunchURL with a file to show first, at a heading of it; both
+// may be empty.
+func (s *Server) LaunchURLFor(file, heading string) string {
+	address := s.LaunchURL()
+	if file != "" {
+		address += "&" + url.Values{"file": {file}}.Encode()
+		if heading != "" {
+			address += "&" + url.Values{"heading": {heading}}.Encode()
+		}
+	}
+	return address
 }
 
 // Handler returns the whole site.

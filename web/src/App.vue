@@ -21,10 +21,12 @@ import { seenStore } from '@/composables/seenStore'
 import { useTitleAlert } from '@/composables/useTitleAlert'
 import { useDocument } from '@/composables/useDocument'
 import { diagramTemplates, setDiagramTheme } from '@/editor/diagrams'
+import { parseAddress } from '@/editor/address'
 import { drawAll, download, pdfName } from '@/editor/export'
 import { diagramFileKind, folderOf } from '@/editor/files'
 import { isFinal } from '@/editor/guard'
 import { splitDocument } from '@/editor/markdown'
+import { showHeading } from '@/editor/reveal'
 import { errorText, lossText } from '@/messages'
 import { rememberTheme } from '@/plugins/vuetify'
 
@@ -243,18 +245,39 @@ async function signedIn() {
   message.value = ''
   await loadTree()
   changes.restart()
+  await showWanted()
   if (dirty.value)
     notice.value = 'Signed in. Your changes are not saved yet.'
 }
 
-// An address pasted into this tab's address bar changes only the part after #,
-// so the page is not loaded again. Returns true if it signed in.
+// The file the address asks for, until it is shown.
+let wanted = null
+let stopRevealing = () => {}
+
+async function showWanted() {
+  const target = wanted
+  if (!target || !tree.value)
+    return
+  wanted = null
+  stopRevealing()
+  await openFile(target.file)
+  if (target.heading && doc.path === target.file)
+    stopRevealing = showHeading(target.heading)
+}
+
+// The part of the address after #: the sign-in code, and a file to show. An
+// address pasted into this tab changes only that part, so the page is not loaded
+// again. Returns true if it signed in.
 async function useAddress() {
-  const code = new URLSearchParams(window.location.hash.slice(1)).get('code')
+  const { code, file, heading } = parseAddress(window.location.hash)
+  if (!code && !file)
+    return false
+  // Take it out of the address bar and history at once.
+  window.history.replaceState(null, '', window.location.pathname)
+  if (file)
+    wanted = { file, heading }
   if (!code)
     return false
-  // Take the code out of the address bar and history at once.
-  window.history.replaceState(null, '', window.location.pathname)
   try {
     await api.signIn(code)
 
@@ -269,6 +292,8 @@ async function useAddress() {
 async function onHashChange() {
   if (await useAddress())
     await signedIn()
+  else
+    await showWanted()
 }
 
 // Saves, handling a file that changed on disk. Returns true once saved.
@@ -514,6 +539,7 @@ onMounted(async () => {
   window.addEventListener('hashchange', onHashChange)
   await loadTree()
   changes.start()
+  await showWanted()
 })
 
 onBeforeUnmount(() => {
@@ -522,6 +548,7 @@ onBeforeUnmount(() => {
   activity.stop()
   gitMarks.clear()
   clearTimeout(treeTimer)
+  stopRevealing()
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('beforeunload', onBeforeUnload)
   document.removeEventListener('visibilitychange', onVisible)

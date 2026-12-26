@@ -71,6 +71,7 @@ type options struct {
 	portGiven    bool // --port was passed, so that port is used as given
 	open         bool
 	openGiven    bool
+	show         string // the file to show first, as file or file#heading
 	plainHTTP    bool
 	publicURL    string // the address behind a reverse proxy, or empty
 	dataDir      string // verso's own folder, for its key; not a flag
@@ -117,6 +118,7 @@ func newFlagSet(o *options, output io.Writer) *flag.FlagSet {
 	fs.BoolVar(&o.pick, "pick", false, "choose the directory in a dialog")
 	fs.UintVar(&o.port, "port", defaultPort, "port on 127.0.0.1, or 0 for any free one")
 	fs.BoolVar(&o.open, "open", false, "open the browser (default only for a Windows double click)")
+	fs.StringVar(&o.show, "show", "", "show a `file` of the directory first, as file or file#heading")
 	fs.BoolVar(&o.plainHTTP, "http", false, "serve plain HTTP, for use behind a reverse proxy")
 	fs.StringVar(&o.publicURL, "public-url", "", "the `address` a reverse proxy serves verso at, such as https://notes.example.com")
 	fs.BoolVar(&o.remoteImages, "remote-images", false, "load images from the internet")
@@ -213,7 +215,7 @@ func parse(args []string, output io.Writer) (options, error) {
 
 // serverFlags and buildFlags belong to one mode each.
 var (
-	serverFlags = []string{"pick", "port", "open", "http", "public-url", "remote-images"}
+	serverFlags = []string{"pick", "port", "open", "show", "http", "public-url", "remote-images"}
 	buildFlags  = []string{"out", "base-url", "strict", "theme", "browser"}
 )
 
@@ -497,6 +499,13 @@ func run(ctx context.Context, o options, stdout, stderr io.Writer) error {
 	defer ws.Close()
 	fmt.Fprintf(info, "verso %s\nFolder: %s\n", buildVersion(), ws.Dir())
 
+	show, heading, _ := strings.Cut(filepath.ToSlash(o.show), "#")
+	if o.show != "" {
+		if err := ws.Verify(show); err != nil {
+			return fmt.Errorf("cannot show %s: it is not a file of the folder that verso lists: %w", show, err)
+		}
+	}
+
 	listener, err := listen(o, info)
 	if err != nil {
 		return err
@@ -568,7 +577,7 @@ func run(ctx context.Context, o options, stdout, stderr io.Writer) error {
 		ErrorLog:          log.New(quietHandshakes{stderr}, "verso: ", 0),
 	}
 
-	url := site.LaunchURL()
+	url := site.LaunchURLFor(show, heading)
 	fmt.Fprintf(info, "Serving %s on %s (Ctrl+C to stop)\n", ws.Dir(), strings.Replace(origin, "://", " at ", 1))
 	serve := func() error { return srv.Serve(listener) }
 	if !o.plainHTTP {

@@ -522,3 +522,15 @@ func TestEventLog(t *testing.T) {
 	quiet.signIn()
 	expect(t, "quiet", quiet.do("GET", "/api/file?path=gone.md", ""), 404, "not_found")
 }
+
+func TestLaunchURLForNamesTheFile(t *testing.T) {
+	s := &Server{origin: "https://127.0.0.1:1", auth: &auth{code: "C"}}
+	got := s.LaunchURLFor("docs/my plan&x.md", "risks")
+	want := "https://127.0.0.1:1/#code=C&file=docs%2Fmy+plan%26x.md&heading=risks"
+	if got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+	if got := s.LaunchURLFor("", ""); got != "https://127.0.0.1:1/#code=C" {
+		t.Errorf("got %s", got)
+	}
+}
