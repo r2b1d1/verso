@@ -6,7 +6,7 @@ as source, and save straight back to your files. One binary, no account, no clou
 AI agents write plans, specs and docs as markdown files. verso is a comfortable place to read, correct and
 share what they wrote: diagrams are drawn, your own edits never reformat the rest, and git shows what changed.
 
-![Starting verso in a terminal, browsing files, editing a page, redrawing a diagram as its code changes, resizing and folding the file panel, creating a file, exporting a page as PDF, browsing a file's git history, choosing the pages of a documentation website in sections, switching to the dark theme and following the changes an agent makes to files, in the file list and in red and green](docs/demo.gif)
+![Starting verso in a terminal, browsing files, editing a page, redrawing a diagram as its code changes, resizing and folding the file panel, creating a file, exporting a page as PDF, browsing a file's git history, choosing the pages of a documentation website in sections, switching to the dark theme and following the changes an agent makes to files, in the file list and in red and green, undoing one of those changes, commenting on a heading and reading the comment from the terminal, opening a file at a heading, and two folders in one page](docs/demo.gif)
 
 ## Why verso
 

@@ -3,7 +3,7 @@
 verso follows the folder while a browser has it open. When another program, such as an editor or an AI agent,
 writes to a file, you see it without pressing anything, and you can review what it did.
 
-![A file changed by another program, shown in red and green, and the letters in the file list](live-changes.gif)
+![A file changed by another program, shown in red and green with one change undone, and the letters in the file list](live-changes.gif)
 
 ## The file you have open
 
