@@ -18,13 +18,13 @@ func TestPrintComments(t *testing.T) {
 	defer ws.Close()
 
 	var out, info bytes.Buffer
-	if err := printComments(folder, data, &out, &info); err != nil || out.Len() != 0 || !strings.Contains(info.String(), "No comments") {
+	if err := printComments(folder, "", data, &out, &info); err != nil || out.Len() != 0 || !strings.Contains(info.String(), "No comments") {
 		t.Fatalf("none: %v %q %q", err, out.String(), info.String())
 	}
 	store := comments.New(data, ws.Dir())
 	store.Add(comments.Comment{Path: "plan.md", Heading: "risks", Title: "Risks", Text: "one\ntwo \x1b[2J\u202e end"})
 	store.Add(comments.Comment{Path: "b.md", Text: "all of it"})
-	if err := printComments(folder, data, &out, &info); err != nil {
+	if err := printComments(folder, "", data, &out, &info); err != nil {
 		t.Fatal(err)
 	}
 	want := "plan.md, heading \"Risks\" (#risks)\n    one\n    two [2J end\nb.md\n    all of it\n"

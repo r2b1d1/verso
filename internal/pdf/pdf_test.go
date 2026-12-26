@@ -85,7 +85,19 @@ func TestLocalPath(t *testing.T) {
 		"b.png": "a/b.png", "../b.png": "b.png", "/c/d.png": "c/d.png", "x%20y.png?v=1#f": "a/x y.png",
 		"../../b.png": "", "%2e%2e/%2e%2e/etc/passwd": "", "https://x/y.png": "", "//x/y.png": "", "data:image/png;base64,AA": "", "file:///etc/passwd": "",
 	} {
-		if got := localPath("a/doc.md", target); got != want {
+		if got := localPath("a/doc.md", 0, target); got != want {
+			t.Errorf("localPath(%q) = %q, want %q", target, got, want)
+		}
+	}
+}
+
+// With several folders a link stays in the folder of its document.
+func TestLocalPathStaysInItsFolder(t *testing.T) {
+	for target, want := range map[string]string{
+		"b.png": "docs/a/b.png", "../b.png": "docs/b.png", "/c.png": "docs/c.png",
+		"../../b.png": "", "../../specs/b.png": "",
+	} {
+		if got := localPath("docs/a/doc.md", 1, target); got != want {
 			t.Errorf("localPath(%q) = %q, want %q", target, got, want)
 		}
 	}

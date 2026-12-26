@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"io"
+	"path"
 	"strings"
 	"unicode"
 
@@ -12,7 +13,7 @@ import (
 
 // printComments writes the open comments of a folder, for a person or an agent
 // to read. It changes nothing.
-func printComments(dir, dataDir string, stdout, stderr io.Writer) error {
+func printComments(dir, prefix, dataDir string, stdout, stderr io.Writer) error {
 	ws, err := workspace.Open(dir)
 	if err != nil {
 		return fmt.Errorf("cannot open the folder %s: %w", dir, err)
@@ -27,7 +28,7 @@ func printComments(dir, dataDir string, stdout, stderr io.Writer) error {
 		return nil
 	}
 	for _, c := range list {
-		where := plain(c.Path, false)
+		where := plain(path.Join(prefix, c.Path), false)
 		if c.Heading != "" {
 			where += fmt.Sprintf(", heading %q (#%s)", c.Title, plain(c.Heading, false))
 		}

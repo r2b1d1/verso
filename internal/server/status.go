@@ -100,7 +100,7 @@ func (s *Server) seenAmong(files map[string]string) []string {
 		if remembered == "" {
 			continue
 		}
-		if v, err := s.ws.Version(name, maxCheckedSize); err == nil && v == remembered {
+		if v, err := s.docs.Version(name, maxCheckedSize); err == nil && v == remembered {
 			seen = append(seen, name)
 		}
 	}
@@ -122,7 +122,7 @@ func (s *Server) changedSinceSeen(files map[string]string) {
 		if checked++; checked > maxUnmarked {
 			return
 		}
-		if v, err := s.ws.Version(path, maxCheckedSize); err == nil && v != remembered {
+		if v, err := s.docs.Version(path, maxCheckedSize); err == nil && v != remembered {
 			files[path] = "M"
 		}
 	}

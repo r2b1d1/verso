@@ -1,3 +1,11 @@
+// How many parts at the start of a path name its folder: 1 when several folders
+// are served as one tree, else 0. Links cannot leave their folder.
+let top = 0
+
+export function setFolderDepth(parts) {
+  top = parts
+}
+
 // localPath returns the workspace path that src, written in the document at
 // docPath, points to. It is '' for addresses elsewhere or outside the folder.
 export function localPath(docPath, src) {
@@ -10,10 +18,13 @@ export function localPath(docPath, src) {
   }
   catch { /* a literal percent sign */ }
 
-  const parts = local.startsWith('/') ? [] : docPath.split('/').slice(0, -1)
+  const parts = docPath.split('/').slice(0, -1)
+  const floor = Math.min(top, parts.length)
+  if (local.startsWith('/'))
+    parts.length = floor
   for (const part of local.split('/')) {
     if (part === '..') {
-      if (!parts.length)
+      if (parts.length === floor)
         return ''
       parts.pop()
     }

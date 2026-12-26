@@ -69,7 +69,7 @@ func (s *Server) exportPDF(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Only a document of the folder can be exported.
-	file, err := s.ws.Read(in.Path)
+	file, err := s.docs.Read(in.Path)
 	if err != nil {
 		failWith(w, err)
 		return
@@ -83,7 +83,7 @@ func (s *Server) exportPDF(w http.ResponseWriter, r *http.Request) {
 		diagrams[key] = pdf.Diagram{PNG: d.PNG, Width: d.Width}
 	}
 
-	result, err := s.render(r.Context(), pdf.Options{Path: in.Path, Content: *in.Content, Diagrams: diagrams, Image: s.pictures(), Lang: documentLang(file.Content)})
+	result, err := s.render(r.Context(), pdf.Options{Path: in.Path, Top: s.top, Content: *in.Content, Diagrams: diagrams, Image: s.pictures(), Lang: documentLang(file.Content)})
 	switch {
 	case r.Context().Err() != nil:
 		return // the browser went away
@@ -146,7 +146,7 @@ func (s *Server) render(ctx context.Context, o pdf.Options) (pdf.Result, error) 
 func (s *Server) pictures() func(string) ([]byte, error) {
 	left := int64(maxPictures)
 	return func(name string) ([]byte, error) {
-		a, err := s.ws.Asset(name)
+		a, err := s.docs.Asset(name)
 		if err != nil {
 			return nil, err
 		}

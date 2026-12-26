@@ -360,7 +360,7 @@ func (w *writer) flow(pieces []piece, b box, a align) {
 
 func (w *writer) image(n *ast.Image, b box) {
 	target := string(n.Destination)
-	local := localPath(w.options.Path, target)
+	local := localPath(w.options.Path, w.options.Top, target)
 	alt := w.plain(n)
 	if alt == "" {
 		alt = "Picture: " + target

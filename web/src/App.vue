@@ -29,6 +29,7 @@ import { drawAll, download, pdfName } from '@/editor/export'
 import { diagramFileKind, folderOf } from '@/editor/files'
 import { isFinal } from '@/editor/guard'
 import { splitDocument } from '@/editor/markdown'
+import { setFolderDepth } from '@/editor/paths'
 import { showHeading } from '@/editor/reveal'
 import { errorText, lossText } from '@/messages'
 import { rememberTheme } from '@/plugins/vuetify'
@@ -100,6 +101,7 @@ async function loadTree() {
   try {
     tree.value = await api.getTree()
     titleAlert.setBase(`${tree.value.name} - verso`)
+    setFolderDepth(tree.value.folders ? 1 : 0)
     if (tree.value.history)
       gitMarks.request()
     else
@@ -384,7 +386,10 @@ async function openFile(path, closeNav) {
 const newFile = reactive({ open: false, folder: '', error: '', busy: false })
 
 function askNewFile() {
-  Object.assign(newFile, { open: true, folder: folderOf(doc.path), error: '', busy: false })
+  // With several folders a new file goes into one of them.
+  const folder = folderOf(doc.path) || (tree.value.folders ? `${tree.value.children[0].path}/` : '')
+
+  Object.assign(newFile, { open: true, folder, error: '', busy: false })
 }
 
 async function createFile(path) {
@@ -524,7 +529,8 @@ const menu = computed(() => [
   ...doc.path && tree.value?.history ? [{ title: historyOpen.value ? 'Hide history' : 'File history', color: 'primary', icon: 'mdi-history', run: () => { historyOpen.value = !historyOpen.value; siteOpen.value = false } }] : [],
   ...doc.path && comments.enabled.value ? [{ title: 'Add comment', color: 'info', icon: 'mdi-comment-plus-outline', run: () => askComment() }] : [],
   ...doc.path ? [{ title: 'Export as PDF', color: 'warning', icon: 'mdi-file-pdf-box', disabled: exporting.value, run: exportPdf }] : [],
-  { title: siteOpen.value ? 'Hide static site' : 'Static site', color: 'info', icon: 'mdi-web', disabled: !tree.value, run: () => showSite(!siteOpen.value) },
+  // A static site is that of one folder.
+  ...tree.value?.folders ? [] : [{ title: siteOpen.value ? 'Hide static site' : 'Static site', color: 'info', icon: 'mdi-web', disabled: !tree.value, run: () => showSite(!siteOpen.value) }],
   {
     title: isDark.value ? 'Use light theme' : 'Use dark theme',
     color: 'secondary',

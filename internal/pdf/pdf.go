@@ -31,6 +31,7 @@ type Diagram struct {
 // Options describes one document.
 type Options struct {
 	Path     string // of the document, slash-separated
+	Top      int    // parts at the start of Path that name its folder, which links cannot leave
 	Content  string // markdown without frontmatter, or the code of a diagram file
 	Diagrams map[string]Diagram
 	// Image reads a picture of the folder that the document shows.
@@ -61,7 +62,7 @@ func FileKey(path string) string { return "file\n" + path }
 
 // localPath is the path in the folder that target, written in the document at
 // doc, points to. It is "" for addresses elsewhere or outside the folder.
-func localPath(doc, target string) string {
+func localPath(doc string, top int, target string) string {
 	if strings.HasPrefix(target, "//") {
 		return ""
 	}
@@ -74,15 +75,16 @@ func localPath(doc, target string) string {
 	if decoded, err := url.PathUnescape(target); err == nil {
 		target = decoded
 	}
-	var parts []string
-	if !strings.HasPrefix(target, "/") {
-		parts = strings.Split(doc, "/")
-		parts = parts[:len(parts)-1]
+	parts := strings.Split(doc, "/")
+	parts = parts[:len(parts)-1]
+	floor := min(top, len(parts))
+	if strings.HasPrefix(target, "/") {
+		parts = parts[:floor]
 	}
 	for _, part := range strings.Split(target, "/") {
 		switch part {
 		case "..":
-			if len(parts) == 0 {
+			if len(parts) == floor {
 				return ""
 			}
 			parts = parts[:len(parts)-1]

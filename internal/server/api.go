@@ -24,18 +24,66 @@ import (
 // JSON escaping can grow a file up to six times.
 const maxBody = 6*workspace.MaxFileSize + 4096
 
+// Documents is what the API reads and changes: one folder
+// (*workspace.Workspace), or several under one tree.
+type Documents interface {
+	Tree() (workspace.Tree, error)
+	Read(name string) (workspace.File, error)
+	Save(name, content, baseVersion string) (workspace.File, error)
+	Create(name string) (workspace.File, error)
+	Delete(name, baseVersion string) error
+	Include(name string) (workspace.File, error)
+	Asset(name string) (*workspace.Asset, error)
+	Verify(name string) error
+	Version(name string, max int64) (string, error)
+}
+
+// History is what git says about the documents.
+type History interface {
+	Available() bool
+	Status() (map[string]string, error)
+	Log(name string) ([]history.Commit, error)
+	Show(name, hash string, limit int64) (string, error)
+	FindVersion(name, version string, limit int64) (string, string, error)
+}
+
+// Seen remembers the version of each file the user last saw.
+type Seen interface {
+	Get(name string) string
+	Set(name, version string) error
+	All() [][2]string
+}
+
+// Comments keeps what the user writes on the documents.
+type Comments interface {
+	Enabled() bool
+	All() ([]comments.Comment, error)
+	Add(c comments.Comment) (comments.Comment, error)
+	Remove(id string) error
+}
+
+// Changes is the source of the stream of changes made to the files.
+type Changes interface {
+	Subscribe() (*watch.Subscription, error)
+	Mode() string
+	Listeners() int
+}
+
 // Config describes one server.
 type Config struct {
-	Workspace    *workspace.Workspace
-	History      *history.Repo // nil when git is not installed
-	UI           fs.FS         // built web UI
-	Origin       string        // the address browsers use, as ParseOrigin returns it
-	Port         string        // the port listened on, which keeps cookie names apart
+	Workspace *workspace.Workspace
+	// Folders, when set, is served instead of Workspace: several folders, the
+	// first part of every path naming one. There is no static site then.
+	Folders      Documents
+	History      History // nil when git is not installed
+	UI           fs.FS   // built web UI
+	Origin       string  // the address browsers use, as ParseOrigin returns it
+	Port         string  // the port listened on, which keeps cookie names apart
 	RemoteImages bool
-	Seen         *seen.Store     // nil remembers nothing
-	Comments     *comments.Store // nil takes no comments
-	Changes      *watch.Watcher  // nil turns off the stream of changes made outside verso
-	DataDir      string          // verso's own folder, where Hugo and themes are kept; "" turns the static site option off
+	Seen         Seen     // nil remembers nothing
+	Comments     Comments // nil takes no comments
+	Changes      Changes  // nil turns off the stream of changes made outside verso
+	DataDir      string   // verso's own folder, where Hugo and themes are kept; "" turns the static site option off
 	// Drawn makes a drawing server: what "verso --build" opens in a headless
 	// browser to draw the site's diagrams. It can only read the diagrams of
 	// the saved site map and what they include, and save their pictures; it
@@ -59,8 +107,10 @@ type DrawReport struct {
 
 // Server handles the API and the web UI.
 type Server struct {
-	ws           *workspace.Workspace
-	repo         *history.Repo
+	ws           *workspace.Workspace // the folder of the static site; nil with several folders
+	docs         Documents
+	top          int // parts at the start of a path that name the folder
+	repo         History
 	ui           fs.FS
 	origin       string
 	host         string // the only Host header accepted
@@ -73,10 +123,10 @@ type Server struct {
 	drawn        func(DrawReport)
 	reported     sync.Once
 	events       *events // nil when nothing is to be said
-	changes      *watch.Watcher
+	changes      Changes
 	status       statusCache
-	seen         *seen.Store
-	comments     *comments.Store
+	seen         Seen
+	comments     Comments
 }
 
 // New returns a server with a fresh launch code and session.
@@ -94,7 +144,24 @@ func New(c Config) (*Server, error) {
 	if c.Log != nil {
 		ev = &events{out: c.Log}
 	}
+	var docs Documents = c.Workspace
+	top := 0
+	if c.Folders != nil {
+		docs, top = c.Folders, 1
+	}
+	// What is left out does nothing.
+	if c.History == nil {
+		c.History = (*history.Repo)(nil)
+	}
+	if c.Seen == nil {
+		c.Seen = (*seen.Store)(nil)
+	}
+	if c.Comments == nil {
+		c.Comments = (*comments.Store)(nil)
+	}
 	return &Server{
+		docs:         docs,
+		top:          top,
 		events:       ev,
 		changes:      c.Changes,
 		seen:         c.Seen,
@@ -174,11 +241,14 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/history", s.authed(s.history))
 	mux.HandleFunc("GET /api/history/version", s.authed(s.historyVersion))
 	mux.HandleFunc("POST /api/pdf", s.authed(s.exportPDF))
-	mux.HandleFunc("GET /api/site", s.authed(s.siteMap))
-	mux.HandleFunc("PUT /api/site", s.authed(s.saveSiteMap))
-	mux.HandleFunc("GET /api/site/diagrams", s.authed(s.drawings))
-	mux.HandleFunc("PUT /api/site/diagram", s.authed(s.saveDrawing))
-	mux.HandleFunc("POST /api/site/build", s.authed(s.buildSite))
+	// The static site is that of one folder.
+	if s.ws != nil {
+		mux.HandleFunc("GET /api/site", s.authed(s.siteMap))
+		mux.HandleFunc("PUT /api/site", s.authed(s.saveSiteMap))
+		mux.HandleFunc("GET /api/site/diagrams", s.authed(s.drawings))
+		mux.HandleFunc("PUT /api/site/diagram", s.authed(s.saveDrawing))
+		mux.HandleFunc("POST /api/site/build", s.authed(s.buildSite))
+	}
 	return s.logging(s.guard(mux))
 }
 
@@ -209,7 +279,7 @@ func (s *Server) session(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) tree(w http.ResponseWriter, _ *http.Request) {
-	tree, err := s.ws.Tree()
+	tree, err := s.docs.Tree()
 	if err != nil {
 		failWith(w, err)
 		return
@@ -218,12 +288,14 @@ func (s *Server) tree(w http.ResponseWriter, _ *http.Request) {
 	reply(w, http.StatusOK, struct {
 		workspace.Tree
 		History bool `json:"history"`
-	}{tree, s.repo.Available()})
+		// Folders says that each entry at the top is one of several folders.
+		Folders bool `json:"folders,omitempty"`
+	}{tree, s.repo.Available(), s.top > 0})
 }
 
 func (s *Server) history(w http.ResponseWriter, r *http.Request) {
 	name := r.URL.Query().Get("path")
-	if err := s.ws.Verify(name); err != nil {
+	if err := s.docs.Verify(name); err != nil {
 		failWith(w, err)
 		return
 	}
@@ -237,7 +309,7 @@ func (s *Server) history(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) historyVersion(w http.ResponseWriter, r *http.Request) {
 	name, hash := r.URL.Query().Get("path"), r.URL.Query().Get("rev")
-	if err := s.ws.Verify(name); err != nil {
+	if err := s.docs.Verify(name); err != nil {
 		failWith(w, err)
 		return
 	}
@@ -250,7 +322,7 @@ func (s *Server) historyVersion(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) readFile(w http.ResponseWriter, r *http.Request) {
-	file, err := s.ws.Read(r.URL.Query().Get("path"))
+	file, err := s.docs.Read(r.URL.Query().Get("path"))
 	if err != nil {
 		failWith(w, err)
 		return
@@ -271,7 +343,7 @@ func (s *Server) saveFile(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, "bad_request")
 		return
 	}
-	file, err := s.ws.Save(in.Path, *in.Content, in.BaseVersion)
+	file, err := s.docs.Save(in.Path, *in.Content, in.BaseVersion)
 	if err != nil {
 		failWith(w, err)
 		return
@@ -286,7 +358,7 @@ func (s *Server) createFile(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, 8192, &in) {
 		return
 	}
-	file, err := s.ws.Create(in.Path)
+	file, err := s.docs.Create(in.Path)
 	if err != nil {
 		failWith(w, err)
 		return
@@ -302,7 +374,7 @@ func (s *Server) deleteFile(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, 8192, &in) {
 		return
 	}
-	if err := s.ws.Delete(in.Path, in.BaseVersion); err != nil {
+	if err := s.docs.Delete(in.Path, in.BaseVersion); err != nil {
 		failWith(w, err)
 		return
 	}
@@ -310,7 +382,7 @@ func (s *Server) deleteFile(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) include(w http.ResponseWriter, r *http.Request) {
-	file, err := s.ws.Include(r.URL.Query().Get("path"))
+	file, err := s.docs.Include(r.URL.Query().Get("path"))
 	if err != nil {
 		failWith(w, err)
 		return
@@ -319,7 +391,7 @@ func (s *Server) include(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) asset(w http.ResponseWriter, r *http.Request) {
-	a, err := s.ws.Asset(r.URL.Query().Get("path"))
+	a, err := s.docs.Asset(r.URL.Query().Get("path"))
 	if err != nil {
 		failWith(w, err)
 		return

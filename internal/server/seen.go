@@ -10,7 +10,7 @@ import (
 // getSeen says which version of a file the user marked as seen, "" if none.
 func (s *Server) getSeen(w http.ResponseWriter, r *http.Request) {
 	name := r.URL.Query().Get("path")
-	if err := s.ws.Verify(name); err != nil {
+	if err := s.docs.Verify(name); err != nil {
 		failWith(w, err)
 		return
 	}
@@ -21,7 +21,7 @@ func (s *Server) getSeen(w http.ResponseWriter, r *http.Request) {
 // of the file, so that what changed since can be shown even after a commit.
 func (s *Server) seenBase(w http.ResponseWriter, r *http.Request) {
 	name := r.URL.Query().Get("path")
-	if err := s.ws.Verify(name); err != nil {
+	if err := s.docs.Verify(name); err != nil {
 		failWith(w, err)
 		return
 	}
@@ -48,7 +48,7 @@ func (s *Server) putSeen(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, 8192, &in) {
 		return
 	}
-	if err := s.ws.Verify(in.Path); err != nil {
+	if err := s.docs.Verify(in.Path); err != nil {
 		failWith(w, err)
 		return
 	}

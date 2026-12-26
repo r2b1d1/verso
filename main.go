@@ -26,6 +26,7 @@ import (
 
 	"github.com/r2b1d1/verso/internal/certificate"
 	"github.com/r2b1d1/verso/internal/comments"
+	"github.com/r2b1d1/verso/internal/folders"
 	"github.com/r2b1d1/verso/internal/history"
 	"github.com/r2b1d1/verso/internal/hugo"
 	"github.com/r2b1d1/verso/internal/hugosite"
@@ -67,6 +68,7 @@ const dataFolder = ".verso"
 type options struct {
 	dir          string
 	dirGiven     bool
+	more         []string // further directories, served with dir as one tree
 	pick         bool
 	port         uint
 	portGiven    bool // --port was passed, so that port is used as given
@@ -94,14 +96,15 @@ type options struct {
 	browser      string // draws the diagrams for --build: a program, "none", or empty to find one
 }
 
-const usage = `Usage: verso [--quiet] [flags] [directory]
+const usage = `Usage: verso [--quiet] [flags] [directory ...]
        verso --build [--theme name] [--out folder] [--base-url URL] [--strict] [--browser program] [--allow-download] [--quiet] [directory]
-       verso --comments [directory]
+       verso --comments [directory ...]
        verso --install-hugo [--allow-download]
        verso [--remove-hugo] [--remove-theme name|all] [--yes]
        verso --completion bash|zsh|fish|powershell
 
 Edit the markdown files of a directory (default: the current one) in the browser.
+Several directories are listed in one page, one entry each.
 Open the printed address, or use --open. verso serves HTTPS with a certificate it
 signs itself, so the browser warns on the first visit. On Windows, starting verso by double
 click opens the browser, and asks for a folder when none is given.
@@ -179,14 +182,17 @@ func parse(args []string, output io.Writer) (options, error) {
 
 	var err error
 	switch {
-	case len(dirs) > 1:
-		err = fmt.Errorf("expected one directory, got %d", len(dirs))
+	case len(dirs) > folders.Max:
+		err = fmt.Errorf("expected at most %d directories, got %d", folders.Max, len(dirs))
 	case o.port > 65535:
 		err = fmt.Errorf("invalid port %d", o.port)
-	case len(dirs) == 1 && dirs[0] == "":
+	case slices.Contains(dirs, ""):
 		err = errors.New("the directory is empty")
-	case len(dirs) == 1:
+	case len(dirs) > 0:
 		o.dir, o.dirGiven = dirs[0], true
+		if len(dirs) > 1 {
+			o.more = dirs[1:]
+		}
 	}
 	if err == nil {
 		err = checkMode(o, given, len(dirs))
@@ -254,6 +260,12 @@ func checkMode(o options, given []string, dirs int) error {
 			return errors.New("--remove-hugo and --remove-theme take no directory")
 		}
 		return nil
+	}
+	switch {
+	case dirs > 1 && o.build:
+		return errors.New("--build takes one directory")
+	case dirs > 1 && o.pick:
+		return errors.New("--pick cannot be used with several directories")
 	}
 	if o.comments {
 		for _, name := range given {
@@ -501,20 +513,51 @@ func portTaken(err error) bool {
 	return runtime.GOOS == "windows" && (errno == 10048 || errno == 10013)
 }
 
+// openFolders opens the directories, which must be apart from one another, so
+// that each file is listed once.
+func openFolders(dirs []string) ([]*workspace.Workspace, error) {
+	var spaces []*workspace.Workspace
+	for _, dir := range dirs {
+		ws, err := workspace.Open(dir)
+		if err != nil {
+			return nil, fmt.Errorf("cannot open the folder %s: %w", dir, err)
+		}
+		for _, other := range spaces {
+			if within(ws.Dir(), other.Dir()) || within(other.Dir(), ws.Dir()) {
+				return nil, fmt.Errorf("the folders %s and %s overlap: give each folder once, and none inside another", other.Dir(), ws.Dir())
+			}
+		}
+		spaces = append(spaces, ws)
+	}
+	return spaces, nil
+}
+
+// within reports whether dir is parent, or inside it.
+func within(dir, parent string) bool {
+	rel, err := filepath.Rel(parent, dir)
+	return err == nil && filepath.IsLocal(rel)
+}
+
 // run serves until ctx is cancelled.
 func run(ctx context.Context, o options, stdout, stderr io.Writer) error {
 	info := o.info(stdout)
-	ws, err := workspace.Open(o.dir)
+	spaces, err := openFolders(append([]string{o.dir}, o.more...))
 	if err != nil {
-		return fmt.Errorf("cannot open the folder %s: %w", o.dir, err)
+		return err
 	}
-	defer ws.Close()
-	fmt.Fprintf(info, "verso %s\nFolder: %s\n", buildVersion(), ws.Dir())
-
-	show, heading, _ := strings.Cut(filepath.ToSlash(o.show), "#")
-	if o.show != "" {
-		if err := ws.Verify(show); err != nil {
-			return fmt.Errorf("cannot show %s: it is not a file of the folder that verso lists: %w", show, err)
+	var dirs, names []string
+	for _, ws := range spaces {
+		defer ws.Close()
+		dirs = append(dirs, ws.Dir())
+	}
+	ws := spaces[0]
+	fmt.Fprintf(info, "verso %s\n", buildVersion())
+	if len(spaces) == 1 {
+		fmt.Fprintf(info, "Folder: %s\n", ws.Dir())
+	} else {
+		names = folders.Names(dirs)
+		for i, dir := range dirs {
+			fmt.Fprintf(info, "Folder %q: %s\n", names[i], dir)
 		}
 	}
 
@@ -539,16 +582,64 @@ func run(ctx context.Context, o options, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	repo := history.New(ws.Dir())
-	switch {
-	case repo == nil:
-		fmt.Fprintln(info, "File history: off (git was not found)")
-	case !repo.Available():
-		fmt.Fprintln(info, "File history: off (the folder is not in a git repository)")
-	default:
-		fmt.Fprintln(info, "File history: on (the folder is in a git repository)")
+	var events io.Writer
+	if !o.quiet {
+		events = stdout
+	}
+	var set folders.Set
+	var watchers []*watch.Watcher
+	for i, ws := range spaces {
+		repo := history.New(ws.Dir())
+		of := ""
+		if len(spaces) > 1 {
+			of = fmt.Sprintf(" of %q", names[i])
+		}
+		switch {
+		case repo == nil:
+			fmt.Fprintf(info, "File history%s: off (git was not found)\n", of)
+		case !repo.Available():
+			fmt.Fprintf(info, "File history%s: off (the folder is not in a git repository)\n", of)
+		default:
+			fmt.Fprintf(info, "File history%s: on (the folder is in a git repository)\n", of)
+		}
+		// Starts nothing until a browser listens, and stops when the last one leaves.
+		changes := watch.New(watch.Config{Dir: ws.Dir(), Document: workspace.Listed, SkipDir: workspace.SkipsDir, Log: server.Logf(events)})
+		defer changes.Close()
+		watchers = append(watchers, changes)
+		f := folders.Folder{Docs: ws, History: repo, Seen: seen.New(o.dataDir, ws.Dir()), Comments: comments.New(o.dataDir, ws.Dir()), Changes: changes}
+		if len(spaces) > 1 {
+			f.Name = names[i]
+		}
+		set = append(set, f)
+	}
+	config := server.Config{
+		Log:          events,
+		UI:           web.UI(),
+		Origin:       origin,
+		Port:         port,
+		RemoteImages: o.remoteImages,
+		DataDir:      o.dataDir,
+	}
+	if len(set) == 1 {
+		one := set[0]
+		config.Workspace, config.History, config.Seen, config.Comments, config.Changes = one.Docs, one.History, one.Seen, one.Comments, one.Changes
+	} else {
+		config.Folders, config.History, config.Changes = set, folders.History{Set: set}, folders.Changes{Set: set}
+		config.Seen, config.Comments = folders.Seen{Folders: set}, folders.Comments{Folders: set}
+	}
+	show, heading, _ := strings.Cut(filepath.ToSlash(o.show), "#")
+	if o.show != "" {
+		verify := ws.Verify
+		if len(set) > 1 {
+			verify = set.Verify
+		}
+		if err := verify(show); err != nil {
+			return fmt.Errorf("cannot show %s: it is not a file that verso lists (with several directories, start it with the entry's name): %w", show, err)
+		}
 	}
 	switch {
+	case len(set) > 1:
+		fmt.Fprintln(info, "Static site: off with several directories")
 	case o.dataDir == "":
 		fmt.Fprintln(info, "Static site: off (no data folder; see the warning above)")
 	default:
@@ -557,26 +648,7 @@ func run(ctx context.Context, o options, stdout, stderr io.Writer) error {
 	if o.remoteImages {
 		fmt.Fprintln(info, "Remote images: allowed in pages")
 	}
-	var events io.Writer
-	if !o.quiet {
-		events = stdout
-	}
-	// Starts nothing until a browser listens, and stops when the last one leaves.
-	changes := watch.New(watch.Config{Dir: ws.Dir(), Document: workspace.Listed, SkipDir: workspace.SkipsDir, Log: server.Logf(events)})
-	defer changes.Close()
-	site, err := server.New(server.Config{
-		Changes:      changes,
-		Seen:         seen.New(o.dataDir, ws.Dir()),
-		Comments:     comments.New(o.dataDir, ws.Dir()),
-		Log:          events,
-		Workspace:    ws,
-		History:      repo,
-		UI:           web.UI(),
-		Origin:       origin,
-		Port:         port,
-		RemoteImages: o.remoteImages,
-		DataDir:      o.dataDir,
-	})
+	site, err := server.New(config)
 	if err != nil {
 		return err
 	}
@@ -591,7 +663,7 @@ func run(ctx context.Context, o options, stdout, stderr io.Writer) error {
 	}
 
 	url := site.LaunchURLFor(show, heading)
-	fmt.Fprintf(info, "Serving %s on %s (Ctrl+C to stop)\n", ws.Dir(), strings.Replace(origin, "://", " at ", 1))
+	fmt.Fprintf(info, "Serving %s on %s (Ctrl+C to stop)\n", strings.Join(dirs, ", "), strings.Replace(origin, "://", " at ", 1))
 	serve := func() error { return srv.Serve(listener) }
 	if !o.plainHTTP {
 		cert, err := certificate.LoadOrCreate(o.dataDir)
@@ -621,7 +693,9 @@ func run(ctx context.Context, o options, stdout, stderr io.Writer) error {
 	case <-ctx.Done():
 		fmt.Fprintln(info, "Stopping: finishing any save in progress…")
 	}
-	changes.Close() // ends the streams, which would keep Shutdown waiting
+	for _, changes := range watchers {
+		changes.Close() // ends the streams, which would keep Shutdown waiting
+	}
 	// Let a save in progress finish.
 	shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -698,7 +772,17 @@ func start(args []string, ownsConsole bool) error {
 		if err != nil {
 			return err
 		}
-		return printComments(o.dir, dataDir, os.Stdout, os.Stderr)
+		for _, dir := range append([]string{o.dir}, o.more...) {
+			// With several folders each path starts with its folder, as given.
+			prefix := ""
+			if len(o.more) > 0 {
+				prefix = filepath.ToSlash(dir)
+			}
+			if err := printComments(dir, prefix, dataDir, os.Stdout, os.Stderr); err != nil {
+				return err
+			}
+		}
+		return nil
 	case o.completion != "":
 		script, err := completionScript(o.completion)
 		if err != nil {

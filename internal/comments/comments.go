@@ -100,6 +100,9 @@ func (s *Store) write(list []Comment) error {
 	return datafile.Write(s.file, data)
 }
 
+// Enabled reports whether comments can be kept.
+func (s *Store) Enabled() bool { return s != nil }
+
 // All returns the comments, the oldest first.
 func (s *Store) All() ([]Comment, error) {
 	if s == nil {

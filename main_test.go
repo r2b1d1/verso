@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"strconv"
 	"strings"
@@ -54,11 +55,11 @@ func TestParse(t *testing.T) {
 	}
 	for _, c := range ok {
 		got, err := parse(c.args, io.Discard)
-		if err != nil || got != c.want {
+		if err != nil || !reflect.DeepEqual(got, c.want) {
 			t.Errorf("parse(%q) = %+v, %v", c.args, got, err)
 		}
 	}
-	for _, args := range [][]string{{"a", "b"}, {"--port", "70000"}, {"--port", "-1"}, {"--nope"}, {"a", "--nope"}, {""}, {"--", "a", "--open"}, {"--no-open"}, {"--public-url", "notes.test"}, {"--public-url", "https://notes.test/sub"},
+	for _, args := range [][]string{{"a", ""}, {"--port", "70000"}, {"--port", "-1"}, {"--nope"}, {"a", "--nope"}, {""}, {"--no-open"}, {"--public-url", "notes.test"}, {"--public-url", "https://notes.test/sub"},
 		{"--allow-download"}, {"--install-hugo", "--open"}, {"--install-hugo", "--port", "1"}, {"--install-hugo", "docs"}, {"--install-hugo", "--build"},
 		{"--build", "--port", "80"}, {"--build", "--open"}, {"--build", "--http"}, {"--out", "x"}, {"--strict"}, {"--base-url", "https://x/"},
 		{"--build", "--base-url", "ftp://x/"}, {"--build", "--theme", "nope"}, {"--theme", "book"}, {"--browser", "none"}, {"--build", "--base-url", "docs/"}, {"--build", "--base-url", "https://u:p@x/"},

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseAddress } from '@/editor/address'
+import { localPath, setFolderDepth } from '@/editor/paths'
 import { idPrefix, renderMarkdown } from '@/editor/render'
 
 describe('the address', () => {
@@ -17,5 +18,19 @@ describe('heading names', () => {
       .map(h => h.id.slice(idPrefix.length))
 
     expect(ids).toEqual(['a', 'a-1', 'a-1-1', 'a-2'])
+  })
+})
+
+describe('links with several folders', () => {
+  it('stay in the folder of their document', () => {
+    setFolderDepth(1)
+    try {
+      expect(localPath('docs/a/x.md', '../y.md')).toBe('docs/y.md')
+      expect(localPath('docs/a/x.md', '/y.md')).toBe('docs/y.md')
+      expect(localPath('docs/x.md', '../specs/y.md')).toBe('')
+    }
+    finally {
+      setFolderDepth(0)
+    }
   })
 })

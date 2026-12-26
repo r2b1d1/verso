@@ -11,7 +11,7 @@ import (
 // is nowhere to keep any.
 func (s *Server) getComments(w http.ResponseWriter, r *http.Request) {
 	name := r.URL.Query().Get("path")
-	if err := s.ws.Verify(name); err != nil {
+	if err := s.docs.Verify(name); err != nil {
 		failWith(w, err)
 		return
 	}
@@ -26,7 +26,7 @@ func (s *Server) getComments(w http.ResponseWriter, r *http.Request) {
 			list = append(list, c)
 		}
 	}
-	reply(w, http.StatusOK, map[string]any{"comments": list, "enabled": s.comments != nil})
+	reply(w, http.StatusOK, map[string]any{"comments": list, "enabled": s.comments.Enabled()})
 }
 
 // addComment keeps a comment on a document that exists.
@@ -40,7 +40,7 @@ func (s *Server) addComment(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, 32<<10, &in) {
 		return
 	}
-	if err := s.ws.Verify(in.Path); err != nil {
+	if err := s.docs.Verify(in.Path); err != nil {
 		failWith(w, err)
 		return
 	}

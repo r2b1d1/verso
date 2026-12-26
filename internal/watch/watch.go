@@ -122,7 +122,8 @@ func (w *Watcher) Subscribe() (*Subscription, error) {
 	if w.run == nil {
 		w.run = w.start()
 	}
-	s := &Subscription{w: w, notify: make(chan struct{}, 1), done: w.run.done}
+	s := &Subscription{notify: make(chan struct{}, 1), done: w.run.done}
+	s.close = func() { w.leave(s) }
 	w.subs[s] = struct{}{}
 	return s, nil
 }
@@ -185,7 +186,7 @@ func (w *Watcher) leave(s *Subscription) {
 
 // Subscription is one listener.
 type Subscription struct {
-	w      *Watcher
+	close  func()
 	notify chan struct{} // has a value when there is something to Take
 	done   <-chan struct{}
 
@@ -207,7 +208,55 @@ func (s *Subscription) Take() Change {
 }
 
 // Close stops listening.
-func (s *Subscription) Close() { s.w.leave(s) }
+func (s *Subscription) Close() { s.close() }
+
+// Join listens to several watchers as one. The paths of each are reported
+// below its key, as "key/path". It is done when any of them is, so that the
+// listener starts over.
+func Join(parts map[string]*Watcher) (*Subscription, error) {
+	done, stop := make(chan struct{}), make(chan struct{})
+	joined := &Subscription{notify: make(chan struct{}, 1), done: done}
+	var subs []*Subscription
+	var wg sync.WaitGroup
+	var end, closing sync.Once
+	joined.close = func() {
+		closing.Do(func() {
+			close(stop)
+			wg.Wait()
+			for _, s := range subs {
+				s.Close()
+			}
+		})
+	}
+	for key, w := range parts {
+		s, err := w.Subscribe()
+		if err != nil {
+			joined.Close()
+			return nil, err
+		}
+		subs = append(subs, s)
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for {
+				select {
+				case <-stop:
+					return
+				case <-s.Done():
+					end.Do(func() { close(done) })
+					return
+				case <-s.C():
+					c := s.Take()
+					for i := range c.Paths {
+						c.Paths[i] = key + "/" + c.Paths[i]
+					}
+					joined.add(c)
+				}
+			}
+		}()
+	}
+	return joined, nil
+}
 
 func (s *Subscription) add(c Change) {
 	s.mu.Lock()
