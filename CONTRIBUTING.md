@@ -67,7 +67,7 @@ make demo ARGS=--open
 ## Dependency updates
 
 Dependencies are raised for a security fix or a new major version, not for every patch or minor release.
-[Dependabot](.github/dependabot.yml) is set up that way. Its pull requests do not regenerate the third-party
+[Dependabot](https://github.com/r2b1d1/verso/blob/main/.github/dependabot.yml) is set up that way. Its pull requests do not regenerate the third-party
 notices: run `make notices` on the branch and commit the result when that CI step fails.
 
 ## Sending a change
