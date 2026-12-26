@@ -17,6 +17,8 @@ share what they wrote: diagrams are drawn, your own edits never reformat the res
 - **Diagrams included.** Mermaid and PlantUML draw in your browser. No Java, no server.
 - **Live review.** Files that other programs change update in front of you, with what was added and removed
   since you last looked in green and red, and the tab title blinks when you are elsewhere.
+- **Comments for your agent.** Comment on a heading; `verso --comments folder` prints the open comments, and
+  nothing is written into your files.
 - **File history.** See what each git commit changed in the open file, in red and green, and what is not
   committed yet.
 - **Documentation websites.** Pick pages, group them in sections, and build a site with search and your
@@ -154,7 +156,7 @@ Add `V=0` for a quiet build.
 ## Use
 
 ```bash
-verso [flags] [directory]
+verso [flags] [directory ...]
 ```
 
 Without a directory, verso serves the current one on port 63827, or on the next free port when that one is taken (a
@@ -162,9 +164,15 @@ second verso gets 63828, a third 63829, up to 100 ports). It says which one it u
 add `--open`.
 Press Ctrl+C to stop.
 
+Give several directories, up to 10, to have them in one page: `verso docs specs`. Each is an entry at the top of
+the file list, with its own history, marks and comments. A link stays inside its directory, and the static site is
+not offered. None may be inside another.
+
 | Flag | Meaning |
 |---|---|
 | `--open` | open the browser (off by default, except for a Windows double click) |
+| `--show file` | show this file first, or `file#heading` to scroll to a heading; with several directories the file starts with the entry's name |
+| `--comments` | print the comments written on the files, and exit; see [Comments](#comments) |
 | `--pick` | choose the folder in a dialog |
 | `--port N` | listen on port N, and on no other: it fails if N is taken (`0` picks any free port). Without it, 63827 or the next free port |
 | `--http` | serve plain HTTP instead of HTTPS |
@@ -173,6 +181,13 @@ Press Ctrl+C to stop.
 | `--version` | print the version |
 | `--completion shell` | print the [tab-completion](#tab-completion) script for bash, zsh, fish or PowerShell |
 | `--install-hugo` | download [Hugo](#hugo) for building sites, after asking; `--allow-download` agrees without asking |
+
+### Links to a file and heading
+
+The sign-in address can name what to show: `…/#code=…&file=plan.md&heading=risks`. In a page that is already
+signed in, adding `#file=plan.md&heading=risks` to its address does the same. A heading's name is its text in
+lower case, with `-` for spaces and most punctuation left out, as in links between files. `--show plan.md#risks`
+prints the address with it.
 
 ## Tab completion
 
@@ -239,6 +254,8 @@ verso follows the folder while a browser has it open, so what an editor or an AI
   green and removed text in red, in place of the plain document, and scrolls to the first change. **Mark as seen**
   clears it. Your own saves count as seen. A change committed while you were away is still shown, against the
   version you last saw, which verso reads from git.
+- **Undo this change**, below each change in that card, puts that one back as you last saw it and leaves the rest
+  of the file as it is, its bytes included. It is not offered while you have unsaved changes.
 - With unsaved changes, the newer file is kept aside: the card offers **Load it, discard mine** or **Keep mine**,
   and saving still asks. Your text is never replaced without asking.
 - In the file list, a file or folder that was just changed shows a dot and a pulsing icon for a few seconds
@@ -263,6 +280,19 @@ source, line by line. Drag the line between the list and the text to widen the
 list. In the list, **Uncommitted changes** comes first when the file on disk differs from the last commit.
 Other files show their own history while it stays open; the cross closes it. It is read-only: nothing is
 restored or changed. Renames are not followed.
+
+## Comments
+
+The button beside a heading, or **Add comment** in the menu, keeps a remark on that place. It is not written into
+the file or its repository: it is kept in `~/.verso`, on the machine verso runs on, and listed above the document
+until you press **Resolve**. To hand the comments to an agent, or read them yourself:
+
+```bash
+verso --comments path/to/folder
+```
+
+It prints each open comment with its file and heading, changes nothing, and needs no running verso. Comments are
+remembered per folder path, so they stay behind when a folder is moved.
 
 ## PDF export
 

@@ -2,12 +2,18 @@
 
 All changes that users notice are listed here. Versions follow [semantic versioning](https://semver.org).
 
-## Unreleased
+## 1.5.0 - 2026-12-26
 
 - Security: a repository could make verso run a program. Opening a folder whose own git configuration named a
   filter ran it when the git marks were read, so update if you open folders that others made. The marks now run
   no filter, hook or signature check and fetch nothing. A file kept by Git LFS can now be marked as modified
   when it is not.
+- Comment on a heading or a file. Comments are kept by verso, not in your files, and `verso --comments folder`
+  prints them, for an agent to act on.
+- In the changes view, **Undo this change** puts one change back and leaves the rest of the file as it is.
+- A link can open a file at a heading, with `--show file#heading` or `#file=…&heading=…` in the address.
+- Several directories can be served in one page: `verso docs specs`.
+- Two headings that read alike no longer get the same link name.
 
 ## 1.4.1 - 2026-12-20
 

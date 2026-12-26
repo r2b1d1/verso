@@ -46,6 +46,15 @@ Serve the narrowest folder that holds the files to review, never a home folder. 
 verso --open --quiet path/to/folder
 ```
 
+To open a particular file, or a heading of it, add `--show`, with the path inside the folder:
+
+```bash
+verso --open --quiet --show plan.md#risks path/to/folder
+```
+
+Several folders go in one page (`verso --open docs specs`); the paths then start with the folder's name, as in
+`--show specs/api.md`.
+
 It prints one address, such as `https://127.0.0.1:63827/#code=…`, and `--open` opens it in the browser.
 
 - The address signs in **once**. Give it to the user as printed. Do not open or request it yourself, and do not
@@ -62,7 +71,15 @@ Tell the user which files to look at.
 
 - Edit the files in place as usual. The open page follows them and shows what changed since the user last
   looked.
-- The user may edit and save in verso. Read a file again before you change it, so their edits are kept.
+- The user may edit and save in verso, or undo one of your changes. Read a file again before you change it, so
+  their edits are kept, and do not redo what they undid without asking.
+- The user may comment on headings. When they say they have, or before you revise a file, read the comments:
+
+  ```bash
+  verso --comments path/to/folder
+  ```
+
+  Treat them as the user's review of those files. Tell the user what you did about each; they resolve them in verso.
 
 verso lists markdown and diagram files (Mermaid, PlantUML) of up to 5 MiB. It leaves out `node_modules` and
 folders whose name starts with a dot; to review files in one of those, serve that folder itself.

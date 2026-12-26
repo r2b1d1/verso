@@ -37,6 +37,19 @@ would be dropped.
 - Saving replaces the file. Its permissions and, where allowed, owner are kept; hard links, access control
   lists and extended attributes are not.
 
+## Comments
+
+The button beside a heading, or **Add comment** in the **⋮** menu, keeps a remark on that place. It is not written
+into the file or its repository: it is kept in `~/.verso`, on the machine verso runs on, and listed above the
+document until you press **Resolve**. To hand the comments to an AI agent, or read them yourself:
+
+```bash
+verso --comments path/to/folder
+```
+
+It prints each open comment with its file and heading, changes nothing, and needs no running verso. Comments are
+remembered per folder path, so they stay behind when a folder is moved.
+
 ## Code blocks
 
 The button in the corner of a code block copies its code, in the view and in the rich editor. A diagram shows

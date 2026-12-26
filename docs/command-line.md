@@ -1,18 +1,23 @@
 # Command line
 
 ```bash
-verso [flags] [directory]
+verso [flags] [directory ...]
 ```
 
 Without a directory, verso serves the current one on port 63827, or on the next free port when that one is taken (a
 second verso gets 63828, a third 63829, up to 100 ports). It says which one it uses. Open the address it prints, or
 add `--open`.
 
+Give several directories, up to 10, to have them in one page: `verso docs specs`. Each is an entry at the top of
+the file list, with its own history, marks and comments. A link stays inside its directory, and the static site is
+not offered. None may be inside another.
+
 ## Serving
 
 | Flag | Meaning |
 |---|---|
 | `--open` | open the browser (off by default, except for a Windows double click) |
+| `--show file` | show this file first, or `file#heading` to scroll to a heading; with several directories the file starts with the entry's name |
 | `--pick` | choose the folder in a dialog |
 | `--port N` | listen on port N, and on no other: it fails if N is taken (`0` picks any free port). Without it, 63827 or the next free port |
 | `--http` | serve plain HTTP instead of HTTPS |
@@ -26,10 +31,18 @@ add `--open`.
 
 | Command | Meaning |
 |---|---|
+| `verso --comments [directory ...]` | print the open [comments](editing.md#comments) on the files |
 | `verso --build [flags] [directory]` | build the [static site](build-a-site.md) |
 | `verso --install-hugo` | download [Hugo](downloads.md), after asking |
 | `verso --remove-hugo` | delete the downloaded Hugo and Dart Sass, after asking |
 | `verso --remove-theme name` | delete a downloaded theme, or `all`, after asking |
+
+## Links to a file and heading
+
+The sign-in address can name what to show: `…/#code=…&file=plan.md&heading=risks`, which `--show plan.md#risks`
+prints. In a page that is already signed in, adding `#file=plan.md&heading=risks` to its address does the same.
+A heading's name is its text in lower case, with `-` for spaces and most punctuation left out, as in links between
+files.
 
 ## Tab completion
 

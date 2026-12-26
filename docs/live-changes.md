@@ -12,6 +12,8 @@ added and removed. The card shows the whole file with what was added in **green*
 in place of the plain document, so the text is not on the page twice. The page scrolls to the first change when
 you open the file and when you come back to the tab; the buttons of the card stay in view while you read.
 
+- **Undo this change**, below each change, puts that one back as you last saw it and leaves the rest of the file
+  as it is. It is not offered while you have unsaved changes.
 - **Mark as seen** clears the card.
 - **Hide changes** brings the plain document back. A new change, or another file, shows the changes again.
 - While you are editing, the card is folded to one line. Diagram files list the changed lines next to the

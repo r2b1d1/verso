@@ -24,10 +24,15 @@ verso can change and delete files, so it assumes that other web pages and other 
   cookie (marked Secure over HTTPS).
 - **Other websites.** Requests with an unexpected `Host` are refused (DNS rebinding), as are cross-site and
   same-site API requests. Changes also need a matching `Origin` and a custom header.
-- **Files.** Access is confined to the chosen folder. Only markdown and diagram files can be created, changed
+- **Files.** Access is confined to the chosen folders, each one on its own. Only markdown and diagram files can be created, changed
   or deleted. Symlinks, folders whose name starts with a dot, and `node_modules` are ignored; files with a leading dot in
   their name are shown like any other. Relative images, and the `.puml`, `.plantuml`,
   `.iuml` and `.pu` files that diagrams include, are served read-only.
+- **Comments** are kept in `~/.verso/comments`, readable by your user only, never in the folder. Their number and
+  size are limited, only signed-in pages can add or resolve them, and they are shown as plain text. `--comments`
+  only reads them, and leaves out control characters.
+- **Links** that name a file or heading open nothing by themselves: the page needs a signed-in session, and the
+  file is read with the same checks as any other.
 - **Content from files** is treated as untrusted: rendered HTML is sanitized, diagrams are shown as images,
   scripts are restricted by a content security policy, and remote images are blocked.
 - **PDF export** reads only pictures inside the chosen folder and never fetches anything. Its requests, page
