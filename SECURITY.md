@@ -44,9 +44,12 @@ verso can change and delete files, so it assumes that other web pages and other 
 - **Reverse proxy.** `--public-url` puts verso on the network. Add authentication on the proxy and use HTTPS
   there. With `--http` or an `http://` public address, traffic is not encrypted by verso.
 - **`--remote-images`** lets a document make your browser contact other servers.
-- **File history runs `git`.** Only to read: `log` and `cat-file`, started without a shell, with a time limit, a
-  size limit, and commit ids checked to be full hexadecimal names. A repository that someone else made can still
-  hold settings you do not expect; open folders you trust, as with any git tool.
+- **File history and git marks run `git`.** Only to read: `log`, `cat-file`, `status`, `config` and `rev-parse`,
+  started without a shell, with a time limit, a size limit, and commit ids checked to be full hexadecimal names.
+  The repository's configuration is kept from making them run a program: hooks, the file system monitor, the pager,
+  signature checks and every filter are off, no missing object is fetched, and submodules are not looked into.
+  A repository that someone else made can still hold settings you do not expect, and one that is changed while
+  verso reads it could add a filter in between; open folders you trust, as with any git tool.
 - **Downloading Hugo** (`--install-hugo`) runs a program from the Hugo project. verso asks first, takes one fixed
   version from Hugo's GitHub releases only, refuses an archive whose size or SHA-256 differs from the values built
   into verso, and checks the program again before running it. Trust in it is trust in the Hugo project.

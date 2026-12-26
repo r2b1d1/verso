@@ -2,6 +2,13 @@
 
 All changes that users notice are listed here. Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+- Security: a repository could make verso run a program. Opening a folder whose own git configuration named a
+  filter ran it when the git marks were read, so update if you open folders that others made. The marks now run
+  no filter, hook or signature check and fetch nothing. A file kept by Git LFS can now be marked as modified
+  when it is not.
+
 ## 1.4.1 - 2026-12-20
 
 - Changes to a list are shown item by item, not as the whole list removed and added again, and in an edited

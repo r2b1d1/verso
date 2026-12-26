@@ -243,7 +243,8 @@ verso follows the folder while a browser has it open, so what an editor or an AI
   and saving still asks. Your text is never replaced without asking.
 - In the file list, a file or folder that was just changed shows a dot and a pulsing icon for a few seconds
   (only the dot with reduced motion set). A letter at the end of a row (**M** modified, **A** added, **?** not in
-  git yet, **U** in conflict) stays until you mark the file as seen, also after a commit.
+  git yet, **U** in conflict) stays until you mark the file as seen, also after a commit. verso runs none of
+  git's filters for these letters, so a file kept by Git LFS can show **M** although nothing in it changed.
 - The tab title blinks, naming the file, when something changes while you are in another tab.
 
 The browser is told only the names of the files that changed and then asks for them as usual, after the same

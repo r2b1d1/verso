@@ -1,6 +1,7 @@
 // Package history reads the git history of single files by running git. It
-// only reads: log, cat-file and status, with the options that make a repository's own
-// configuration unable to run programs.
+// only reads: log, cat-file, status and config, and keeps a repository's own
+// configuration from making git run a program: no hook, file system monitor,
+// pager, signature check, fetch of missing objects, or filter.
 package history
 
 import (
@@ -31,6 +32,8 @@ const (
 	// maxStatus bounds the output of a status, and maxMarked the files it reports.
 	maxStatus = 1 << 20
 	maxMarked = 5000
+	// maxFilters bounds the filters a status turns off.
+	maxFilters = 100
 	// maxSubject bounds the characters of a subject or an author shown.
 	maxSubject = 200
 )
@@ -86,7 +89,7 @@ func (r *Repo) Log(name string) ([]Commit, error) {
 	if !r.Available() {
 		return nil, ErrNotFound
 	}
-	out, err := r.run(maxLog, "log", "-n", strconv.Itoa(MaxCommits), "-z", "--no-color",
+	out, err := r.run(maxLog, "log", "-n", strconv.Itoa(MaxCommits), "-z", "--no-color", "--no-show-signature",
 		"--format=%H%x1f%aI%x1f%an%x1f%s", "--", name)
 	if err != nil {
 		return nil, err
@@ -169,8 +172,10 @@ func (r *Repo) FindVersion(name, version string, limit int64) (string, string, e
 // Status says which files below the folder differ from the last commit, by
 // path relative to the folder: "M" modified, "A" added (staged), "?" not
 // tracked, "U" in conflict. Files deleted from the work tree are left out, and
-// so are ignored files. It gives up with an error when git is slow or the
-// answer is too long: a partial answer would show stale marks.
+// so are ignored files and what is inside submodules. No filter is run, so a
+// file that only a filter would show as unchanged (Git LFS) can be marked. It
+// gives up with an error when git is slow, the answer is too long (a partial
+// answer would show stale marks) or a filter cannot be turned off.
 func (r *Repo) Status() (map[string]string, error) {
 	if r == nil {
 		return nil, ErrNotFound
@@ -179,13 +184,51 @@ func (r *Repo) Status() (map[string]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	options, err := r.withoutFilters()
+	if err != nil {
+		return nil, err
+	}
+	// git would run a status of its own in a submodule, with that one's filters.
 	// "--" and "." keep the answer to the folder; paths come relative to the repository root.
-	out, err := r.runWithin(statusTimeout, maxStatus, "status", "--porcelain=v1", "-z", "--no-renames",
-		"--untracked-files=all", "--", ".")
+	out, err := r.runWithin(statusTimeout, maxStatus, append(options, "status", "--porcelain=v1", "-z", "--no-renames",
+		"--untracked-files=all", "--ignore-submodules=all", "--", ".")...)
 	if err != nil {
 		return nil, err
 	}
 	return parseStatus(string(out), strings.TrimSpace(string(prefix)))
+}
+
+// withoutFilters returns the options that turn off every filter git knows here:
+// status runs a file's clean or process filter to compare it. Those of the user's
+// own configuration go too, as their programs can read the repository's (git-lfs
+// runs the extensions named there).
+func (r *Repo) withoutFilters() ([]string, error) {
+	out, err := r.run(maxStatus, "config", "--includes", "--list", "--name-only", "-z")
+	if err != nil {
+		return nil, err
+	}
+	options := []string{}
+	seen := map[string]bool{}
+	for _, key := range strings.Split(string(out), "\x00") {
+		rest, ok := strings.CutPrefix(key, "filter.")
+		dot := strings.LastIndexByte(rest, '.')
+		if !ok || dot < 0 || seen[rest[:dot]] {
+			continue
+		}
+		name := rest[:dot]
+		// "-c" ends the key at the first "=", and Windows would change a name
+		// that is not UTF-8: either way another filter would be turned off.
+		if strings.Contains(name, "=") || !utf8.ValidString(name) {
+			return nil, errors.New("a git filter cannot be turned off")
+		}
+		if len(seen) >= maxFilters {
+			return nil, ErrTooLarge
+		}
+		seen[name] = true
+		filter := "filter." + name
+		options = append(options, "-c", filter+".clean=", "-c", filter+".process=", "-c", filter+".required=false")
+	}
+	return options, nil
 }
 
 // parseStatus reads "XY path" records separated by NUL.
@@ -236,8 +279,8 @@ func clean(s string) string {
 }
 
 // run executes git and returns at most limit bytes of its output; more is an
-// error. Options come first: repository settings cannot start a file system
-// monitor or a pager, and nothing writes to the repository.
+// error. Options come first: repository settings cannot start a hook, a file
+// system monitor or a pager, and nothing writes to the repository.
 func (r *Repo) run(limit int64, args ...string) ([]byte, error) {
 	return r.runWithin(timeout, limit, args...)
 }
@@ -248,6 +291,7 @@ func (r *Repo) runWithin(within time.Duration, limit int64, args ...string) ([]b
 
 	full := append([]string{
 		"--no-pager", "--no-optional-locks",
+		"-c", "core.hooksPath=" + os.DevNull,
 		"-c", "core.fsmonitor=false",
 		"-c", "core.pager=cat",
 		"-c", "core.quotePath=false",
@@ -286,9 +330,10 @@ func (r *Repo) runWithin(within time.Duration, limit int64, args ...string) ([]b
 }
 
 // environment is ours without anything that points git elsewhere or makes it
-// ask questions.
+// ask questions, and with no way to fetch: a partial clone would run the
+// command its remote names to get a missing object.
 func environment() []string {
-	env := []string{"GIT_TERMINAL_PROMPT=0", "LC_ALL=C"}
+	env := []string{"GIT_TERMINAL_PROMPT=0", "GIT_NO_LAZY_FETCH=1", "GIT_ALLOW_PROTOCOL=", "LC_ALL=C"}
 	for _, kv := range os.Environ() {
 		name, _, _ := strings.Cut(kv, "=")
 		if strings.HasPrefix(strings.ToUpper(name), "GIT_") || strings.EqualFold(name, "LC_ALL") {
