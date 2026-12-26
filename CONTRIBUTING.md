@@ -64,6 +64,12 @@ make demo ARGS=--open
   [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). A component without a license file needs its text in
   `web/notices/` and an entry in `web/build-notices.mjs`.
 
+## Dependency updates
+
+Dependencies are raised for a security fix or a new major version, not for every patch or minor release.
+[Dependabot](.github/dependabot.yml) is set up that way. Its pull requests do not regenerate the third-party
+notices: run `make notices` on the branch and commit the result when that CI step fails.
+
 ## Sending a change
 
 1. Keep each pull request to one subject and explain why it is needed.

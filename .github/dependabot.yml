@@ -1,35 +1,58 @@
-# Pull requests that raise the pinned versions. Every update still has to pass the CI. A version must be a
-# week old before it is proposed, so that a hijacked release is usually noticed first (security updates are
-# not delayed).
+# Pull requests that raise the pinned versions, only for a security fix or a new major version. Patch and
+# minor versions are ignored; that does not hold back security updates. Every update still has to pass the CI.
+# A version must be a week old before it is proposed, so that a hijacked release is usually noticed first
+# (security updates are not delayed).
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     cooldown:
       default-days: 7
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-patch", "version-update:semver-minor"]
   - package-ecosystem: gomod
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     cooldown:
       default-days: 7
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-patch", "version-update:semver-minor"]
   - package-ecosystem: gomod
     directory: /tools/winicon
     schedule:
-      interval: weekly
+      interval: monthly
     cooldown:
       default-days: 7
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-patch", "version-update:semver-minor"]
   - package-ecosystem: gomod
     directory: /tools/lint
     schedule:
-      interval: weekly
+      interval: monthly
     cooldown:
       default-days: 7
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-patch", "version-update:semver-minor"]
   - package-ecosystem: npm
     directory: /web
     schedule:
-      interval: weekly
+      interval: monthly
     cooldown:
       default-days: 7
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-patch", "version-update:semver-minor"]
+    groups:
+      # Tiptap packages require each other at the same version.
+      tiptap:
+        patterns: ["@tiptap/*"]
+      tiptap-security:
+        applies-to: security-updates
+        patterns: ["@tiptap/*"]
