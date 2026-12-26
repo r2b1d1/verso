@@ -13,6 +13,7 @@ const errors = {
   pdf_too_complex: 'This document cannot be exported: part of it is too large or nests too deeply, such as a very large table.',
   pdf_too_long: 'This document is too long to export as a PDF.',
   too_large: 'The file is larger than 5 MB.',
+  too_many_comments: 'There are too many comments. Resolve some first.',
   not_utf8: 'The file is not UTF-8 text.',
   unsupported_type: 'This file type is not supported.',
   no_site_map: 'The site has no site map yet.',

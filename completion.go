@@ -28,6 +28,7 @@ func modes() []mode {
 	return []mode{
 		{"build", append([]string{"build"}, buildFlags...), append([]string{"build", "allow-download", "quiet"}, buildFlags...), true},
 		{"install", []string{"install-hugo"}, []string{"install-hugo", "allow-download"}, false},
+		{"comments", []string{"comments"}, []string{"comments", "quiet"}, true},
 		{"remove", []string{"remove-hugo", "remove-theme", "yes"}, []string{"remove-hugo", "remove-theme", "yes"}, false},
 		{"serve", serverFlags, append([]string{"quiet"}, serverFlags...), true},
 	}

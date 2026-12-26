@@ -13,6 +13,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"sync"
+
+	"github.com/r2b1d1/verso/internal/datafile"
 )
 
 // Keep is how many files are remembered; the oldest are forgotten.
@@ -140,28 +142,9 @@ func (s *Store) Set(path, version string) error {
 
 // write replaces the file in one step, readable by its owner only.
 func (s *Store) write(files []entry) error {
-	if err := os.MkdirAll(filepath.Dir(s.file), 0o700); err != nil {
-		return err
-	}
 	data, err := json.Marshal(document{Folder: s.folder, Files: files})
 	if err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(s.file), ".seen-*")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(tmp.Name())
-	if err := tmp.Chmod(0o600); err != nil && !isUnsupported(err) {
-		tmp.Close()
-		return err
-	}
-	if _, err := tmp.Write(data); err != nil {
-		tmp.Close()
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		return err
-	}
-	return os.Rename(tmp.Name(), s.file)
+	return datafile.Write(s.file, data)
 }

@@ -5,6 +5,8 @@ import VerticalNavLayout from '@layouts/components/VerticalNavLayout.vue'
 import { api } from '@/api'
 import ChangesView from '@/components/ChangesView.vue'
 import ChoiceDialog from '@/components/ChoiceDialog.vue'
+import CommentDialog from '@/components/CommentDialog.vue'
+import CommentList from '@/components/CommentList.vue'
 import DiagramView from '@/components/DiagramView.vue'
 import FileTree from '@/components/FileTree.vue'
 import HistoryView from '@/components/HistoryView.vue'
@@ -16,6 +18,7 @@ import RichEditor from '@/components/RichEditor.vue'
 import SiteView from '@/components/SiteView.vue'
 import { useActivity } from '@/composables/useActivity'
 import { useChanges } from '@/composables/useChanges'
+import { useComments } from '@/composables/useComments'
 import { useGitMarks } from '@/composables/useGitMarks'
 import { seenStore } from '@/composables/seenStore'
 import { useTitleAlert } from '@/composables/useTitleAlert'
@@ -115,6 +118,7 @@ async function loadTree() {
 async function refresh() {
   await loadTree()
   await syncOpen()
+  await comments.load()
 }
 
 let syncing = false
@@ -480,6 +484,33 @@ function showSite(show) {
 
 const historyOpen = ref(false)
 
+const comments = useComments(api, () => doc.path, report)
+const commenting = reactive({ target: null, error: '', busy: false })
+
+// The key tells apart the places, so that a half-written comment is not moved to another.
+function askComment({ heading = '', title = '' } = {}) {
+  Object.assign(commenting, { target: { heading, title, path: doc.path, key: `${doc.path}#${heading}` }, error: '', busy: false })
+}
+
+async function addComment(text) {
+  const { path, heading, title } = commenting.target
+
+  commenting.busy = true
+  try {
+    await comments.add({ path, heading, title, text })
+    commenting.target = null
+  }
+  catch (error) {
+    if (error.status === 401)
+      report(error)
+    else
+      commenting.error = errorText(error)
+  }
+  finally {
+    commenting.busy = false
+  }
+}
+
 // Without a file there is nothing to show the history of.
 watch(() => doc.path, (path) => {
   if (!path)
@@ -491,6 +522,7 @@ const menu = computed(() => [
   ...doc.path ? [{ title: 'Delete file', color: 'error', icon: 'mdi-delete-outline', disabled: doc.saving, run: deleteFile }] : [],
   { title: 'Refresh files', color: 'info', icon: 'mdi-refresh', disabled: loading.value, run: refresh },
   ...doc.path && tree.value?.history ? [{ title: historyOpen.value ? 'Hide history' : 'File history', color: 'primary', icon: 'mdi-history', run: () => { historyOpen.value = !historyOpen.value; siteOpen.value = false } }] : [],
+  ...doc.path && comments.enabled.value ? [{ title: 'Add comment', color: 'info', icon: 'mdi-comment-plus-outline', run: () => askComment() }] : [],
   ...doc.path ? [{ title: 'Export as PDF', color: 'warning', icon: 'mdi-file-pdf-box', disabled: exporting.value, run: exportPdf }] : [],
   { title: siteOpen.value ? 'Hide static site' : 'Static site', color: 'info', icon: 'mdi-web', disabled: !tree.value, run: () => showSite(!siteOpen.value) },
   {
@@ -773,6 +805,12 @@ onBeforeUnmount(() => {
         @built="loadTree"
       />
       <div v-show="!siteOpen">
+        <CommentList
+          v-if="comments.list.value.length && !historyOpen"
+          :comments="comments.list.value"
+          @resolve="comments.resolve"
+          @show="stopRevealing = showHeading($event, 0)"
+        />
         <ChangesView
           v-if="unseen && !historyOpen"
           :path="doc.path"
@@ -816,7 +854,10 @@ onBeforeUnmount(() => {
             v-else
             :content="doc.draft"
             :doc-path="doc.path"
+            :commentable="comments.enabled.value"
+            :comments="comments.counts.value"
             @open="openFile"
+            @comment="askComment"
           />
         </VCard>
         <template v-else>
@@ -902,6 +943,11 @@ onBeforeUnmount(() => {
       @create="createFile"
       @close="newFile.open = false"
       @edited="newFile.error = ''"
+    />
+    <CommentDialog
+      v-bind="commenting"
+      @add="addComment"
+      @close="commenting.target = null"
     />
     <ChoiceDialog
       :question="question"

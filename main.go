@@ -25,6 +25,7 @@ import (
 	"time"
 
 	"github.com/r2b1d1/verso/internal/certificate"
+	"github.com/r2b1d1/verso/internal/comments"
 	"github.com/r2b1d1/verso/internal/history"
 	"github.com/r2b1d1/verso/internal/hugo"
 	"github.com/r2b1d1/verso/internal/hugosite"
@@ -77,6 +78,7 @@ type options struct {
 	dataDir      string // verso's own folder, for its key; not a flag
 	remoteImages bool
 	version      bool
+	comments     bool   // print the comments on the folder's files, and exit
 	installHugo  bool   // download Hugo, after asking, and exit
 	removeHugo   bool   // delete the downloaded Hugo and Dart Sass, after asking, and exit
 	removeTheme  string // delete a downloaded theme, or all of them, after asking, and exit
@@ -94,6 +96,7 @@ type options struct {
 
 const usage = `Usage: verso [--quiet] [flags] [directory]
        verso --build [--theme name] [--out folder] [--base-url URL] [--strict] [--browser program] [--allow-download] [--quiet] [directory]
+       verso --comments [directory]
        verso --install-hugo [--allow-download]
        verso [--remove-hugo] [--remove-theme name|all] [--yes]
        verso --completion bash|zsh|fish|powershell
@@ -123,6 +126,7 @@ func newFlagSet(o *options, output io.Writer) *flag.FlagSet {
 	fs.StringVar(&o.publicURL, "public-url", "", "the `address` a reverse proxy serves verso at, such as https://notes.example.com")
 	fs.BoolVar(&o.remoteImages, "remote-images", false, "load images from the internet")
 	fs.BoolVar(&o.version, "version", false, "print the version")
+	fs.BoolVar(&o.comments, "comments", false, "print the comments written on the files of the directory, and exit")
 	fs.BoolVar(&o.installHugo, "install-hugo", false, "download Hugo "+hugo.Version+" for building sites, after asking, and exit")
 	fs.BoolVar(&o.removeHugo, "remove-hugo", false, "delete the Hugo and Dart Sass that verso downloaded, after asking, and exit")
 	fs.StringVar(&o.removeTheme, "remove-theme", "", "delete a downloaded Hugo `theme`, one of "+strings.Join(hugosite.ThemeNames(), ", ")+", or all, after asking, and exit")
@@ -248,6 +252,14 @@ func checkMode(o options, given []string, dirs int) error {
 		}
 		if dirs > 0 {
 			return errors.New("--remove-hugo and --remove-theme take no directory")
+		}
+		return nil
+	}
+	if o.comments {
+		for _, name := range given {
+			if name != "comments" && name != "quiet" {
+				return fmt.Errorf("--%s cannot be used with --comments", name)
+			}
 		}
 		return nil
 	}
@@ -555,6 +567,7 @@ func run(ctx context.Context, o options, stdout, stderr io.Writer) error {
 	site, err := server.New(server.Config{
 		Changes:      changes,
 		Seen:         seen.New(o.dataDir, ws.Dir()),
+		Comments:     comments.New(o.dataDir, ws.Dir()),
 		Log:          events,
 		Workspace:    ws,
 		History:      repo,
@@ -680,6 +693,12 @@ func start(args []string, ownsConsole bool) error {
 	case o.version:
 		fmt.Println("verso", buildVersion())
 		return nil
+	case o.comments:
+		dataDir, err := existingDataDir()
+		if err != nil {
+			return err
+		}
+		return printComments(o.dir, dataDir, os.Stdout, os.Stderr)
 	case o.completion != "":
 		script, err := completionScript(o.completion)
 		if err != nil {
