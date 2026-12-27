@@ -2,6 +2,11 @@
 
 All changes that users notice are listed here. Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+- Static sites with the Hudocs theme: the title at the top leads to the site's home page, also when the site is
+  served below a folder, as on GitHub Pages. It gave a "not found" page.
+
 ## 1.5.1 - 2026-12-27
 
 - A heading's comment button shows the comments already there, and **All comments** in the menu lists those of

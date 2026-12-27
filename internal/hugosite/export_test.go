@@ -607,6 +607,9 @@ func TestHudocsSettings(t *testing.T) {
 	if search := read("layouts/_partials/search.html"); strings.Contains(search, "partialCached") {
 		t.Errorf("search: %q", search)
 	}
+	if header := read("layouts/_partials/header.html"); !strings.Contains(header, `href="{{ "" | relLangURL }}"`) {
+		t.Errorf("header: %q", header)
+	}
 	if footer := read("layouts/_partials/footer.html"); strings.Contains(footer, "edited") {
 		t.Errorf("footer: %q", footer)
 	}
