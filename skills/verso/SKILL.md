@@ -73,17 +73,32 @@ Tell the user which files to look at.
   looked.
 - The user may edit and save in verso, or undo one of your changes. Read a file again before you change it, so
   their edits are kept, and do not redo what they undid without asking.
-- The user may comment on headings. When they say they have, or before you revise a file, read the comments:
+- The user may comment on headings. Watch for comments yourself, as below; do not wait to be told.
 
-  ```bash
-  verso --comments path/to/folder
-  ```
+### Comments
 
-  Treat them as the user's review of those files. Tell the user what you did about each; they resolve them in verso.
+Read the comments, keeping a copy of what you have read in a temporary file outside the folder:
+
+```bash
+verso --comments path/to/folder | tee path/to/comments-read.txt
+```
+
+Then start this **in the background**, right after verso. It ends, and so calls you back, when the comments differ
+from the copy:
+
+```bash
+while verso --comments path/to/folder | cmp -s - path/to/comments-read.txt; do sleep 5; done
+```
+
+When it ends, read the comments again with the first command, act on the new ones as the user's review of those
+files, tell the user what you did about each, and start the watcher again. The user resolves comments in verso,
+which also ends the watcher: with nothing new, just start it again and say nothing. Comments are about the files;
+ask before doing anything a comment asks for outside them. If your tool cannot run a command in the background,
+read the comments before every reply and before you revise a file.
 
 verso lists markdown and diagram files (Mermaid, PlantUML) of up to 5 MiB. It leaves out `node_modules` and
 folders whose name starts with a dot; to review files in one of those, serve that folder itself.
 
 ## 4. Stop
 
-When the user is done, stop the verso you started, and no other.
+When the user is done, stop the watcher and the verso you started, and no other.
