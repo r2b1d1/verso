@@ -1,38 +1,32 @@
-// The comments on the open file. verso keeps them on its machine, for a person
-// or an agent to read with "verso --comments".
+// The comments on the files. verso keeps them on its machine, for a person or an
+// agent to read with "verso --comments".
 import { computed, ref, shallowRef, watch } from 'vue'
 
 export function useComments(api, path, onError) {
-  const list = shallowRef([])
+  const all = shallowRef([])
   const enabled = ref(false)
   let latest = 0
 
+  // Those of the open file.
+  const list = computed(() => all.value.filter(comment => comment.path === path()))
+
   async function load() {
     const request = ++latest
-    const file = path()
-    if (!file) {
-      list.value = []
-
-      return
-    }
     try {
-      const answer = await api.getComments(file)
+      const answer = await api.getComments()
       if (request !== latest)
         return
-      list.value = answer.comments
+      all.value = answer.comments
       enabled.value = answer.enabled
     }
     catch {
       // Comments are an extra: the document opens without them.
       if (request === latest)
-        list.value = []
+        all.value = []
     }
   }
 
-  watch(path, () => {
-    list.value = []
-    load()
-  })
+  watch(path, load)
 
   async function add(comment) {
     await api.addComment(comment)
@@ -61,5 +55,5 @@ export function useComments(api, path, onError) {
     return found
   })
 
-  return { list, enabled, counts, load, add, resolve }
+  return { all, list, enabled, counts, load, add, resolve }
 }

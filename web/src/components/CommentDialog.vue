@@ -1,13 +1,15 @@
 <script setup>
 import { ref, watch } from 'vue'
+import CommentList from '@/components/CommentList.vue'
 
 const props = defineProps({
   target: { type: Object, default: null }, // { heading, title }, or null when closed
   error: { type: String, default: '' },
   busy: { type: Boolean, default: false },
+  comments: { type: Array, default: () => [] }, // those already there
 })
 
-const emit = defineEmits(['add', 'close'])
+const emit = defineEmits(['add', 'resolve', 'close'])
 
 const text = ref('')
 
@@ -23,7 +25,7 @@ watch(() => props.target, (target) => {
 
 function submit() {
   if (text.value.trim() && !props.busy)
-    emit('add', text.value)
+    emit('add', text.value, () => { text.value = '' })
 }
 </script>
 
@@ -31,15 +33,22 @@ function submit() {
   <VDialog
     :model-value="!!target"
     max-width="600"
-    aria-label="Comment"
+    aria-label="Comments"
+    scrollable
     @update:model-value="$emit('close')"
   >
-    <VCard :title="target?.title ? `Comment on “${target.title}”` : 'Comment on this file'">
+    <VCard :title="target?.title ? `Comments on “${target.title}”` : 'Comments on this file'">
       <VForm @submit.prevent="submit">
         <VCardText>
+          <CommentList
+            v-if="comments.length"
+            :comments="comments"
+            bare
+            @resolve="id => emit('resolve', id)"
+          />
           <VTextarea
             v-model="text"
-            label="Comment"
+            :label="comments.length ? 'New comment' : 'Comment'"
             hint="Kept by verso, not written into the file. An agent reads it with: verso --comments"
             persistent-hint
             :error-messages="error"
@@ -54,7 +63,7 @@ function submit() {
         <VCardActions>
           <VSpacer />
           <VBtn @click="$emit('close')">
-            Cancel
+            Close
           </VBtn>
           <VBtn
             type="submit"

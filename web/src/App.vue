@@ -7,6 +7,7 @@ import ChangesView from '@/components/ChangesView.vue'
 import ChoiceDialog from '@/components/ChoiceDialog.vue'
 import CommentDialog from '@/components/CommentDialog.vue'
 import CommentList from '@/components/CommentList.vue'
+import CommentsDialog from '@/components/CommentsDialog.vue'
 import DiagramView from '@/components/DiagramView.vue'
 import FileTree from '@/components/FileTree.vue'
 import HistoryView from '@/components/HistoryView.vue'
@@ -102,6 +103,7 @@ async function loadTree() {
     tree.value = await api.getTree()
     titleAlert.setBase(`${tree.value.name} - verso`)
     setFolderDepth(tree.value.folders ? 1 : 0)
+    comments.load()
     if (tree.value.history)
       gitMarks.request()
     else
@@ -120,7 +122,6 @@ async function loadTree() {
 async function refresh() {
   await loadTree()
   await syncOpen()
-  await comments.load()
 }
 
 let syncing = false
@@ -491,18 +492,31 @@ const historyOpen = ref(false)
 
 const comments = useComments(api, () => doc.path, report)
 const commenting = reactive({ target: null, error: '', busy: false })
+const allComments = ref(false)
+
+// Those on the place the dialog is about.
+const onTarget = computed(() => comments.list.value.filter(c => commenting.target && (c.heading ?? '') === commenting.target.heading))
+
+async function showComment({ path, heading }) {
+  allComments.value = false
+  historyOpen.value = false
+  await openFile(path)
+  if (heading && doc.path === path)
+    stopRevealing = showHeading(heading)
+}
 
 // The key tells apart the places, so that a half-written comment is not moved to another.
 function askComment({ heading = '', title = '' } = {}) {
   Object.assign(commenting, { target: { heading, title, path: doc.path, key: `${doc.path}#${heading}` }, error: '', busy: false })
 }
 
-async function addComment(text) {
+async function addComment(text, clear) {
   const { path, heading, title } = commenting.target
 
   commenting.busy = true
   try {
     await comments.add({ path, heading, title, text })
+    clear()
     commenting.target = null
   }
   catch (error) {
@@ -528,6 +542,7 @@ const menu = computed(() => [
   { title: 'Refresh files', color: 'info', icon: 'mdi-refresh', disabled: loading.value, run: refresh },
   ...doc.path && tree.value?.history ? [{ title: historyOpen.value ? 'Hide history' : 'File history', color: 'primary', icon: 'mdi-history', run: () => { historyOpen.value = !historyOpen.value; siteOpen.value = false } }] : [],
   ...doc.path && comments.enabled.value ? [{ title: 'Add comment', color: 'info', icon: 'mdi-comment-plus-outline', run: () => askComment() }] : [],
+  ...comments.enabled.value ? [{ title: `All comments (${comments.all.value.length})`, color: 'info', icon: 'mdi-comment-text-multiple-outline', run: () => { allComments.value = true } }] : [],
   ...doc.path ? [{ title: 'Export as PDF', color: 'warning', icon: 'mdi-file-pdf-box', disabled: exporting.value, run: exportPdf }] : [],
   // A static site is that of one folder.
   ...tree.value?.folders ? [] : [{ title: siteOpen.value ? 'Hide static site' : 'Static site', color: 'info', icon: 'mdi-web', disabled: !tree.value, run: () => showSite(!siteOpen.value) }],
@@ -815,7 +830,7 @@ onBeforeUnmount(() => {
           v-if="comments.list.value.length && !historyOpen"
           :comments="comments.list.value"
           @resolve="comments.resolve"
-          @show="stopRevealing = showHeading($event, 0)"
+          @show="stopRevealing = showHeading($event.heading, 0)"
         />
         <ChangesView
           v-if="unseen && !historyOpen"
@@ -950,8 +965,18 @@ onBeforeUnmount(() => {
       @close="newFile.open = false"
       @edited="newFile.error = ''"
     />
+    <CommentsDialog
+      :open="allComments"
+      :comments="comments.all.value"
+      @resolve="comments.resolve"
+      @show="showComment"
+      @close="allComments = false"
+    />
+
     <CommentDialog
       v-bind="commenting"
+      :comments="onTarget"
+      @resolve="comments.resolve"
       @add="addComment"
       @close="commenting.target = null"
     />

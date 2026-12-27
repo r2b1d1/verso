@@ -7,26 +7,18 @@ import (
 	"github.com/r2b1d1/verso/internal/comments"
 )
 
-// getComments lists the comments on one document. "enabled" is false when there
-// is nowhere to keep any.
-func (s *Server) getComments(w http.ResponseWriter, r *http.Request) {
-	name := r.URL.Query().Get("path")
-	if err := s.docs.Verify(name); err != nil {
-		failWith(w, err)
-		return
-	}
+// getComments lists the comments on every document, so that the page can show
+// those of other files too. "enabled" is false when there is nowhere to keep any.
+func (s *Server) getComments(w http.ResponseWriter, _ *http.Request) {
 	all, err := s.comments.All()
 	if err != nil {
 		failWith(w, err)
 		return
 	}
-	list := []comments.Comment{}
-	for _, c := range all {
-		if c.Path == name {
-			list = append(list, c)
-		}
+	if all == nil {
+		all = []comments.Comment{}
 	}
-	reply(w, http.StatusOK, map[string]any{"comments": list, "enabled": s.comments.Enabled()})
+	reply(w, http.StatusOK, map[string]any{"comments": all, "enabled": s.comments.Enabled()})
 }
 
 // addComment keeps a comment on a document that exists.

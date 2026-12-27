@@ -29,7 +29,7 @@ describe('heading buttons', () => {
 describe('comments of the open file', () => {
   it('follow the file and count per heading', async () => {
     const api = {
-      getComments: vi.fn(async file => ({ enabled: true, comments: file === 'a.md' ? [{ id: '1', heading: 'x' }, { id: '2', heading: 'x' }, { id: '3' }] : [] })),
+      getComments: vi.fn(async () => ({ enabled: true, comments: [{ id: '1', path: 'a.md', heading: 'x' }, { id: '2', path: 'a.md', heading: 'x' }, { id: '3', path: 'a.md' }, { id: '4', path: 'b.md' }] })),
       resolveComment: vi.fn(async () => {}),
     }
     const path = ref('')
@@ -42,6 +42,7 @@ describe('comments of the open file', () => {
     expect(api.resolveComment).toHaveBeenCalledWith('1')
     path.value = 'b.md'
     await settle()
-    expect(comments.list.value).toEqual([])
+    expect(comments.list.value.map(c => c.id)).toEqual(['4'])
+    expect(comments.all.value).toHaveLength(4)
   })
 })

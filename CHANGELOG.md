@@ -2,6 +2,12 @@
 
 All changes that users notice are listed here. Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+- A heading's comment button shows the comments already there, and **All comments** in the menu lists those of
+  every file.
+- A sent comment no longer stays in the box.
+
 ## 1.5.0 - 2026-12-26
 
 - Security: a repository could make verso run a program. Opening a folder whose own git configuration named a

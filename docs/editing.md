@@ -39,9 +39,10 @@ would be dropped.
 
 ## Comments
 
-The button beside a heading, or **Add comment** in the **⋮** menu, keeps a remark on that place. It is not written
+The button beside a heading, or **Add comment** in the **⋮** menu, keeps a remark on that place, and shows the ones already there. It is not written
 into the file or its repository: it is kept in `~/.verso`, on the machine verso runs on, and listed above the
-document until you press **Resolve**. To hand the comments to an AI agent, or read them yourself:
+document until you press **Resolve**. **All comments** in the menu lists those of every file, and opens the one you
+choose. To hand the comments to an AI agent, or read them yourself:
 
 ```bash
 verso --comments path/to/folder

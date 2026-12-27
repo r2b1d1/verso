@@ -10,7 +10,11 @@ import (
 
 func TestComments(t *testing.T) {
 	data := t.TempDir()
-	f := setupWith(t, func(c *Config, dir string) { c.Comments = comments.New(data, dir) })
+	var store *comments.Store
+	f := setupWith(t, func(c *Config, dir string) {
+		store = comments.New(data, dir)
+		c.Comments = store
+	})
 	f.signIn()
 
 	w := f.do("POST", "/api/comments", `{"path":"a.md","heading":"risks","title":"Risks","text":"say more"}`)
@@ -22,9 +26,17 @@ func TestComments(t *testing.T) {
 		Comments []comments.Comment
 		Enabled  bool
 	}
-	json.Unmarshal(f.do("GET", "/api/comments?path=a.md", "").Body.Bytes(), &got)
+	json.Unmarshal(f.do("GET", "/api/comments", "").Body.Bytes(), &got)
 	if !got.Enabled || len(got.Comments) != 1 || got.Comments[0] != added {
 		t.Fatalf("get: %+v", got)
+	}
+
+	if _, err := store.Add(comments.Comment{Path: "gone.md", Text: "on another file"}); err != nil {
+		t.Fatal(err)
+	}
+	json.Unmarshal(f.do("GET", "/api/comments", "").Body.Bytes(), &got)
+	if len(got.Comments) != 2 {
+		t.Fatalf("every file: %+v", got)
 	}
 
 	expect(t, "outside the folder", f.do("POST", "/api/comments", `{"path":"../a.md","text":"x"}`), http.StatusForbidden, "forbidden")
@@ -36,7 +48,7 @@ func TestComments(t *testing.T) {
 
 	cookie := f.cookie
 	f.cookie = nil
-	expect(t, "no session", f.do("GET", "/api/comments?path=a.md", ""), http.StatusUnauthorized, "unauthorized")
+	expect(t, "no session", f.do("GET", "/api/comments", ""), http.StatusUnauthorized, "unauthorized")
 	f.cookie = cookie
 
 	if w := f.do("DELETE", "/api/comments", `{"id":"`+added.ID+`"}`); w.Code != http.StatusNoContent {
@@ -48,7 +60,7 @@ func TestComments(t *testing.T) {
 func TestCommentsWithoutADataFolder(t *testing.T) {
 	f := setup(t, false)
 	f.signIn()
-	w := f.do("GET", "/api/comments?path=a.md", "")
+	w := f.do("GET", "/api/comments", "")
 	if w.Code != http.StatusOK || w.Body.String() != "{\"comments\":[],\"enabled\":false}\n" {
 		t.Errorf("get: %d %s", w.Code, w.Body)
 	}
