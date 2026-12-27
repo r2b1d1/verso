@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="128" height="128" role="img" aria-label="verso">
+  <!-- An open book: verso is the page on the left, so that one is lit. Flat colors only. -->
+  <rect width="512" height="512" rx="48" ry="48" fill="#1E88E5"/>
+  <path fill="#fff" d="M60 136Q156 108 248 156V412Q156 368 60 396z"/>
+  <path fill="#9BD4FF" d="M264 156Q356 108 452 136V396Q356 368 264 412z"/>
+</svg>
